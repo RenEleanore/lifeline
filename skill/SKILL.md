@@ -46,7 +46,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 ## 补充规范（防路径失效 & 提升建图一次通过率）
 
 ### 1. 路径定位
-- 若本 Skill 被安装到全局目录而在其他项目中唤醒，请以本 `SKILL.md` 所在目录的上一级作为仓库根目录定位脚本与知识包（即 `<skill_root>/../engine/analyze.mjs` 与 `<skill_root>/../knowledge-pack/`）。
+- 若本 Skill 被安装到全局目录而在其他项目中唤醒，请先检查 `<skill_dir>/engine/analyze.mjs` 与 `<skill_dir>/knowledge-pack/` 是否存在；若无，再向上一级查找 `<skill_dir>/../engine/analyze.mjs` 与 `<skill_dir>/../knowledge-pack/`（仓库内结构）。
 
 ### 2. 增量修改已有档案
 - 当用户说“帮我改下 Claude 的付款方式 / 加个新号”时，**先读取用户已有的 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`，改完后**重跑一遍 `analyze.mjs`** 确认无新冲突再交回给用户。
