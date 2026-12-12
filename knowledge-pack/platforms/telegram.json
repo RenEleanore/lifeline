@@ -1,0 +1,732 @@
+{
+  "id": "telegram",
+  "name": "Telegram",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "号码就是账号，虚拟号可能一注册就被限，号码没了官方帮不了。",
+    "factIds": [
+      "telegram.B1.phone",
+      "telegram.C4.lost_all",
+      "telegram.F1.reasons",
+      "telegram.G2.recycled"
+    ],
+    "signals": [
+      "phone",
+      "content",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "telegram.A1.phone_account",
+      "field": "A1",
+      "q": "账号是什么，怎么识别一个人",
+      "a": "账号就是手机号，一个手机号一个账号；手机号是识别用户的唯一方式，不按邮箱建号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Each phone number is a separate account on Telegram.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "注册只有手机号一条路：手机号 + 短信或应用内验证码；没有邮箱注册入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Each phone number is a separate account on Telegram.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A2.fragment",
+      "field": "A2",
+      "q": "没有 SIM 卡能不能注册",
+      "a": "可以买 Fragment（一个买卖匿名号码和用户名的平台）的 +888 匿名号码，登录码在 Fragment 收，不需要 SIM 卡。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://fragment.com/about",
+          "quote": "“Fragment 匿名号码：无需 SIM 卡，登录验证码在 Fragment 接收”（转述：研究文件记录）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "手机号验证码（短信，或已登录设备里的码）；可以加 Passkey（通行密钥，用指纹或面容代替短信）；开了两步验证后要密码加短信码；某些情况登录码会改发到验证过的邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Once enabled, you will need both an SMS code and a password to log in.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A3.passkey",
+      "field": "A3",
+      "q": "Passkey 能不能代替短信",
+      "a": "可以。Passkey 是额外登录方式，可以代替短信直接进账号，旅行中或没有短信服务时也能用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Passkeys are an additional login method that can be used instead of SMS to instantly enter your account – even if you are traveling or don't have SMS service.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "登录身份只有手机号一个；另可设一个恢复邮箱。可以多台设备同时登录，同时在线设备数上限官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Each phone number is a separate account on Telegram.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A5.email",
+      "field": "A5",
+      "q": "邮箱在账号里是什么角色，最多几个",
+      "a": "邮箱只用于找回和重置两步验证密码，不是登录名；一个号能绑几个恢复邮箱，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“You can also set up a recovery email address that will help regain access, should you forget your password.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.A7.change_phone",
+      "field": "A7",
+      "q": "能不能换手机号",
+      "a": "能，设置里点手机号就能换；但必须能收到当前号码的码，否则有丢号风险。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“make sure you have access to your connected phone number – otherwise you risk losing access to your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "telegram.A8.workspace",
+      "field": "A8",
+      "q": "有没有团队或工作区",
+      "a": "没有团队/工作区概念；群和频道是账号下的功能，不属于企业版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“All groups and channels that you've created are orphaned and left without a creator but admins retain their rights.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.B1.phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "一个号码一个账号。虚拟号、网络电话号或前任机主有违规记录的号码，新注册可能立刻被限制；部分国家或运营商要先买 Premium 才能收注册码，具体国家没有公布。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_spam",
+          "quote": "“Some numbers may trigger an overly harsh response from our system, either due to their previous owners' activities or due to them being certain virtual/VOIP numbers.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://core.telegram.org/api/auth",
+          "quote": "“due to the high cost of SMS verification codes for the user's country/provider, the user must purchase a Telegram Premium subscription in order to proceed with the login/signup”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "accountsPerPhone": 1
+      }
+    },
+    {
+      "id": "telegram.C1.two_step",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "两步验证是自设的额外密码加短信码；Passkey 也可作为登录方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Once enabled, you will need both an SMS code and a password to log in.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "官方帮助没有列备用码；能不能申请一次性恢复码，没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.C3.recovery_email",
+      "field": "C3",
+      "q": "恢复邮箱能不能帮忙找回",
+      "a": "能。设了恢复邮箱可以用它重置两步验证密码；官方还提醒恢复邮箱本身也要开两步验证。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“You can also set up a recovery email address that will help regain access, should you forget your password.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.C4.lost_all",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "没有人工找回。号码和所有设备都失去时，官方帮不了；官方不收集额外信息，谁拿到号码谁就有账号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“the phone number is the only way for us to identify a Telegram user at the moment. We don't collect additional information about you, so whoever has the number, has the account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "还有设备登录着：马上开两步验证、踢掉旧设备；都没有了只能找运营商补回原号码。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“we can't help you unless you have access either to the phone number or to Telegram itself on any of your devices.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.C6.forgot",
+      "field": "C6",
+      "q": "忘了两步验证密码会怎样",
+      "a": "可以申请重置；特定条件下重置或删号会延迟 7 天。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://core.telegram.org/api/account-deletion",
+          "quote": "“account deletion will be delayed for 7 days”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "没有官方不支持地区列表；Premium 可能因当地法律或支付商在部分国家不可用。中国大陆网络下需要代理，这是网络环境，不是地区政策。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_premium",
+          "quote": "“It's possible that local laws and regulations prevent people from accessing Telegram Premium in your country.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "注册码按号码所属国家/运营商的发送成本处理；成本高的国家要先买 Premium 才能继续注册或登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://core.telegram.org/api/auth",
+          "quote": "“due to the high cost of SMS verification codes for the user's country/provider, the user must purchase a Telegram Premium subscription in order to proceed with the login/signup”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D4.rooted",
+      "field": "D4",
+      "q": "换网络地址、改机有没有风险提示",
+      "a": "官方没有写按网络地址判断的规则；越狱或 root 设备有安全风险提示。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Using a rooted or jailbroken device makes it easier for a potential attacker to gain full administrative control over your device”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D5.kyc",
+      "field": "D5",
+      "q": "有没有实名或证件要求",
+      "a": "没有证件实名；官方明说不收集额外信息。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“We don't collect additional information about you”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D6.china",
+      "field": "D6",
+      "q": "+86 号码有什么特别规则",
+      "a": "官方没有写 +86 号码的单独规则，价格和功能差异也没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连，应用商店有没有",
+      "a": "官方没有写；大陆直连和商店上架情况没有核到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.E1.payment",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "Premium 和 Stars 走 App Store、Google Play 应用内购买，或走 Fragment（用加密货币，非托管钱包，不经过商店）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_premium",
+          "quote": "“Subscribing via @PremiumBot in Direct Apps is cheaper than signing up via Google Play or the App Store.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://fragment.com/about",
+          "quote": "“With non-custodial wallets like TonKeeper or MyTonWallet nobody holds the keys to your funds but you.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.E3.pricing",
+      "field": "E3",
+      "q": "各档价格是多少",
+      "a": "美区 App Store：每月 $4.99、每年 $35.99、一周 $1.19；@PremiumBot 比商店便宜；首期订阅的价格和币种按账号手机号的国家码定。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_premium",
+          "quote": "“Subscribing via @PremiumBot in Direct Apps is cheaper than signing up via Google Play or the App Store.” / “the currency and price of your first Premium subscription … are based on the country code of the phone number of your Telegram account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.E5.cancel",
+      "field": "E5",
+      "q": "怎么关自动续费、能不能退款",
+      "a": "在哪买就在哪取消；卸载 App 不等于取消；订阅跟账号走，不跟手机号走；退款规则没有查到（商店买的走 Apple 或 Google）。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_premium",
+          "quote": "“You can cancel your premium subscription via the same provider you used to purchase it.” / “Uninstalling Telegram does not cancel your subscription”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.E6.profile_rating",
+      "field": "E6",
+      "q": "额度和重置周期怎么算",
+      "a": "没有查询额度概念；资料页 Profile Rating 按 Stars 成功交易总额计，退款会降分。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Telegram profiles show a badge with a numerical rating based on the total volume of successful transactions that user has made with Telegram Stars.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "被举报垃圾信息并审核属实会临时限制：只能给存了你号码的人发消息、可以回复先找你的人。广告、链接、群邀请、商业或涨粉内容最容易被举报。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_spam",
+          "quote": "“If the moderators decide that the messages deserved this, the account becomes limited temporarily.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F2.duration",
+      "field": "F2",
+      "q": "被封会持续多久",
+      "a": "首次一般几天；屡犯更久，可能永久不能私聊陌生人；不能申请提前解除。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_spam",
+          "quote": "“most likely your account will be limited for a few days or so.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "错判或新号还没发消息就被限，找 @SpamBot。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq_spam",
+          "quote": "“please contact our @SpamBot”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "永久封号的触发条件和连带范围，官方没有写。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一个手机号重新注册",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.F6.fragment",
+      "field": "F6",
+      "q": "被封后数据和余额还能不能拿回来",
+      "a": "账号被封或删除会导致 Fragment 上的收藏品和订阅失效，不赔偿；Fragment 号码或用户名可能再也绑不回这个账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://fragment.com/terms",
+          "quote": "“it may potentially become impossible to link such a username or phone number to that Telegram account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.G1.upstream",
+      "field": "G1",
+      "q": "登录、找回挂在谁身上",
+      "a": "手机号（运营商）是唯一身份；恢复邮箱是可选的找回入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“the phone number is the only way for us to identify a Telegram user at the moment.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.G2.recycled",
+      "field": "G2",
+      "q": "上游手机号出事，平台账号会怎样",
+      "a": "号码停机或被回收后，新机主可以登录或注册这个号；没开两步验证时，账号直接跟着号码走。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“whoever has the number, has the account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.G4.downstream",
+      "field": "G4",
+      "q": "本平台出事会影响哪些下游",
+      "a": "自建的群和频道会失去创建者，管理员保留权限；Fragment 上的收藏品和订阅受影响。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“All groups and channels that you've created are orphaned and left without a creator but admins retain their rights.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "桌面端设置里有导出入口，但官方步骤本轮没有取到原文，未核实。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "telegram.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "在 my.telegram.org 注销页或 iOS 的 Delete Account Now 操作；没有两步验证或密码正确时立即删除，不可撤销；同号重注册是全新用户，历史、联系人、群都不回来，通讯录里有你号码的人会收到通知。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Termination of a Telegram account is irreversible. If you sign up again, you will appear as a new user and will not get your history, contacts or groups back.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "默认 18 个月不上线，账号连同全部云端数据会被删除；这个时长可以在设置里改。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“If you stop using Telegram and don't come online for at least 18 months, your account will be deleted along with all messages, media, contacts and every other piece of data you store in the Telegram cloud.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "iOS、Android、桌面端（Windows、macOS、Linux）和网页版。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Telegram apps for iOS, Android, Windows, macOS, Linux and Web”（转述：研究文件记录）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.I3.cloud",
+      "field": "I3",
+      "q": "数据存在哪",
+      "a": "消息、媒体、联系人都存在 Telegram 云端，换设备能同步。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“all messages, media, contacts and every other piece of data you store in the Telegram cloud.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有中国版",
+      "a": "App Store 上的卖家是 Telegram FZ-LLC；没有中国版账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://apps.apple.com/us/app/telegram-messenger/id686449807",
+          "quote": "“Seller Telegram FZ-LLC”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "telegram.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "Passkey 登录已经列入官方帮助；资料页新增 Profile Rating。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://telegram.org/faq",
+          "quote": "“Your passkeys can be managed in Settings > Privacy and Security > Passkeys”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "phone"
+  ],
+  "recovery": [
+    "recovery_email",
+    "passkey",
+    "two_step_password"
+  ],
+  "twofa": [
+    "sms",
+    "passkey",
+    "two_step_password"
+  ],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "官方没有公布不支持地区列表；Premium 可能因当地法律或支付商在部分国家不可用。中国大陆网络下需要代理，属网络环境，不是地区政策。"
+  },
+  "upstream": [
+    "phone",
+    "email"
+  ],
+  "payVia": [
+    "apple_iap",
+    "google_play",
+    "crypto"
+  ],
+  "playbooks": {
+    "banned": [
+      "被举报垃圾信息会先被临时限制；错判或新号没发消息就被限，找 @SpamBot 申诉。",
+      "首次一般几天，屡犯更久，可能永久不能私聊陌生人，不能申请提前解除。",
+      "永久封号会让 Fragment 上买的号码、用户名和收藏品失效，不赔偿。",
+      "被封后能否用同一个手机号重新注册，官方没有写，不要假设能换号重来。"
+    ],
+    "lostLogin": [
+      "有恢复邮箱的，用它重置两步验证密码。",
+      "还有设备登录着：先开两步验证、踢掉陌生设备，再改密码。",
+      "什么都丢了：找运营商补回原号码；官方没有人工找回，号码在谁手里账号就在谁手里。",
+      "换手机号前确认还能收到旧号的码，否则不要提交换绑。"
+    ],
+    "payFail": [
+      "Premium 在 App Store、Google Play 买，或在 Fragment 用加密货币买；在哪里买就在哪里取消。",
+      "卸载 App 不等于取消订阅；订阅跟账号走，不跟手机号走。",
+      "商店内购退款找 Apple 或 Google；Fragment 走它自己的条款。",
+      "部分国家的号码注册前必须先买 Premium，付款失败就收不到注册码。"
+    ]
+  },
+  "unknowns": [
+    "一个号最多能挂几条登录路。",
+    "一个 App 里能同时挂几个账号（有 3 个、Premium 4 个的说法，未核实）。",
+    "中国大陆号码的注册和价格规则。",
+    "换网络地址会不会被判风险。",
+    "被封后能否用同一个手机号重新注册。",
+    "数据导出的官方步骤。",
+    "永久封号的触发条件和连带范围。"
+  ]
+}

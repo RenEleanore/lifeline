@@ -1,0 +1,877 @@
+{
+  "id": "microsoft",
+  "name": "Microsoft",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 3,
+    "why": "账户本身全球可用，但行为异常会被无验证码拦截，违规后地址永不能复用。",
+    "factIds": [
+      "microsoft.D1.mainland_copilot",
+      "microsoft.D2.region_behavior",
+      "microsoft.F1.ban_reasons",
+      "microsoft.F5.email_reuse"
+    ],
+    "signals": [
+      "region",
+      "device",
+      "content",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "microsoft.A1.one_account",
+      "field": "A1",
+      "q": "Microsoft 账号是不是一套账号管所有产品",
+      "a": "个人 Microsoft 账号用邮箱、手机号或 Skype 名加密码登录，通用于 Outlook.com、OneDrive、Xbox、Microsoft Store、Microsoft 365、Copilot 和 Windows 登录；GitHub 虽归微软，但是另一套账号；工作/学校账号是另一套体系。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-gb/accounts-billing/manage/how-to-sign-in-to-a-microsoft-account",
+          "quote": "“Microsoft accounts are for personal use… If you're a student or employee, you will have a Microsoft work/school account”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.microsoft.com/en-us/servicesagreement",
+          "quote": "“The Microsoft Services Agreement is an agreement between you and Microsoft … that governs your use of Microsoft consumer online products and services”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A2.signup_google_conflict",
+      "field": "A2",
+      "q": "能用什么方式注册，能不能用 Google 账号登录",
+      "a": "可以用任意邮箱或手机号注册，也可以用 GitHub 账号新建 Microsoft 账户。关于 Google 登录，官方两页说法冲突：专门说明页写“目前不能用 Google 凭据登录 Microsoft 账户”，另一页又提到 Apple/Google 一键登录。按保守结论：不要把 Google 登录当成可靠入口。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/link-your-github-account-and-microsoft-account",
+          "quote": "“GitHub identity support lets you use your existing GitHub account as a credential for a new or existing Microsoft account”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/link-your-google-account-and-microsoft-account",
+          "quote": "“At this time, you cannot use your Google credentials to sign in to your Microsoft account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "另一官方页提到可用 Apple/Google 一键登录，与专门说明页冲突。",
+        "ruling": "两页同属官方且未解决；按更保守的结论，不把 Google 登录当作可依赖的登录路，等官方统一说法。"
+      }
+    },
+    {
+      "id": "microsoft.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "邮箱/手机号/Skype 加密码；Passkey（面容、指纹、设备锁或安全密钥）；Authenticator 推送；Windows Hello；安全密钥；邮箱验证码；短信（个人账户逐步淘汰）；GitHub。没有扫码登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-help-keep-your-microsoft-account-secure",
+          "quote": "“A passkey is the best way to sign in to your Microsoft account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-to-stop-sending-sms-codes-for-personal-accounts",
+          "quote": "“we will start phasing out SMS as a method of authentication and account recovery for personal Microsoft accounts.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A4.verification_methods",
+      "field": "A4",
+      "q": "一个号最多能挂几种验证方式",
+      "a": "安全信息最多 10 种。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-account-security-info-verification-codes",
+          "quote": "“You can add up to 10 different ways to verify sign-in”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A5.aliases",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱/别名",
+      "a": "别名（可登录的邮箱或手机）最多 10 个，每年最多新增 10 个；主别名每周可改 2 次。后两条来自社区答复，官方帮助页本轮没打开。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://learn.microsoft.com/en-us/answers/questions/4734010/how-to-add-an-email-alias-to-an-account",
+          "quote": "“别名最多 10 个、每年最多新增 10 个，主别名每周可改 2 次”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A6.alias_merge",
+      "field": "A6",
+      "q": "同邮箱不同登录方式会不会合并",
+      "a": "别名属于同一个账号，共用密码和数据，不是多账号合并；GitHub 可以关联到同一个 Microsoft 账户；同邮箱的 Gmail 地址只能当验证方式，不等于 Google 登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/link-your-google-account-and-microsoft-account",
+          "quote": "“you can use your Gmail address as a way to prove who you are.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A7.security_info_change",
+      "field": "A7",
+      "q": "能不能改邮箱和手机号，改完要等多久",
+      "a": "可以加/删别名和安全信息；替换全部安全信息后要等 30 天才能登录，期间用旧方式登录会取消替换；个人账户可能已经不能新增手机号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-account-security-info-verification-codes",
+          "quote": "“Once it has been replaced, you must wait 30 days before being able to sign in.” / “The option to add a new phone number may not be available for your Microsoft account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "microsoft.A8.work_school",
+      "field": "A8",
+      "q": "个人账号和工作/学校账号是不是两个号",
+      "a": "是两套账号。个人账号和工作/学校账号（由组织管理）登录页分开，不互通。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-gb/accounts-billing/manage/how-to-sign-in-to-a-microsoft-account",
+          "quote": "“Microsoft accounts are for personal use… If you're a student or employee, you will have a Microsoft work/school account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.A9.reuse_voip",
+      "field": "A9",
+      "q": "对邮箱和手机号有什么限制",
+      "a": "用过的地址即使账户早已关闭，也不能再注册；不收网络电话号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-create-a-new-microsoft-account",
+          "quote": "“Even if an account was closed a long time ago, you cannot create a new account using the old email address.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“VOIP numbers cannot be added as a way to sign in or get verification codes.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": true
+      }
+    },
+    {
+      "id": "microsoft.B1.phone_limits",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "官方没有公布数字；网络电话号不能用，部分地区短信受限。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“VOIP numbers cannot be added as a way to sign in or get verification codes.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.B3.cross_verification",
+      "field": "B3",
+      "q": "两个 Microsoft 号互相验证会怎样",
+      "a": "用一个 Microsoft 号给另一个当备用邮箱时，两个号会在同一浏览器互相顶掉登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“you're using one Microsoft account to verify another Microsoft account. … most browsers automatically sign you out of the first account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.B5.multiple_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 Microsoft 号",
+      "a": "允许多个账号；禁止用程序、脚本或机器人批量注册，禁止在多个账号间造假或复用注册信息，禁止用多个号违反政策。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/account-billing/account-has-been-locked-805e8b0d-4141-29b2-7b65-df6ff6c9ce27",
+          "quote": "“Don't use programs, scripts, or bots to create Microsoft accounts. / Don't spoof or reuse information across multiple accounts when signing up. / Don't create or use multiple accounts to violate Microsoft policies.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C1.two_step",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "验证器 App、Authenticator 推送、安全密钥、Windows Hello/Passkey、邮箱验证码、短信（个人账户逐步淘汰）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/account-billing/how-to-use-two-step-verification-with-your-microsoft-account-c7910146-672f-01e9-50a0-93b4585e7eb4",
+          "quote": "“you'll get a security code to your email, phone, or authenticator app”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C2.recovery_code",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有 25 位恢复代码；生成新码后旧码失效；已有恢复代码不能再查看或下载。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-a-microsoft-account-recovery-code",
+          "quote": "“A Microsoft account recovery code is a 25-digit code” / “As soon as you create a new recovery code, any previous codes will no longer work.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C3.recovery_methods",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "辅助邮箱可以找回，可以用家人或伴侣的邮箱；辅助手机号逐步淘汰中。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-account-security-info-verification-codes",
+          "quote": "“It doesn't have to be yours… contact details for your partner or a family member”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C4.recovery_form",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "走 account.live.com/acsr 账户恢复表：24 小时内答复，每天最多 2 次；开了两步验证且备用方式全无时，官方明说帮不了；客服不能发重置链接，也不能改账号资料。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/help-with-the-microsoft-account-recovery-form",
+          "quote": "“If you have turned on two-step verification and cannot access any of the alternate methods to get a verification, we cannot help you, sorry.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.microsoft.com/en-gb/accounts-billing/manage/how-to-sign-in-to-a-microsoft-account",
+          "quote": "“our support agents are not allowed to send password reset links, or access and change account details”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "微软合理怀疑账号被第三方冒用时，可以暂停账号，直到你拿回所有权；按恢复表处理。恢复后有没有 30 天限制，只有个别说法。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en-us/servicesagreement",
+          "quote": "“If we reasonably suspect that your Microsoft account is at risk of being used by a third party fraudulently … Microsoft may suspend your account until you can reclaim ownership.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.C6.security_info_30_days",
+      "field": "C6",
+      "q": "换安全信息后会不会被冻结",
+      "a": "替换全部安全信息后 30 天才能登录；“确保能收到安全码”的提示每次可跳过 24 小时，7 天后必须验证。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“Once it has been replaced, you must wait 30 days before being able to sign in.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D1.mainland_copilot",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "Microsoft 账户可在中国大陆注册使用；Copilot 覆盖 170 多个市场，但中国（不含香港）和受禁运市场除外。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/microsoft-365-copilot/supported-languages-for-microsoft-365-copilot",
+          "quote": "“There are a few exceptions for regions like China (excluding Hong Kong SAR) and embargoed markets, where Copilot is either not available or not supported.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D2.region_behavior",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "账户地区（Store/Xbox）；登录可信度看行为，行为明显偏离习惯会被临时拦截，而且不发验证码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“If your actions trigger alerts or deviate significantly from your typical patterns, we might interpret it as potentially risky behavior, leading to temporary block where we won't send codes.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "Store/Xbox 账户地区三个月内只能改一次；余额不跟着换区，也不能跨区转移。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/change-your-country-or-region-in-microsoft-store",
+          "quote": "“You changed the country or region within the last three months.” / “The funds in your Microsoft account will not move with you. … We can't transfer money between regions.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D4.code_blocks",
+      "field": "D4",
+      "q": "反复要验证码会不会被拦",
+      "a": "频繁或重复向备用邮箱、手机要验证码，可能导致临时或永久拦截；官方建议等一天再试。官方没有写按网络地址类型判断。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“Excessive or repetitive requests to alternative emails or phone numbers can cause us to block you. This can result in temporary or permanent blocks.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D5.age_verification",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "访问或购买 18 岁以上内容时可能要求确认年龄；主动验证地区是澳大利亚、巴西、新加坡、英国，可用自拍估龄、证件或政府系统。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/verify-your-age-microsoft-account",
+          "quote": "“If you try to access or purchase 18+ or adult content, you may be asked to confirm your age before continuing.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D6.mainland_365",
+      "field": "D6",
+      "q": "中国大陆的功能和别处一样吗",
+      "a": "不一样。中国大陆的 Microsoft 365 不含 Copilot；付款方式也按地区不同。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/microsoft-365-copilot/supported-languages-for-microsoft-365-copilot",
+          "quote": "“China (excluding Hong Kong SAR)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.D7.mainland_access",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "Outlook.com 在中国大陆网络下一般能打开（个别说法）；Copilot 在大陆提示不支持，是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/Klechapa/status/2089065360448217514",
+          "quote": "“Outlook 在大陆网络下可打开、Copilot 提示不支持”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "信用卡、PayPal、余额/礼品卡、运营商代扣，按地区不同；中国大陆区是否支持支付宝、银联，本轮没查到。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/microsoft-gift-cards-terms-and-conditions",
+          "quote": "“Denominations in a certain currency may only be added to a Microsoft account registered in the jurisdiction that recognizes such currency as an official currency”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.E2.gift_card_region",
+      "field": "E2",
+      "q": "礼品卡和余额有什么地区限制",
+      "a": "某种货币的余额只能加到该货币所属地区注册的账户，也只能在那个地区的商店用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/microsoft-gift-cards-terms-and-conditions",
+          "quote": "“Denominations in a certain currency may only be added to a Microsoft account registered in the jurisdiction that recognizes such currency as an official currency”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么报错",
+      "a": "XBOS3004 表示兑换码地区不符，是用户遇到的；其它付款错误码本轮没有重开。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/Klechapa/status/2089065360448217514",
+          "quote": "“XBOS3004 兑换码地区不符”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.E5.refund",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "数字商品默认不退，除非优惠条款或法律另有规定；游戏退款 72 小时内处理，3 到 5 个工作日到账。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/subscriptions/get-a-refund-for-apps-and-games-purchased-from-microsoft-store",
+          "quote": "“Digital goods like apps, games, add-on content, subscriptions, movies, TV shows, and books aren't refundable unless the offer or applicable law states that you're eligible for a refund”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.E6.outlook_limits",
+      "field": "E6",
+      "q": "Outlook 发信有没有额度",
+      "a": "有。Microsoft 365 订阅用户每天 5000 个收件人；新注册的 Outlook.com 账号额度更低，建立信用后才会提升。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/office/sending-limits-in-outlook-com-279ee200-594c-40f0-9ec8-bb6af7735c2e",
+          "quote": "“If you recently created a new Outlook.com account, a low sending quota is a temporary restriction which is upgraded to the maximum limit as soon as you establish credibility in the system.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "恶意软件、钓鱼、垃圾信息、脚本批量注册、复用注册信息、多号违规；可以只限制部分功能或服务，也可以直接关闭账户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en-us/servicesagreement",
+          "quote": "“limiting access to certain features or Services, stopping providing Services, closing your Microsoft account immediately or blocking delivery of a communication”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F2.locked_message",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "登录时不出现“Let's prove you're human”选项，就是因可疑活动或违反使用条款被锁；页面会给 aka.ms 链接让你复核。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/account-billing/account-has-been-locked-805e8b0d-4141-29b2-7b65-df6ff6c9ce27",
+          "quote": "“If you don't see the Let's prove you're human option when you sign in, your account has been locked due to suspicious activity or for violating of Microsoft's Terms of Use agreement.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉、要多久",
+      "a": "违规停用申诉走 microsoft.com/digitalsafety/account-reinstatement；决定后 6 个月内可申诉，约 14 天出结果，不提供进度，不要重复提交。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en/digitalsafety/moderation-and-enforcement/appeals",
+          "quote": "“You have six (6) months in which to appeal an appealable decision. Appeals take roughly 14 days to resolve (note: this is an estimate).”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F4.permanent_suspension",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "永久停用会收走这个号的全部许可、订阅、会员时长和余额，包括 Xbox；第三方平台封号对 Microsoft 账户的影响，本轮没查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en-us/digitalsafety/moderation-and-enforcement/account-suspension",
+          "quote": "“Under permanent suspension, the owner of the suspended account forfeits all licenses, subscriptions, membership time, and Microsoft account balances.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F5.email_reuse",
+      "field": "F5",
+      "q": "账号被停用后，同一个邮箱还能再注册吗",
+      "a": "不能。用于 Microsoft 账户的地址不能再用。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-create-a-new-microsoft-account",
+          "quote": "“Addresses used for Microsoft accounts cannot be reused.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": true
+      }
+    },
+    {
+      "id": "microsoft.F6.data_after_ban",
+      "field": "F6",
+      "q": "被封后数据和余额还能不能拿回来",
+      "a": "永久停用后余额和订阅全部没了；被封后能不能导出数据，本轮没查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en-us/digitalsafety/moderation-and-enforcement/account-suspension",
+          "quote": "“forfeits all licenses, subscriptions, membership time, and Microsoft account balances.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.F7.locked_outlook",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "近半年有 Outlook/Hotmail 账号被盗后被锁、恢复表多次不通过、客服无果的重复个案（2026 年 8 月、9 月、11 月），不是可核实的成批事件。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/Klechapa/status/2089065360448217514",
+          "quote": "“Outlook 账号被锁、恢复不通过”",
+          "date": "2026-08-16"
+        },
+        {
+          "url": "https://x.com/Swequent_/status/2102447981274492967",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-09-22"
+        },
+        {
+          "url": "https://x.com/MatiasMCoronel/status/2125634115202678879",
+          "quote": "“第三名用户报告同类情况”",
+          "date": "2026-11-25"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.G1.github_upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "GitHub 可以作为登录凭据，是上游；除此之外没有上游。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/link-your-github-account-and-microsoft-account",
+          "quote": "“GitHub identity support lets you use your existing GitHub account as a credential for a new or existing Microsoft account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.G2.github_banned",
+      "field": "G2",
+      "q": "GitHub 被封，Microsoft 登录会怎样",
+      "a": "用 GitHub 作登录凭据时，GitHub 被封后 Microsoft 登录会怎样，本轮没查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.G4.downstream",
+      "field": "G4",
+      "q": "Outlook 被封，会影响哪些下游",
+      "a": "Outlook 被锁，或收件箱因 1 年未登录被关，以它为主邮箱或找回邮箱的平台就收不到验证码；用另一个 Microsoft 号当备用邮箱，两个号会在浏览器里互相顶掉。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/troubleshoot-microsoft-verification-code-issues",
+          "quote": "“you're using one Microsoft account to verify another Microsoft account. … most browsers automatically sign you out of the first account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "在 account.microsoft.com/privacy 的“下载你的数据”里新建存档；Outlook 邮箱导出一般最多 4 天，属个别说法。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://learn.microsoft.com/en-us/power-automate/privacy-dsr-export-msa",
+          "quote": "“Sign in to the Microsoft privacy dashboard by using your Microsoft account. Select Download your data, and then select Create new archive.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "主动关闭可选 30 天或 60 天暂停期，期内登录即恢复；之后关闭；地址永不能复用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.microsoft.com/en-us/servicesagreement",
+          "quote": "“you can choose to put it in a suspended state for either 30 or 60 days just in case you change your mind. After that 30- or 60-day period, your Microsoft account will be closed.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "两年内至少登录一次，否则账户关闭；被锁超过两年也算不活跃并关闭；2026 年 9 月 30 日新协议另规定 Outlook.com 收件箱和 OneDrive 各需 1 年内登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-account-activity-policy",
+          "quote": "“you must sign in to your Microsoft account at least once in a two-year period to keep your account active.” / “Any account that has been locked for more than two years will also be considered \"inactive\" and will be closed.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、Windows 系统、Xbox、iOS/Android App。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-gb/accounts-billing/manage/how-to-sign-in-to-a-microsoft-account",
+          "quote": "“Microsoft account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "Microsoft 是美国公司；中国大陆有世纪互联运营的 Microsoft 365/Azure（企业），个人 Microsoft 账户全球同一套。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-gb/accounts-billing/manage/how-to-sign-in-to-a-microsoft-account",
+          "quote": "“Microsoft accounts are for personal use”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "microsoft.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年起个人账户逐步停止短信验证码，改用 Passkey 加已验证邮箱；2026 年 9 月 30 日新服务协议生效，Outlook 和 OneDrive 各需 1 年内登录；年龄验证在四个地区上线。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/microsoft-to-stop-sending-sms-codes-for-personal-accounts",
+          "quote": "“we will start phasing out SMS as a method of authentication and account recovery for personal Microsoft accounts.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.microsoft.com/en-us/accounts-billing/manage/verify-your-age-microsoft-account",
+          "quote": "“confirm your age”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "password",
+    "passkey",
+    "authenticator",
+    "windows_hello",
+    "security_key",
+    "email_otp",
+    "sms",
+    "github"
+  ],
+  "recovery": [
+    "recovery_codes",
+    "recovery_email",
+    "recovery_form",
+    "phone"
+  ],
+  "twofa": [
+    "authenticator",
+    "push",
+    "security_key",
+    "windows_hello",
+    "passkey",
+    "email_otp",
+    "sms"
+  ],
+  "limits": {
+    "verificationMethods": 10,
+    "aliases": 10,
+    "aliasAddsPerYear": 10
+  },
+  "regions": {
+    "unsupported": [],
+    "note": "Microsoft 个人账户全球可注册使用；Copilot 在中国大陆（不含香港）和受禁运市场不可用。Store/Xbox 地区三个月内只能改一次，余额不跨区。"
+  },
+  "upstream": [
+    "github"
+  ],
+  "payVia": [
+    "card_direct",
+    "paypal",
+    "gift_card",
+    "carrier_billing"
+  ],
+  "playbooks": {
+    "banned": [
+      "看登录页有没有“Let's prove you're human”；没有就是因可疑活动或违反使用条款被锁，按页面给的 aka.ms 链接复核。",
+      "违规停用走 microsoft.com/digitalsafety/account-reinstatement；决定后 6 个月内可申诉，约 14 天出结果，不要重复提交。",
+      "永久停用会收走全部许可、订阅、会员时长和余额；能导出数据时先在隐私面板下载。",
+      "Outlook 被锁会让所有用它收验证码的下游一起失效，提前换绑。"
+    ],
+    "lostLogin": [
+      "走 account.live.com/acsr 账户恢复表；24 小时内答复，每天最多 2 次。",
+      "开了两步验证且备用方式全无时，官方明说帮不了；客服也不能发重置链接或改资料。",
+      "有 25 位恢复代码就用恢复代码；没有的话，尽量用常用设备、常用网络填写恢复表。",
+      "不要反复向备用邮箱或手机狂要验证码，可能被临时或永久拦截。"
+    ],
+    "payFail": [
+      "先确认礼品卡或余额的币种和账户注册地区是否一致；不一致不能加，也不能跨区用。",
+      "Store/Xbox 地区三个月内只能改一次，余额不跟着换区。",
+      "数字商品默认不退；游戏退款 72 小时内处理，3 到 5 个工作日到账。"
+    ]
+  },
+  "unknowns": [
+    "一个手机号最多能验证几个 Microsoft 号。",
+    "一个 Microsoft 账户最多能登几台设备。",
+    "Microsoft 365 家庭版最多几个人共享（本轮未重开原文）。",
+    "被永久停用后还能不能导出数据。",
+    "GitHub 被封后，用 GitHub 作凭据的 Microsoft 登录会怎样。",
+    "中国大陆区是否支持支付宝、银联付款。"
+  ]
+}

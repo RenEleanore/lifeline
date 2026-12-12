@@ -1,0 +1,603 @@
+{
+  "id": "gemini",
+  "name": "Gemini",
+  "kind": "产品面",
+  "parent": "google",
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "按面卡地区，网络对了账号国家不对也不行；违规会升级到整个 Google 账号。",
+    "factIds": [
+      "gemini.D1.regions",
+      "gemini.D2.location_signals",
+      "gemini.F1.enforcement",
+      "gemini.F3.appeal"
+    ],
+    "signals": [
+      "region",
+      "ip",
+      "multiAccount",
+      "content"
+    ]
+  },
+  "facts": [
+    {
+      "id": "gemini.A1.google_account",
+      "field": "A1",
+      "q": "Gemini 有没有自己的账号",
+      "a": "没有。Gemini 直接用 Google 账号登录，个人号和 Google 账号是同一个；订阅也挂在同一个 Google 账号和 Google 付款资料上。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“Currently, you can use a personal Google Account that you manage on your own, or a work or school account for which your administrator has enabled access to Gemini.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.A2.no_separate_signup",
+      "field": "A2",
+      "q": "能不能单独注册 Gemini",
+      "a": "不能单独注册，只能用现有 Google 账号；没有 Gemini 专属账号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“Currently, you can use a personal Google Account … or a work or school account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.A3.login_google",
+      "field": "A3",
+      "q": "Gemini 怎么登录",
+      "a": "只能用 Google 账号登录；个人号，或管理员开通了 Gemini 的工作/学校号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“use a personal Google Account that you manage on your own, or a work or school account for which your administrator has enabled access to Gemini”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.A8.workspace",
+      "field": "A8",
+      "q": "工作/学校账号和个人账号有什么不同",
+      "a": "工作/学校账号要管理员开通 Gemini；Google AI Pro 订阅必须用个人 Google 账号；工作区账号用 Antigravity 默认只有有限的 starter 额度。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleone/answer/16476811?hl=en",
+          "quote": "“To get a Google AI Pro membership, you need to sign in with your personal Google Account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“By default, a Workspace account signed in with Continue with Google gets a limited starter quota”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.B2.card_accounts",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "随 Google 付款资料；同一付款方式绑定太多 Google 账号会报错，具体上限没有公布。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“your payment method is linked to too many Google Accounts”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.B4.trial_limit",
+      "field": "B4",
+      "q": "免费试用有没有次数限制",
+      "a": "Google AI Pro 试用按账号限次，具体规则没查到；用漏洞 offer 拿免费订阅的账号会被停用，这是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/baofuzailushang/status/2122961075209719820",
+          "quote": "“2026-11-18 漏洞 offer（$0 Ultra）相关停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/longyudev/status/2125881323671978459",
+          "quote": "“漏洞订阅被批量停用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.B5.multi_account",
+      "field": "B5",
+      "q": "能不能多个 Google 号一起用 Gemini",
+      "a": "多账号规则随 Google；Antigravity 明确禁止自动切换账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Can I use Antigravity CLI headless mode in third-party coding agents or automate account switching?”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "按产品面分裂：网页版名单 242 个地区，香港、澳门、台湾都在，中国大陆只对 Workspace 账号开放；移动 App 名单不同；Gemini 的编程接口和 AI Studio 230 个地区不含港澳和大陆、含台湾；Antigravity 含台湾，不含大陆、香港、澳门。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13575153?hl=en-GB",
+          "quote": "“Mainland China (Workspace only) … Hong Kong … Macau”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Google Antigravity is available in the following countries and territories.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D2.location_signals",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "访问位置加账号关联国家（Google 服务条款页顶部显示的国家）；有用户网络显示新加坡或日本，仍报不支持，光换网络地址不够。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Check the country listed on the Google Terms of Service page. If this is the wrong country, you can submit a request to change your associated region.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.com/dave33_z/status/2095483792492569027",
+          "quote": "“网络显示新加坡仍报不支持”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "账号关联地区可以提交表单申请更改。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“you can submit a request to change your associated region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D4.ip_rule",
+      "field": "D4",
+      "q": "换网络地址会不会被判断成违规",
+      "a": "官方只说会用信号和数据核实账号有没有滥用历史，没有写“某种网络地址一律封”；个案说法不作为规则。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“we use signals and data to help verify that accounts have a consistent history of abuse-free activity.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D5.age",
+      "field": "D5",
+      "q": "有没有年龄或实名要求",
+      "a": "个人或学校账号 13 岁（或当地年龄）以上；工作账号 18 岁以上；Deep Research、AI Studio、Antigravity、Flow 必须 18 岁以上，可能要求年龄验证。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“You must be 13 (or the applicable age in your country) or over to use Gemini with a personal or school Google Account and 18 or over to use Gemini with a work account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D6.feature_by_region",
+      "field": "D6",
+      "q": "不同地区功能一样吗",
+      "a": "不一样。同一地区可能网页能用而编程接口或 AI Studio 不能用；功能、方案按国家开放，部分地区没有 Google One AI 方案。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13575153?hl=en-GB",
+          "quote": "“The Gemini mobile app may have different availability.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“The following regions do not currently have access to Google One AI plans”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.D7.mainland_access",
+      "field": "D7",
+      "q": "中国大陆能不能直接连、应用商店有没有",
+      "a": "中国大陆个人号不受支持（只对 Workspace 账号开放），需先解决网络直连；报错常见“Gemini isn't currently supported in your country.”。港澳网页和 Android 可用，iPhone App 名单一度不含港澳，以官方移动名单为准。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/lzer2333/status/2124841915564872139",
+          "quote": "“Gemini isn't currently supported in your country.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://whizi.io/resources/gemini-not-available-in-your-country/",
+          "quote": "“Hong Kong and Macau joined Google's web list between 23 and 30 March 2026. The iPhone list and the Gemini API list still leave both out as of October 2026”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.E1.subscription",
+      "field": "E1",
+      "q": "订阅和付款走哪里",
+      "a": "Google AI Pro/Ultra 挂在 Google One（同一个 Google 账号）；付款随 Google 付款资料，手机上购买会走 Google Play 应用内购买，由商店代收。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleone/answer/16476811?hl=en",
+          "quote": "“To get a Google AI Pro membership, you need to sign in with your personal Google Account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.E2.billing",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "账单地址要和 Google Pay 设置里的地址一致；付款资料国家固定。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“Make sure the billing address for your payment method matches the address in your Google Pay settings.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.E6.quota",
+      "field": "E6",
+      "q": "免费和付费额度有什么差别",
+      "a": "免费层和 AI Pro/Ultra 额度不同；工作区账号用 Antigravity 默认只有 starter 额度。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“a limited starter quota”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.F1.enforcement",
+      "field": "F1",
+      "q": "官方列出的封禁原因和执法台阶",
+      "a": "违反生成式 AI 使用政策会分级执法：警告→失去部分功能→不能用 Gemini→不能用其他 Google 产品；用第三方软件、工具或服务访问 Antigravity 违反条款，可停用或终止账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/18481641?hl=en",
+          "quote": "“loss of your ability to use other Google products and services.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Such actions can result in suspension or termination of your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.F2.error_messages",
+      "field": "F2",
+      "q": "进不去时看到的原文是什么",
+      "a": "常见原文：“Something went wrong”（这个账号暂时不能访问）、“Can't access this service”、“Sorry, this account is ineligible to use Antigravity”，以及“This service has been disabled … Please submit an appeal …”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“If you get a \"Something went wrong\" message while trying to access or sign in to the Gemini web app, your account can't access the app at the moment.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Sorry, this account is ineligible to use Antigravity”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "停用提示里有“submit an appeal”入口；按提示提交。部分用户看到“Review service restriction”页面，按页面走。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://discuss.ai.google.dev/t/this-service-has-been-disabled-in-this-account-for-violation-of-terms-of-service-please-submit-an-appeal-to-continue-using-this-product/200034",
+          "quote": "“Please submit an appeal to continue using this product.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.F4.escalation",
+      "field": "F4",
+      "q": "Gemini 出事会不会牵连 Google 账号",
+      "a": "会。Gemini 违规可以升级到“不能用其他 Google 产品”，也就是整个 Google 账号受影响。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/18481641?hl=en",
+          "quote": "“loss of your ability to use other Google products and services.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "有。2026 年 11 月 13 日起，用第三方命令行工具以 Antigravity 或 AI 订阅调用模型的账号被批量停用；2026 年 11 月 18 日起，用漏洞领 $0 Ultra 的账号被停用。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/LBaoheng24070/status/2125594489876349415",
+          "quote": "“第三方工具调用被停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/FridayXQ5/status/2126207404450931039",
+          "quote": "“2026-11-13 起批量停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/longyudev/status/2125881323671978459",
+          "quote": "“漏洞订阅批量停用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.G1.google_dependency",
+      "field": "G1",
+      "q": "登录、找回、付款、订阅挂在谁身上",
+      "a": "全挂 Google 账号：登录、找回、付款、订阅都走 Google；Google AI Pro/Ultra 挂在 Google One；Antigravity 必须用 Google 账号，个人号任何方案包括免费层都能用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Personal Google Accounts (such as @gmail.com addresses) can use Google Antigravity on any plan, including the free tier.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.G2.google_suspended",
+      "field": "G2",
+      "q": "Google 号被停用，Gemini 会怎样",
+      "a": "Gemini 和 Antigravity 都不可用；Google 账号申诉不通过，整个 Google 账号都保持不可用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695?hl=en",
+          "quote": "“If your appeal isn't approved, your entire Google Account will remain unavailable.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的密钥接第三方工具",
+      "a": "Gemini App 不支持自带密钥；第三方编码工具应使用 Gemini Enterprise 或 Google AI Studio 的密钥。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“To use a third-party coding agent with Gemini, we recommend using a Gemini Enterprise or Google AI Studio API key.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.G4.product_ban_escalation",
+      "field": "G4",
+      "q": "Gemini 出事会不会影响上游 Google",
+      "a": "会。Gemini 或生成式 AI 违规可升级为失去其他 Google 产品。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/18481641?hl=en",
+          "quote": "“loss of your ability to use other Google products and services.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "随 Google 政策：整个 Google 范围 2 年不活跃，账号和数据可能被删除。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/12418290?hl=en",
+          "quote": "“if you are inactive across Google for at least two years.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页 gemini.google.com、Android、iOS，也能在 Chrome 和 Workspace 里用；Antigravity 有独立 App、命令行、编辑器扩展和独立编辑器。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13575153?hl=en-GB",
+          "quote": "“The Gemini mobile app may have different availability.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Enterprise sign-in works in the Antigravity App, Antigravity CLI, and Antigravity IDE extensions, but not in the standalone Antigravity IDE.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.I2.must_login",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "必须登录 Google 账号；个人号有年龄门槛，工作号另有管理员开关。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/gemini/answer/13278668?hl=en",
+          "quote": "“you can use a personal Google Account … or a work or school account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "gemini.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 11 月 15 日起，用第三方软件、工具或服务访问 Antigravity 可致账号停用；年龄验证范围扩大；Antigravity 地区名单公开。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://antigravity.google/docs/faq",
+          "quote": "“Using third-party software, tools, or services to access Antigravity is a violation of our Terms of Service”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "google"
+  ],
+  "recovery": [
+    "google"
+  ],
+  "twofa": [],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "按产品面分裂：网页版含港澳台、大陆仅 Workspace；移动 App 名单不同；编程接口与 AI Studio 不含港澳和大陆、含台湾；Antigravity 不含大陆、香港、澳门。大陆个人号不受支持。"
+  },
+  "upstream": [
+    "google"
+  ],
+  "payVia": [
+    "card_direct",
+    "google_play"
+  ],
+  "playbooks": {
+    "banned": [
+      "先看提示：有“submit an appeal”就按页面提交；部分违规最多审 2 次。",
+      "不要用第三方软件、工具或服务访问 Antigravity；2026 年 11 月的批量停用就与这类用法有关。",
+      "Gemini 违规可能升级到整个 Google 账号；按 google 知识卡处理账号级申诉与数据导出。"
+    ],
+    "lostLogin": [
+      "先确认是不是 Google 账号本身登不进；是的话走 Google 账号恢复。",
+      "Google 能登但 Gemini 报“Something went wrong”：换回常用网络和常用设备，确认账号地区和年龄符合要求。",
+      "工作/学校账号找管理员确认有没有开通 Gemini；个人号确认订阅是否挂在同一个 Google 账号上。"
+    ],
+    "payFail": [
+      "确认订阅挂在哪个 Google 账号上，付款资料是否和登录账号一致。",
+      "核对账单地址是否和 Google Pay 设置一致。",
+      "手机应用内购买由 Google Play 代收；付款失败按 google-play 知识卡查错误码和地区限制。"
+    ]
+  },
+  "unknowns": [
+    "Google AI Pro 免费试用按人、设备还是卡限次。",
+    "各档价格和额度重置周期。",
+    "对话数据是否用于训练、能不能关。",
+    "中国大陆手机应用商店是否上架。",
+    "iPhone 版 Gemini 在港澳的正式上架情况（第三方核查可能过时）。"
+  ]
+}

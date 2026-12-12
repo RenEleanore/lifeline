@@ -1,0 +1,1020 @@
+{
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "登录方式按地区分得很死，设备环境异常会直接停用或拦登录，停用后只能走表单申诉。",
+    "factIds": [
+      "deepseek.A3.region_login",
+      "deepseek.D4.device_env",
+      "deepseek.F1.reasons",
+      "deepseek.F5.reregister"
+    ],
+    "signals": [
+      "region",
+      "ip",
+      "phone",
+      "multiAccount",
+      "content"
+    ]
+  },
+  "facts": [
+    {
+      "id": "deepseek.A1.account",
+      "field": "A1",
+      "q": "账号归谁，通用哪些服务",
+      "a": "DeepSeek 自有账号，运营方是杭州深度求索人工智能基础技术研究有限公司；一个账号通用于网页、App 和开放平台。聊天账号与开放平台是同一个号，注销聊天账号会一并放弃开放平台余额。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://chat.deepseek.com/sign_up",
+          "quote": "“One DeepSeek account is all you need to access to all DeepSeek services.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“账号注销后，其下的所有对话记录将被永久清空。若您在开放平台账户中尚有未消费的余额，将被视为自愿放弃”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "协议写可以用邮箱或第三方账号注册；实际注册页要求本人手机号、登录密码和验证码，手机号是落实网络实名制的必要信息。从非大陆地区打开注册页，只支持邮箱注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-privacy-policy.html",
+          "quote": "“您在注册和登录时需要向我们提供您本人的手机号码并设置登录密码”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://chat.deepseek.com/sign_up",
+          "quote": "“Only email registration is supported in your region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "邮箱或手机号加密码、验证码登录，也可用 Google、Apple、微信登录；大陆另有手机验证码和微信。微信登录不支持海外网络地址，Google 登录不支持大陆网络地址。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“由于服务限制，微信登录功能暂不支持海外 IP 地址使用。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“由于服务限制，Google 登录功能暂不支持大陆地区 IP 地址使用。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A3.region_login",
+      "field": "A3",
+      "q": "登录方式会不会随地区变",
+      "a": "会。平台按网络地址区分大陆和海外：微信登录不支持海外网络地址，Google 登录不支持大陆网络地址，所以同一个号在不同地区能用的登录方式不一样。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“由于服务限制，微信登录功能暂不支持海外 IP 地址使用。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "可以同时绑手机号、微信和邮箱，具体上限数字官方没写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“换绑手机号”“换绑微信号”“换绑邮箱”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A5.emails",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "只有“换绑邮箱”一项，没有辅助邮箱，实际就是 1 个；这是按帮助页结构推断的个别说法。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“只有换绑邮箱一项，未见辅助邮箱”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A6.merge",
+      "field": "A6",
+      "q": "同一邮箱用不同方式登录会不会合并",
+      "a": "不一定。官方提示，历史充值余额不见了，通常是充值的账号和当前登录的账号不同，说明不同登录方式可能对应不同账号。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“发现历史充值余额不存在时，通常是您充值的账号与当前登录的账号不同所致”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "mergeSameEmail": false
+      }
+    },
+    {
+      "id": "deepseek.A7.change",
+      "field": "A7",
+      "q": "能不能换手机号、邮箱，解绑微信",
+      "a": "邮箱不能直接换；手机号可以在 设置 → 账号管理 自助换绑，新号必须没注册过，或者原账号已经注销；原号停用要填“账号改绑/解绑申请”表单，审核约 7 个工作日，结果发到预留邮箱；微信可以先解绑再绑新的。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“很抱歉，目前暂不支持直接更换已绑定的邮箱。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“新的手机号需未注册过 DeepSeek 平台或原账号已注销。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“大部分请求的审核用时为 7 个工作日”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true,
+        "canChangeEmail": false
+      }
+    },
+    {
+      "id": "deepseek.A8.enterprise",
+      "field": "A8",
+      "q": "企业账号和个人账号是不是分开",
+      "a": "聊天端没有团队版；开放平台分个人认证和企业认证，一个账号只对应一个法律主体，企业认证不能改回个人，也不能转给别的企业。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=en",
+          "quote": "“An Enterprise Verified Account cannot be changed to a Personal Account or transferred to a different enterprise.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.A9.email_domain",
+      "field": "A9",
+      "q": "邮箱域名有没有限制",
+      "a": "有白名单。报“注册失败，暂不支持该邮箱域名注册”时，官方建议改用 Gmail、Outlook、Hotmail、Yahoo 等国际通用邮箱。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“您当前使用的邮箱域名暂不在支持列表中，建议使用Gmail、Outlook、Hotmail、Yahoo 等国际通用邮箱进行注册。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": false
+      }
+    },
+    {
+      "id": "deepseek.B1.phone_limit",
+      "field": "B1",
+      "q": "一个手机号能注册几个号",
+      "a": "1 个。换绑时要求新手机号没注册过 DeepSeek，或者原账号已经注销。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“新的手机号需未注册过 DeepSeek 平台或原账号已注销。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "accountsPerPhone": 1
+      }
+    },
+    {
+      "id": "deepseek.B2.card_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "不适用：聊天端没有付费项目，开放平台是预充值。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://mp.weixin.qq.com/s/u5coDiS5lXKjENlu1ghcoQ",
+          "quote": "“DeepSeek 官方网页端与官方正版 App 内不包含任何广告和付费项目。”",
+          "date": "2025-02-06"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.B3.devices",
+      "field": "B3",
+      "q": "能同时登几台设备",
+      "a": "设备数没有写上限；设置 → 账号管理 里有“登出所有设备”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“「设置」→「账号管理」→「登出所有设备」”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "协议禁止恶意注册，包括频繁或批量注册；同一证件号能实名的账号数有上限，数字没公布，超了会提示先注销部分账号。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“Do not maliciously register accounts, including but not limited to frequent or bulk registration.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“该证件号绑定的账号超出数量限制，请注销部分已绑定账号后重试。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "不能替他人注册或使用服务；开放平台的密钥不能共享，共享或泄露造成的费用由用户承担。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“must not register an account or use the Services on behalf of others.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-terms-of-service.html",
+          "quote": "“不要与他人共享或对外公开您的API key”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "没有查到独立的两步验证；登录靠密码、验证码或第三方账号。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "没有辅助邮箱；密码可以在登录页点“忘记密码”重置。原手机号不能用了，要走人工改绑表单。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“在登录界面选择「密码登录」方式。点击「忘记密码」”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C4.lost",
+      "field": "C4",
+      "q": "彻底登不进去怎么办",
+      "a": "手机号停用就填“账号改绑/解绑申请”表单，平台核对身份，约 7 个工作日，结果发预留邮箱；其他问题发邮件到 service@deepseek.com。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“为了保护您的账号安全，我们需要核对您的身份信息，以确认您是该账号的所有者。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或密钥泄露怎么办",
+      "a": "账号出现陌生提问时，先“登出所有设备”，再用忘记密码重置；开放平台的密钥泄露要立即删除，删除后马上失效。账号丢失、忘密码或验证码泄露，可以按流程申诉找回。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“选择「登出所有设备」，即可在所有设备上登出当前账号。随后在登录界面选择“密码登录”方式，点击「忘记密码」重置您的账号密码。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“If you lose your account, forget your password, or leak your verification code, you can follow the procedure to appeal for recovery in a timely manner.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.C6.logout",
+      "field": "C6",
+      "q": "改密码后会不会登出或冻结",
+      "a": "没有查到改密码后的统一处理规则；可以主动“登出所有设备”。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.D1.regions",
+      "field": "D1",
+      "q": "哪些地区能用",
+      "a": "没有公布国家名单；用户不能是贸易限制或制裁对象。意大利在 2025-01 被当地数据保护机构命令后下架了 App，这是个案说法。美国和澳大利亚等多是政府设备禁用，不是对公众禁用。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://www.garanteprivacy.it/home/docweb/-/docweb-display/print/10098477",
+          "quote": "“Italy is the only country that blocks its app for the public”（第三方整理）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "按网络地址。微信登录不支持海外网络地址，Google 登录不支持大陆网络地址，都是按网络地址区分的。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“Google 登录功能暂不支持大陆地区 IP 地址使用。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "regionCheckBy": [
+          "ip"
+        ]
+      }
+    },
+    {
+      "id": "deepseek.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有查到账号地区这个概念；地区差异主要体现在登录方式上。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.D4.device_env",
+      "field": "D4",
+      "q": "换网络地址会不会被限制",
+      "a": "会提示“当前设备运行环境异常”。官方解释是系统检测到当前网络地址或手机号可能有安全风险，要求更换环境。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“此提示通常意味着系统检测到您当前的 IP 地址或手机号可能存在安全风险。请根据提示，尝试更换环境。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "regionCheckBy": [
+          "ip",
+          "phone"
+        ]
+      }
+    },
+    {
+      "id": "deepseek.D5.kyc",
+      "field": "D5",
+      "q": "实名要求是什么",
+      "a": "注册以手机号实名核验为核心；聊天端没有额外实名。开放平台在线充值要完成实名认证，分个人和企业两类，目前权益没差别。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-privacy-policy.html",
+          "quote": "“手机号码是履行国家法律法规关于网络实名制要求的必要信息”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“在线充值：完成实名认证后，您可以在「充值」页面使用支付宝/微信进行在线充值。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.D6.diff",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "登录方式按地区不同；英文帮助列了 PayPal、银行卡、支付宝、微信，中文只列支付宝和微信且要实名；对公汇款只对 +86 手机号注册的企业用户开放。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“对公汇款仅支持企业用户（暂时仅对 +86 手机号注册用户开放）”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "能。国内站和官方 App 在大陆直连，中国区商店也上架了。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://mp.weixin.qq.com/s/u5coDiS5lXKjENlu1ghcoQ",
+          "quote": "“官方 App: DeepSeek（DeepSeek-AI 人工智能助手）开发者：杭州深度求索人工智能基础技术研究有限公司”",
+          "date": "2025-02-06"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E1.methods",
+      "field": "E1",
+      "q": "能怎么付款",
+      "a": "聊天端没有付费项目。开放平台预充值：中文版用支付宝、微信，英文版另外列了 PayPal 和银行卡；企业可以对公汇款，但只对 +86 手机号注册的用户开放。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“You can top up online via PayPal, bank card, Alipay, or WeChat Pay”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E2.origin",
+      "field": "E2",
+      "q": "哪些卡或地区绑不上",
+      "a": "没有查到按发卡地限制的说明；对公汇款只对 +86 手机号注册用户开放。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E3.pricing",
+      "field": "E3",
+      "q": "价格怎么算",
+      "a": "聊天免费；2026-11-27 起 App 和网页会显示每轮对话折算的账单，但没有收费。开放平台按百万字元计价，分空闲和高峰价，高峰是北京时间周一到周五 9:00–12:00、14:00–18:00，价格是空闲的两倍。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
+          "quote": "“空闲时段 1元 4.5元 高峰时段 2元 9.0元”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.qbitai.com/2026/11/513305.html",
+          "quote": "“目前账单归账单，聊天依旧免费。”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "开放平台余额不足返回“402 - 余额不足”；密钥错误返回“401 - 认证失败”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://api-docs.deepseek.com/zh-cn/quick_start/error_codes",
+          "quote": "“402 - 余额不足 原因 ：账号余额不足”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://api-docs.deepseek.com/zh-cn/quick_start/error_codes",
+          "quote": "“401 - 认证失败 原因 ：API key 错误，认证失败”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E5.refund",
+      "field": "E5",
+      "q": "自动续费怎么关，能不能退",
+      "a": "开放平台是预充值，没有自动续费；未消费金额可以在 账单 → 退款管理 自助退款，会扣手续费，已开票的金额要先作废。余额不足时平台有权停止服务。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“未消费金额支持退款。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.E6.quota",
+      "field": "E6",
+      "q": "额度和重置周期",
+      "a": "2026-11-15 起免费端限额：72 小时不活跃的长对话不能接续，长文件只读前 20 页或 1 万字元，每天有额度上限，超了提示“因服务器繁忙，使用额度已达上限”。开放平台的充值余额永久有效。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://companies.caixin.com/2026-11-17/102505993.html",
+          "quote": "“由于算力不足，不再支持72小时不活跃的长对话”",
+          "date": "2026-11-17"
+        },
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“您的充值余额永久有效，不会过期。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因和措施有哪些",
+      "a": "违反使用条款或其他服务条款，或者使用服务对平台、用户、他人造成风险或损害时，平台可以警告、限期改正、限制功能、暂停使用、关闭账号、禁止重新注册、删除内容；涉嫌违法会保留记录并报主管部门。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“DeepSeek reserves the right to independently judge and take measures against you, including but not limited to, issuing warnings, setting deadlines for correction, restricting account functions, suspending usage, closing accounts, prohibiting re-registration, deleting relevant content”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "“你的账号已被临时停用”；官方解释是账号可能违反平台使用规范，触发了系统的停用规则。另有“当前设备运行环境异常”。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“该提示意味着账号因可能违反平台使用规范，触发了系统的停用规则。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "走“账号停用申诉”飞书表单，大部分 3 个工作日内审核，通过后立即可以正常登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“大部分请求的审核用时为 3 个工作日，一旦通过，您将可以立即正常登录和使用。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "账号之间是否连带没有查到；开放平台上，终端用户违规给平台造成损失，开发者要承担连带责任。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一手机号重注册",
+      "a": "协议把“禁止重新注册”列为处置措施之一，所以有可能被禁止；具体是否执行到某个号，没有查到。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“prohibiting re-registration”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F6.after_ban",
+      "field": "F6",
+      "q": "被封后余额还能不能拿回来",
+      "a": "开放平台条款规定，违规使用品牌可以单方终止协议，并且不退未消耗余额；其他情形没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-terms-of-service.html",
+          "quote": "“我们有权单方终止协议，不予退还您账户内未消耗余额”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.F7.batch",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有看到成批封号；近半年的变化是 2026-11-15 起免费端限额。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://companies.caixin.com/2026-11-17/102505993.html",
+          "quote": "“2026-11-15 起免费端限额，未见成批封号”（转述）",
+          "date": "2026-11-17"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.G1.upstream",
+      "field": "G1",
+      "q": "登录、额度挂在谁身上",
+      "a": "自有账号，模型也是自研的；登录可以选 Google、Apple、微信这些第三方账号。没有付费的上游。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+          "quote": "“if you choose to sign-up or log-in to the Services using a third-party service such as Apple or Google … we may collect Personal Data from the third-party service, such as access token.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.G2.upstream_fail",
+      "field": "G2",
+      "q": "上游账号出事，DeepSeek 会怎样",
+      "a": "没有查到；但用 Google 登录的，Google 账号停用后就不能再通过 Google 登录，只能改用绑定的手机号或邮箱。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695",
+          "quote": "“You can't sign in to Google services or use Sign in with Google .”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "不适用：DeepSeek 是模型提供方，开放平台由平台发密钥，不是让用户带自己的密钥进来。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-terms-of-service.html",
+          "quote": "“不要与他人共享或对外公开您的API key”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.G4.downstream",
+      "field": "G4",
+      "q": "DeepSeek 出事会影响哪些下游",
+      "a": "聊天账号和开放平台是同一个号，账号被关闭，聊天数据、接口调用和充值余额会一起受影响；注销聊天账号，开放平台余额视为放弃。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“账号注销后，其下的所有对话记录将被永久清空。若您在开放平台账户中尚有未消费的余额，将被视为自愿放弃”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "网页端 设置 → 数据管理 → 导出所有历史对话；文件含账号信息和全部历史对话，下载链接 7 天有效。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=zh",
+          "quote": "“导出的文件将包含您的账号信息及所有历史对话。提示：导出过程可能需要一些时间，生成的下载链接有效期为 7 天。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.H2.delete",
+      "field": "H2",
+      "q": "怎么注销，多久能重注册",
+      "a": "设置 → 账号管理 → 注销账号。注销不可逆，对话记录永久清空，开放平台未消费余额视为自愿放弃；注销后原手机号可以重新绑定新号，但冷静期和重注册间隔没有写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+          "quote": "“If you choose to delete your account, you will not be able to reactivate your account or retrieve any of the content”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "没有查到不活跃回收规则；只有免费端 72 小时不活跃长对话不能接续的限制。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、iOS、Android，以及供第三方接入的软件开发包和接口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“DeepSeek's products and services include those provided to you through websites, applications (which may include different versions), software development kits (SDKs) for third-party websites and applications, application programming interfaces (APIs)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "必须。使用服务前要先注册账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“Before using the Services, you shall register an account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "数据在中国境内收集、处理和存储；输入输出经加密和去标识化后可能用于模型训练和优化，可以在产品里关掉“数据用于优化体验”退出。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/zh-CN/deepseek-privacy-policy.html",
+          "quote": "“如您拒绝将您的数据用于模型训练，可以在产品内通过关闭“数据用于优化体验”来选择退出”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+          "quote": "“we directly collect, process and store your Personal Data in People's Republic of China.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有国内外两套账号",
+      "a": "杭州深度求索人工智能基础技术研究有限公司（中国）；全球一套账号，没有海外独立账号体系，海外只是登录方式不同。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+          "quote": "“The Services are provided and controlled by Hangzhou DeepSeek Artificial Intelligence Co., Ltd.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.I5.enterprise",
+      "field": "I5",
+      "q": "企业版和个人版互通吗",
+      "a": "聊天端没有企业版；开放平台的企业认证用的是同一个账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html?lang=en",
+          "quote": "“An Enterprise Verified Account cannot be changed to a Personal Account”（同一账号上的认证类型）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.J1.links",
+      "field": "J1",
+      "q": "更新日志、状态页、帮助中心、条款在哪",
+      "a": "帮助中心 static.deepseek.com/faq；用户协议和隐私政策在 cdn.deepseek.com/policies；接口更新日志在 api-docs.deepseek.com；状态页 status.deepseek.com。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://static.deepseek.com/faq/index.html",
+          "quote": "“FAQ；用户协议；隐私政策；API 更新日志；状态页”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "deepseek.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026-11-15 起免费端限额；2026-11-27 起 App 和网页显示每轮对话账单，但聊天仍免费；2026-08-17 起接口端启用峰谷定价。隐私政策 2026-02-10、使用条款 2026-03-27 更新，都超过半年，需要复核。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+          "quote": "“Last Update: March 27, 2026”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.qbitai.com/2026/11/513305.html",
+          "quote": "“2026-11-27 App/网页显示每轮对话账单；2026-11-15 免费端限额”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "phone",
+    "email",
+    "password",
+    "google",
+    "apple",
+    "wechat",
+    "sms"
+  ],
+  "recovery": [
+    "phone",
+    "email",
+    "support_form"
+  ],
+  "twofa": [],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "没有公布国家名单，用户不能是贸易限制或制裁对象。意大利 2025-01 起下架 App（个案说法）；美国和澳大利亚等多是政府设备禁用，不是对公众禁用。大陆与海外共用一套账号，但登录方式按网络地址区分：微信登录不支持海外网络地址，Google 登录不支持大陆网络地址。"
+  },
+  "upstream": [
+    "phone",
+    "email",
+    "wechat",
+    "google",
+    "apple"
+  ],
+  "payVia": [
+    "alipay",
+    "wechat_pay",
+    "paypal",
+    "card_direct",
+    "bank_transfer"
+  ],
+  "playbooks": {
+    "banned": [
+      "先看提示：是“你的账号已被临时停用”，还是“当前设备运行环境异常”，前者走申诉，后者先换环境。",
+      "临时停用走“账号停用申诉”飞书表单，大部分 3 个工作日内审核，通过后立即恢复。",
+      "如果是网络地址或手机号被判有风险，换一个干净的网络环境，必要时换绑手机号再试。",
+      "账号被关闭且被禁止重新注册时，同一手机号无法再注册；开放平台违规还可能不退余额。"
+    ],
+    "lostLogin": [
+      "忘密码：登录页选密码登录，点“忘记密码”重置。",
+      "怀疑被盗：先“登出所有设备”，再重置密码；开放平台的密钥要立即删除，删除后马上失效。",
+      "手机号停用：填“账号改绑/解绑申请”表单，平台核对身份，约 7 个工作日，结果发预留邮箱。",
+      "邮箱不能直接换，所以注册时尽量用 Gmail、Outlook、Hotmail、Yahoo 这类能长期用的邮箱。"
+    ],
+    "payFail": [
+      "聊天端本来就没有付费项目；遇到要付费的“聊天会员”基本都是假的。",
+      "开放平台先完成实名认证，再用支付宝或微信充值；英文版另有 PayPal 和银行卡。",
+      "余额不足报 402，密钥错误报 401，按提示补余额或换密钥。",
+      "未消费金额可以在 账单 → 退款管理 自助退，会扣手续费，已开票的先作废。"
+    ]
+  },
+  "unknowns": [
+    "一个号能绑几条登录路、几个邮箱的明确上限。",
+    "两步验证和备用码是否存在。",
+    "被封后同一手机号能否重新注册的具体执行。",
+    "账号之间是否连带。",
+    "被关闭账号后余额的处理规则（除违规使用品牌外）。",
+    "不活跃回收规则。"
+  ]
+}

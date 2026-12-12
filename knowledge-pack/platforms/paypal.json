@@ -1,0 +1,944 @@
+{
+  "id": "paypal",
+  "name": "PayPal",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "风险模型不公开，账户说限就限，资金可冻 180 天。",
+    "factIds": [
+      "paypal.D2.risk_model",
+      "paypal.F1.reasons",
+      "paypal.F5.evasion",
+      "paypal.F6.hold"
+    ],
+    "signals": [
+      "payment",
+      "region",
+      "ip",
+      "device",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "paypal.A1.ownership",
+      "field": "A1",
+      "q": "账号体系归谁，按什么分",
+      "a": "自有账号，邮箱加密码，分个人和商家两类；按开户时填的居住国家/地区开户。中国大陆个人账户（C2）的签约方是新加坡 PayPal Pte. Ltd.，香港是 PayPal Hong Kong Limited，美国账户只对美国及属地居民开放。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“本用户协议是您与PayPal Pte. Ltd.（一家新加坡公司）签订的合同，旨在规范您对PayPal账户和PayPal服务的使用。”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“香港账户的签约方为 PayPal Hong Kong Limited”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/us/legalhub/paypal/useragreement-full",
+          "quote": "“美国账户仅限美国及属地居民”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A1.cn_product",
+      "field": "A1",
+      "q": "贝宝中国和 paypal.com 是不是一套",
+      "a": "不是。贝宝中国（paypal.cn）的个人卖家账户与 paypal.com 的大陆个人账户是两套产品，前者要身份证实名。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.paypal.cn/portal/individual-seller",
+          "quote": "“贝宝中国个人卖家账户与 paypal.com C2 账户是两套产品”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "邮箱加密码注册，必须如实填写居住国家/地区，注册要求手机号；收款的新用户还要验证邮箱并完成身份验证。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“为开设和维护PayPal账户，您必须正确列出您所居住的国家或地区，并向我们提供准确和最新的账户信息”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "密码、通行密钥（Passkey，用指纹或面容代替密码）、一次性码（短信、WhatsApp、邮件、电话或部分外部 App），验证过的设备会被记住。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-is-multi-factor-authentication-and-a-remembered-device-help1156",
+          "quote": "“We'll send you a one-time passcode by SMS, WhatsApp, email, phone call or certain external apps”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A4.emails",
+      "field": "A4",
+      "q": "一个号最多能挂几个邮箱",
+      "a": "一个账户最多 8 个邮箱，同一邮箱不能同时属于两个账户；这是社区资深用户 2023 年的说法，可能过时。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://www.paypal-community.com/t5/Managing-Account-Archives/Change-Country/td-p/3098031",
+          "quote": "“一个账户最多 8 个邮箱；同一邮箱不能属于两个账户”（社区资深用户，2023）（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A7.change_phone",
+      "field": "A7",
+      "q": "能不能换手机号",
+      "a": "能，但必须先在账户里更新手机号再停旧号；否则验证码继续发旧号，会登不上。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-can-i-do-if-ive-changed-my-mobile-number-and-cant-log-in-help678",
+          "quote": "“make sure to update the mobile number listed in your PayPal account when you switch to a new number. Otherwise, the access code will still be sent to your old number and you won't be able to log in”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "paypal.A7.change_country",
+      "field": "A7",
+      "q": "能不能改开户国家",
+      "a": "开户国家之后不能改；搬家要关掉旧号，在新国家开新号。这是 PayPal 社区版主 2023 年的回复，可能过时。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://www.paypal-community.com/t5/Managing-Account-Archives/Relocation-to-another-country/td-p/3046432",
+          "quote": "“As PayPal is country specific, you cannot change your account from one country to another country.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A8.personal_business",
+      "field": "A8",
+      "q": "个人号和商家号有什么区别",
+      "a": "个人和商家是两类账号，功能和费率不同。2026-06-30 之后注册的大陆个人账户收商品和服务款受限，除家人朋友间的个人交易外不能当卖家收款，也不能升级为企业账户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“对于2026年6月30日(或者我们另行通知您的较晚日期)之后注册的个人账户，除请求家人和朋友发送个人交易外，您作为卖家使用个人账户请求和接受其他类别付款的功能”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.A9.restricted_activities",
+      "field": "A9",
+      "q": "哪些做法算违规开户",
+      "a": "账户受限、暂停或负余额时再开新号，属于受限活动；用不属于自己的信息开户，或使用别人的 PayPal 账户，也属于受限活动。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“attempting to open new or additional PayPal account(s) when an account has a negative balance or has been restricted, suspended or otherwise limited”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.B1.phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "官方没有写 +86 号码和网络电话号能不能用；很多人遇到过美区 PayPal 加不了 +852 和网络电话号，提示区号不对。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/guyun_ai/status/2120478321901523273",
+          "quote": "“美区 PayPal：加不了 +852，提示区号不对”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/zsf1984/status/2126566984645238866",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.B2.card",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "同一张卡同一时间只能绑一个 PayPal 账户，很多人遇到过。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.paypal-community.com/t5/Wallet/Credit-card-is-already-linked-to-another-PayPal-account/td-p/1496244",
+          "quote": "“同一张卡同一时间只能绑一个 PayPal 账户”（转述）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.reddit.com/r/paypal/",
+          "quote": "“多名用户报告同一情况”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "社区版主 2023 年说法：在两个国家都有住所可以各开一个账户，最多一个企业账户；可能过时。官方明确用不属于自己的信息开户或使用他人账户属于受限活动。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://www.paypal-community.com/t5/Managing-Account-Archives/Relocation-to-another-country/td-p/3046432",
+          "quote": "“You can have two PayPal accounts, so long as only one is a business account if you maintain residences in two countries”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“opening new or additional PayPal accounts using information that is not your own”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "验证器 App（只能在网页端设置）、短信一次性码、通行密钥。短信版一旦关掉，就不能再开短信版两步验证。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://securepayments.paypal.com/pw/cshelp/article/what-is-2-step-verification-and-how-do-i-turn-it-on-or-off-help167",
+          "quote": "“Customers who currently have 2-step verification via text turned on will not be able to enable 2-step verification text again if they decide to turn off.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "查过官方帮助页，没有看到恢复码；能不能线下补发，没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C3.passkey_lost",
+      "field": "C3",
+      "q": "通行密钥设备丢了还能不能登",
+      "a": "能，仍可以用密码或一次性码登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-is-a-passkey-and-how-do-i-use-it-to-log-in-to-my-paypal-account-help997",
+          "quote": "“If your device is lost or stolen, you can still log in to PayPal with your password or a one-time passcode.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C4.locked_out",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "账户被锁就打电话找客服，准备好电话号码、绑定的信用卡或银行账单、注册时用的邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-should-i-do-if-im-locked-out-of-my-account-help507",
+          "quote": "“Please call us and have the following information available … Your telephone number. A statement for the credit card or bank account linked to PayPal. The email address you used to register with PayPal.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或卡被盗刷会怎样",
+      "a": "发卡行通知 PayPal 有人未经允许用了你的卡时，PayPal 会限制账户；之后按限制通知走解限流程。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“If your debit or credit card issuer alerts us that someone has used your card without your permission.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C6.phone_changed",
+      "field": "C6",
+      "q": "换了手机号没更新会怎样",
+      "a": "验证码继续发旧号，会登不上，需要走账户恢复；一次性码请求后至少等 90 秒再重试。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-can-i-do-if-ive-changed-my-mobile-number-and-cant-log-in-help678",
+          "quote": "“Otherwise, the access code will still be sent to your old number and you won't be able to log in”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.C6.sms_off",
+      "field": "C6",
+      "q": "关掉短信两步验证后还能再开吗",
+      "a": "不能。已开短信版的人一旦关掉，就不能再开短信版两步验证，只能用验证器 App 或通行密钥。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://securepayments.paypal.com/pw/cshelp/article/what-is-2-step-verification-and-how-do-i-turn-it-on-or-off-help167",
+          "quote": "“Customers who currently have 2-step verification via text turned on will not be able to enable 2-step verification text again if they decide to turn off.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能开户",
+      "a": "官方全球服务国家列表里有中国、中国香港、台湾；澳门没有在检索到的名单文字里出现。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/webapps/mpp/country-worldwide",
+          "quote": "“全球服务国家列表列出中国、中国香港、台湾；澳门未检索到”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D2.account_country",
+      "field": "D2",
+      "q": "账户国家按什么定",
+      "a": "账户国家就是开户时填的居住国家/地区。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“为开设和维护PayPal账户，您必须正确列出您所居住的国家或地区”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D2.risk_model",
+      "field": "D2",
+      "q": "平台用什么判断风险",
+      "a": "用专有的欺诈和风险模型，也会用第三方信息，不披露具体标准；对网络地址地区或类型的要求没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“We may use proprietary fraud and risk modeling … We have no obligation to disclose the details of our risk management”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D4.ip_change",
+      "field": "D4",
+      "q": "频繁换网络地址会不会被审核",
+      "a": "有博主说登录地点、设备与账户资料不一致时容易触发审核，属个别说法；官方只确认会记住验证过的设备。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/ant202013/status/2118249856259289453",
+          "quote": "“登录地点、设备与账户资料不一致时容易触发审核（单一博主）”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D4.remembered_device",
+      "field": "D4",
+      "q": "验证过的设备会被记住吗",
+      "a": "会。成功确认身份后，PayPal 会记住这个浏览器或设备，之后少验证。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-is-multi-factor-authentication-and-a-remembered-device-help1156",
+          "quote": "“A remembered device is a personal web or mobile browser, or mobile device used to get into your PayPal account that we remember after we successfully confirm your identity.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D5.kyc",
+      "field": "D5",
+      "q": "什么时候要实名，要交什么",
+      "a": "超过使用阈值可能要求出生日期、证件、住址、生物特征和活体检测，阈值不公开；拿不到这些信息时，PayPal 可以关闭、暂停或限制账户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“PayPal also sets limits and thresholds on account usage that may change from time to time, and you may be required to provide us with additional information and documents to verify your identity”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D6.c2_transfer",
+      "field": "D6",
+      "q": "大陆账户的功能有什么不同",
+      "a": "大陆账户只能向中国大陆以外注册的账户付国际款，不支持给另一个大陆账户汇款，也不支持给朋友和家人付款。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/cshelp/article/如何汇款？-help293",
+          "quote": "“目前，PayPal仅支持向在中国大陆以外注册的PayPal账户发送国际付款，不支持向另一个PayPal中国大陆账户汇款。”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.D7.c2_first_receipt",
+      "field": "D7",
+      "q": "大陆账户第一次收款会不会被冻",
+      "a": "有一个亲历说法：大陆账户首次收款后资金被冻结，要求提交证件；样本只有一个，未升级为通用结论。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/zynqorw/status/2098616337342062817",
+          "quote": "“C2 首次收款后资金被冻结要求证件（1 个亲历）”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E1.methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "可以绑信用卡、借记卡和银行账户；大陆账户不能用信用卡给余额充值；绑卡时会做约 1 美元的授权扣款。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“但您无法使用信用卡对PayPal余额进行充值。”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E2.billing",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "绑卡会做约 1 美元授权，发卡行拒绝就绑不上；账单地址与卡不一致会被拒付。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/why-can’t-i-link-a-card-to-my-paypal-account-authorization-charge-declined-help1039",
+          "quote": "“Why can't I link a card to my PayPal account? Authorization charge declined”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E3.withdraw",
+      "field": "E3",
+      "q": "提现要多少钱、多久",
+      "a": "大陆账户电汇美元到大陆银行，最低 150 美元，3 到 7 个工作日到账，每笔收手续费；提到香港银行最低 80 港元。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/cshelp/article/如何从我的PayPal账户提取资金？-help394",
+          "quote": "“电汇美元至中国的银行账户：您可以提现的最低金额为150美元。资金会在3到7个工作日内转入您的银行账户。每笔提现都会收取费用。”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E4.declines",
+      "field": "E4",
+      "q": "付款失败常见原因是什么",
+      "a": "常见拒付原因：发卡行拒绝授权、账单地址不一致、卡过期、卡已经绑了别的账户；GitHub 用 PayPal 续费失败会报 PayPal error 10417。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/why-can’t-i-link-a-card-to-my-paypal-account-authorization-charge-declined-help1039",
+          "quote": "“发卡行拒绝授权、账单地址不符、卡过期、卡已绑别的账户”（转述）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://docs.github.com/en/billing/managing-your-billing/troubleshooting-a-declined-credit-card-charge",
+          "quote": "“GitHub 用 PayPal 续费失败报 PayPal error 10417”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E5.close_service",
+      "field": "E5",
+      "q": "关账户或终止服务时余额怎么办",
+      "a": "关闭账户或终止服务时会通知，并让未受限制的资金可以提取。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“make any unrestricted funds held in your PayPal account available for withdrawal”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.E6.negative_offset",
+      "field": "E6",
+      "q": "多个账户的负余额会互相影响吗",
+      "a": "会。一个人有多个 PayPal 账户时，一个账户的负余额可以和另一个账户的余额互抵。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“If you have more than one PayPal account, we may set off a negative balance in one PayPal account against a balance in your other PayPal account(s).”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "监管要求、违反可接受使用政策、未授权使用、高风险卖家表现（拒付多、突然卖新品类）等，都可能被限制、暂停或关闭，并被拒绝现在及将来的服务。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“Refuse to provide the PayPal services to you now and in the future”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F2.notice",
+      "field": "F2",
+      "q": "被限制时会看到什么",
+      "a": "限制会发邮件说明原因，入口在调解中心或账户首页的铃铛；逐字弹窗原文没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/why-is-my-paypal-account-limited-help534",
+          "quote": "“If we've limited your account, we'll send you an email with the reason for the limitation.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F3.appeal",
+      "field": "F3",
+      "q": "被限制后怎么申诉",
+      "a": "按通知在调解中心或首页铃铛提交材料；材料齐了通常 3 个工作日审核，结果发邮件。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/ive-completed-the-steps-to-remove-my-limitation-why-is-my-account-still-limited-help513",
+          "quote": "“When the required steps have been completed, the review of the account usually takes 3 business days. We'll contact you via email once the review is completed.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F4.collateral",
+      "field": "F4",
+      "q": "PayPal 出事会牵连哪些下游",
+      "a": "用它付款的订阅会续费失败，例如 GitHub 会报 PayPal error 10417；同一人多个账户的负余额会互抵。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/managing-your-billing/troubleshooting-a-declined-credit-card-charge",
+          "quote": "“GitHub 用 PayPal 续费失败报 PayPal error 10417”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“we may set off a negative balance in one PayPal account against a balance in your other PayPal account(s).”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F5.evasion",
+      "field": "F5",
+      "q": "被封后能不能开新号",
+      "a": "账户受限、暂停或负余额时再开新号属于规避，是受限活动。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“attempting to open new or additional PayPal account(s) when an account has a negative balance or has been restricted, suspended or otherwise limited”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F5.reopen",
+      "field": "F5",
+      "q": "自己关户后能不能用同邮箱和同卡重开",
+      "a": "有社区老说法称关户后同邮箱可以再用；另有一个亲历说重开后原卡不一定能再绑。都未升级为官方结论。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/JANEX_1827/status/2099840727601537122",
+          "quote": "“关户后同邮箱可再用（社区资深用户说法，旧）；重开后原卡不一定能再绑（1 个亲历）”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F6.hold",
+      "field": "F6",
+      "q": "被封后余额还能不能拿回来",
+      "a": "因违规被限制时，余额可以冻结最长 180 天；法院或监管要求可以更久。卖假货侵权每次违规最低按 2,500 美元损失，可以从余额直接扣。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/legalhub/paypal/useragreement-full",
+          "quote": "“Holding the balance … for up to 180 days if reasonably needed to protect against the risk of liability or if you have violated our Acceptable Use Policy.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.F7.unlink",
+      "field": "F7",
+      "q": "受限期间能不能解绑卡",
+      "a": "有一个亲历说受限期间不能解绑卡；样本单一，未升级为通用结论。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/JANEX_1827/status/2099877343355375806",
+          "quote": "“受限期间不能解绑卡（1 个亲历）”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.G1.upstream",
+      "field": "G1",
+      "q": "登录、找回挂在谁身上",
+      "a": "注册邮箱、手机号、绑定的卡或银行账户；忘记密码或账户被锁时，这几样都是找回材料。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-should-i-do-if-im-locked-out-of-my-account-help507",
+          "quote": "“Your telephone number. A statement for the credit card or bank account linked to PayPal. The email address you used to register with PayPal.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.G1.payment_for",
+      "field": "G1",
+      "q": "它能给哪些平台当付款方式",
+      "a": "GitHub、Google Play、美区 Apple 等接受 PayPal；Claude 明确不接受 PayPal 这类第三方支付处理商。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9402418-why-was-my-card-declined",
+          "quote": "“we do not accept third-party payment processors such as PayPal or Venmo”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.G2.issuer",
+      "field": "G2",
+      "q": "上游银行或发卡行出事，PayPal 会怎样",
+      "a": "发卡行或银行通知有未授权用卡时，PayPal 会限制账户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“If your debit or credit card issuer alerts us that someone has used your card without your permission.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.G4.downstream",
+      "field": "G4",
+      "q": "本平台出事会影响哪些下游",
+      "a": "用它付款的订阅，例如 GitHub、Steam、Google Play、Perplexity 等；其中 GitHub 的续费失败已有官方说明，其余没有逐个核到。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/managing-your-billing/troubleshooting-a-declined-credit-card-charge",
+          "quote": "“GitHub 用 PayPal 续费失败报 PayPal error 10417”（转述：研究文件记录）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "活动报表可以导出过去 7 年的记录，每次最多 12 个月，支持 PDF、CSV、TAB 等格式；CSV 和 TAB 单份最多 5 万条，大文件最长 5 个工作日。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/how-do-i-view-and-download-statements-and-reports-help145",
+          "quote": "“You can download a report of your transaction activity for up to the past seven years”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.H2.close",
+      "field": "H2",
+      "q": "注销流程是什么",
+      "a": "可以随时免费关户，但仍要承担账户相关义务。有待处理交易、未结争议、负余额、冻结/限制/保证金，或为逃避调查时，不能关户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/legalhub/paypal/useragreement-full",
+          "quote": "“In certain cases, you may not close your PayPal account, including: To evade an investigation. If you have a pending transaction or an open dispute or claim.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "两年以上不登录，PayPal 可以关户；香港账户余额按无人认领款项法律处理，美国账户寄支票或上缴州政府。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/hk/legalhub/paypal/useragreement-full",
+          "quote": "“If you do not access log in to your PayPal account for two or more years, PayPal may close your PayPal account”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、iOS 和 Android App；部分两步验证设置只能在网页端做。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://securepayments.paypal.com/pw/cshelp/article/what-is-2-step-verification-and-how-do-i-turn-it-on-or-off-help167",
+          "quote": "“This process can only be done through your web browser and not through the PayPal App.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有中国版",
+      "a": "母公司是美国的 PayPal；大陆账户签约方是新加坡 PayPal Pte. Ltd.，香港是 PayPal Hong Kong Limited；贝宝中国（paypal.cn）是另一套产品。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“本用户协议是您与PayPal Pte. Ltd.（一家新加坡公司）签订的合同”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "paypal.I5.venmo",
+      "field": "I5",
+      "q": "Venmo、Xoom 和 PayPal 账号互通吗",
+      "a": "Venmo、Xoom 是旗下的独立产品；账号是否互通没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "paypal.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "大陆用户协议 2026-06-30 更新，之后新注册的个人账户收款受限、不能转企业账户；美国用户协议 2026-11-04 更新。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/c2/legalhub/paypal/useragreement-full",
+          "quote": "“对于2026年6月30日(或者我们另行通知您的较晚日期)之后注册的个人账户”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "email",
+    "passkey"
+  ],
+  "recovery": [
+    "phone",
+    "email",
+    "card_statement",
+    "support_call"
+  ],
+  "twofa": [
+    "authenticator",
+    "sms",
+    "passkey"
+  ],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "全球服务名单列出中国、中国香港、台湾，澳门未检索到；美国账户只对美国及属地居民开放；大陆账户只能对境外账户付国际款，收款和提现另有额度与材料要求。"
+  },
+  "upstream": [
+    "email",
+    "phone",
+    "bank_card"
+  ],
+  "payVia": [
+    "card_direct",
+    "bank_transfer",
+    "balance"
+  ],
+  "playbooks": {
+    "banned": [
+      "限制会发邮件说明原因，入口在调解中心或账户首页铃铛；按清单交材料。",
+      "材料齐了通常 3 个工作日审核，结果发邮件；风险仍在可以继续采取措施。",
+      "受限期间不能换新号规避，另开新号属于受限活动；有亲历说受限期间也不能解绑卡。",
+      "违规限制时余额可冻结最长 180 天，到期可以申请提取未受限制的资金。"
+    ],
+    "lostLogin": [
+      "换过手机号的，先确认号码是否已更新；没更新只能走账户恢复。",
+      "通行密钥设备丢了，仍可以用密码或一次性码登录。",
+      "被锁就打客服，准备电话号码、绑定卡或银行账单、注册邮箱。",
+      "一次性码没收到，至少等 90 秒再重试；短信版两步验证关掉后不能再开。"
+    ],
+    "payFail": [
+      "常见原因：发卡行拒绝授权、账单地址不符、卡过期、卡已绑别的账户。",
+      "绑卡会做约 1 美元授权，发卡行拒绝就绑不上；账单地址要与卡一致。",
+      "大陆账户不能用信用卡给余额充值；电汇到大陆银行最低 150 美元，3 到 7 个工作日。",
+      "用它付款的订阅续费失败时，先更新卡或余额；GitHub 会报 PayPal error 10417。"
+    ]
+  },
+  "unknowns": [
+    "+86 号码和网络电话号能不能注册或绑定（美区已确认不行）。",
+    "一个手机号最多能验证几个号。",
+    "账户恢复的完整流程和所需材料。",
+    "澳门能不能开户。",
+    "被封后同邮箱、同卡重注册的确切规则。",
+    "Venmo、Xoom 与 PayPal 账号是否互通。",
+    "有没有恢复码。",
+    "受限和冻结的具体阈值。"
+  ]
+}

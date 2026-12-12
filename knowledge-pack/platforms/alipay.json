@@ -1,0 +1,841 @@
+{
+  "id": "alipay",
+  "name": "支付宝",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "实名和交易风险判断是硬门槛，异常交易会止付或限制，申诉只能走客服和材料审核。",
+    "factIds": [
+      "alipay.D5.kyc",
+      "alipay.D5.foreign",
+      "alipay.F1.reasons",
+      "alipay.F3.appeal",
+      "alipay.F6.after_ban"
+    ],
+    "signals": ["payment", "device", "ip", "multiAccount"]
+  },
+  "facts": [
+    {
+      "id": "alipay.A1.account",
+      "field": "A1",
+      "q": "支付宝账户是什么",
+      "a": "支付宝账户是取得用户标识并通过支付宝身份验证后开立的支付账户；没完成身份验证，就不能使用余额服务。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“支付宝账户（或称“账户”）：指在您取得用户标识并通过支付宝身份验证后，我们为您开立的支付账户。如您未完成支付宝身份验证，则不能使用余额服务”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "先取得用户标识，再申请并通过支付宝验证，才取得账户；具体验证方式以页面提示为准。登录名可以是手机号或电子邮箱；境外访客可以用海外手机号注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“您取得用户标识后可使用部分支付宝服务；您还可以进一步申请并通过支付宝验证后取得支付宝账户，使用更多服务。具体验证方式以支付宝网站页面提示为准”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“支付宝登录名：指您设置的用于登录用户标识或支付宝账户的名称（例如：手机号、电子邮箱）”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A3.login",
+      "field": "A3",
+      "q": "网页端能用什么方式登录",
+      "a": "账密登录、扫码登录、验证码登录（邮箱验证码或绑定手机号验证码），还可以用淘宝会员登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“账密登录 扫码登录 验证码登录 … 邮箱验证码 绑定手机号验证码 淘宝会员登录”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "没有查到官方数字。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A5.emails",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A6.multi_identity",
+      "field": "A6",
+      "q": "同一身份证不同账号会不会合并",
+      "a": "不会。一个身份证可能关联多个支付宝账号，各账号的数据不会自动合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://aipay.alipay.com/article/4259",
+          "quote": "“一个身份证可能关联多个支付宝账号，各账号的数据不会自动合并。”",
+          "date": "2026-10-24"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.A7.change_phone",
+      "field": "A7",
+      "q": "能不能换手机号或邮箱",
+      "a": "境外访客入境后换成中国 SIM 卡，可以在 App 内更换号码；用别人的手机号或邮箱作登录名时，支付宝可以把该号码或邮箱从账户中删除并解除关联。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://english.shanghai.gov.cn/en-Individuals-BankingandPayments-Payments/20260920/4fc94c2f0e6b47e7939969415e5feb04.html",
+          "quote": "“visitors can register with an overseas number and later change to a Chinese SIM in the app”（转述）",
+          "date": "2026-09-20"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "alipay.A8.enterprise",
+      "field": "A8",
+      "q": "企业账号和个人账号是不是分开",
+      "a": "是。网页登录页有“企业账号找回”入口，企业账号与个人账号分开；两者关系细节没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“企业账号找回”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.B1.id_limit",
+      "field": "B1",
+      "q": "一个身份证最多能实名几个号",
+      "a": "有第三方转述称一个身份证最多实名 3 个支付宝账号，超限无法实名；另有“一个手机号作登录名只能注册 1 个”的说法并存，都没有拿到官方原文。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://iknow.lenovo.com.cn/detail/440967",
+          "quote": "“一个身份证最多绑定 3 个支付宝账号，超限无法实名”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.B2.card_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "同一张银行卡最多可成功签约 6 个支付宝账户；从第 4 个起，必须已经实名认证为同一人。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=211484",
+          "quote": "“同一张银行卡最多可成功签约 6 个支付宝账户，第 4 个起须已实名认证同一人身份信息”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "可以，一个身份证可能关联多个账号，数据不合并；但用户标识和账户只限本人使用，不得转让、借用、赠与，也不能继承，账户内的财产权益可以依法继承。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“用户标识和账户仅限您本人使用，请勿转让、借用、赠与，也无法继承，但支付账户内的相关财产权益可被依法继承”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "不能。账户只限本人使用，不得转让、借用、赠与；出租、出借、出售、购买账户要承担法律责任。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“用户标识和账户仅限您本人使用，请勿转让、借用、赠与，也无法继承”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "身份要素包括密码、数字证书、短信校验码、支付盾和生物识别；没有验证器 App，也没有安全密钥（支付盾除外）。新设备首次登录可能要求密码加校验码，再加数字证书。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“身份要素…包括但不限于您的用户标识、支付宝账户、密码、数字证书、短信校验码、支付盾”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有查到备用码。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "可以。手机、邮箱、邮箱加证件号都可以用来找回登录密码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/support/help_detail.htm?help_id=397441",
+          "quote": "“找回登录密码共有以下5种方式”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C4.recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "找回时可能用人脸识别、银行卡信息、历史设备或人工审核确认身份；可以打客服 95188（24 小时），英文客服 +86 571 2688 6000。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://aipay.alipay.com/article/4259",
+          "quote": "“系统可能会通过人脸识别、银行卡信息、历史设备或人工审核来确认身份。”",
+          "date": "2026-10-24"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或设备丢了怎么办",
+      "a": "发现别人冒用或盗用账号、登录名或密码，或者手机等设备丢失时，要立即通知支付宝，可以申请暂停或停止服务；处理结果会同步到绑定的阿里平台和蚂蚁网站账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“如您发现有他人冒用或盗用您的用户标识、账户或者支付宝登录名及密码，或您的手机或其他有关设备丢失时，请您立即以有效方式通知我们；您还可以向我们申请暂停或停止支付宝服务”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.C6.logout",
+      "field": "C6",
+      "q": "改密码后会不会登出或冻结",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾怎么用",
+      "a": "大陆版和国际版支付宝并行；港澳台及海外用户有单独的个人认证流程，可以用通行证或护照。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cschannel.alipay.com/mobile/helpDetail.htm?help_id=215132",
+          "quote": "“港澳台及海外用户申请个人认证流程”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D4.ip",
+      "field": "D4",
+      "q": "换网络地址会不会被限制",
+      "a": "没有查到官方规则。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D5.kyc",
+      "field": "D5",
+      "q": "实名要求是什么",
+      "a": "没完成身份验证就不能用余额服务。变更身份信息、证件过期、交易异常或信息存疑时会被要求重新验证；逾期不验证，可能被停止支付或注销。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“如您未完成支付宝身份验证，则不能使用余额服务”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D5.foreign",
+      "field": "D5",
+      "q": "境外用户实名和绑卡有什么要求",
+      "a": "外籍用户先做护照实名，再绑外卡；港澳台和海外用户的“银行卡验证”只收中国大陆发行的卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cschannel.alipay.com/mobile/helpDetail.htm?help_id=215132",
+          "quote": "“该卡需要是中国大陆发行的卡”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D6.diff",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "绑在支付宝和微信支付上的国际卡，单笔最高 5,000 美元、每年 50,000 美元；境外钱包（如 AlipayHK、Kakao Pay）可以在内地直接扫码。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://english.shanghai.gov.cn/en-Individuals-BankingandPayments-Payments/20260920/4fc94c2f0e6b47e7939969415e5feb04.html",
+          "quote": "“single transaction up to US$5,000 and annual up to US$50,000（政府页）”（转述）",
+          "date": "2026-09-20"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "能。支付宝是境内服务，页面有 ICP 证（合字 B2-20190046）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“ICP证：合字B2-20190046”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E1.methods",
+      "field": "E1",
+      "q": "外卡能绑哪些",
+      "a": "外卡支持 Visa、Mastercard、JCB、Diners Club、Discover 等；能不能绑，取决于卡组织和发卡行。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.alipayplus.com/cn/pay-in-the-chinese-mainland/",
+          "quote": "“Alipay+ 内地支付说明：外卡支持 Visa、Mastercard、JCB、Diners Club、Discover 等，能否绑定取决于卡组织和发卡行”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E2.origin",
+      "field": "E2",
+      "q": "哪些卡绑不上",
+      "a": "港澳台和海外用户做身份验证时，用的银行卡必须是中国大陆发行的卡。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cschannel.alipay.com/mobile/helpDetail.htm?help_id=215132",
+          "quote": "“该卡需要是中国大陆发行的卡”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E3.fee",
+      "field": "E3",
+      "q": "价格和手续费怎么算",
+      "a": "从 2021-12-16 起，用港澳台和国外发行的卡支付要收服务费，金额以收银台为准。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201602966871",
+          "quote": "“2021-12-16 起用港澳台和国外发行的卡支付收服务费，金额以收银台为准”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "没有查到界面报错原文。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E5.cancel",
+      "field": "E5",
+      "q": "怎么关自动续费",
+      "a": "我的 → 设置 → 支付设置 → 免密支付/自动扣款，找到对应服务点“关闭服务”，确认后立即生效；关闭前已经生成的订单仍会正常扣款。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://iknow.lenovo.com.cn/detail/440967",
+          "quote": "“路径：我的→设置→支付设置→免密支付 / 自动扣款；找到对应服务，点击「关闭服务」，确认后立即生效”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.E6.limits",
+      "field": "E6",
+      "q": "外卡限额是多少",
+      "a": "外卡限额见 D6：绑在支付宝和微信支付上的国际卡，单笔最高 5,000 美元、每年 50,000 美元。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://english.shanghai.gov.cn/en-Individuals-BankingandPayments-Payments/20260920/4fc94c2f0e6b47e7939969415e5feb04.html",
+          "quote": "“single transaction up to US$5,000 and annual up to US$50,000（政府页）”（转述）",
+          "date": "2026-09-20"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "批量注册、刷信用、作弊等可以被暂停服务、停止支付或限制，严重的会注销用户标识或支付账户；涉嫌违规交易的限制可以打 95188 转 1 申诉。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“批量注册、刷信用、作弊可被暂停服务、止付或限制；严重时注销用户标识或支付账户（协议第五条（二）；转述）”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://iknow.lenovo.com.cn/detail/440967",
+          "quote": "“涉嫌违规交易的限制，可拨打 95188 转 1 申诉”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F3.appeal",
+      "field": "F3",
+      "q": "被限制后怎么申诉",
+      "a": "申请恢复或解除限制，要提供资料和身份证明；客服 95188。投诉验证后一般 3 个工作日、最长 15 个工作日处理。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1598.html",
+          "quote": "“申请恢复或解除限制须提供资料和身份证明；投诉验证后一般 3 个工作日、最长 15 个工作日处理”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "淘宝在用户违约且有欺诈、售假、盗用他人账户等情形时，会指示支付宝对账户取消收款、资金止付；同一身份证下其他支付宝账号是否连带，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://terms.alicdn.com/legal-agreement/terms/TD/TD201609301342_19559.html",
+          "quote": "“淘宝会依照您行为的风险程度指示支付宝公司对您的支付宝账户采取取消收款、资金止付等强制措施。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一手机号重注册",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F6.after_ban",
+      "field": "F6",
+      "q": "被封后余额还能不能拿回来",
+      "a": "平台主动注销用户标识或账户时，如果还有关联的理财产品或余额，支付宝会暂时保管，核实身份后协助取回。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“如您因上述约定之情形而被注销用户标识或账户时，该用户标识或账户中仍有关联的理财产品或余额，我们将会暂时替您保管，并在核实身份后协助您取回”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.F7.batch",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.G1.upstream",
+      "field": "G1",
+      "q": "登录、找回挂在谁身上",
+      "a": "登录名是手机号或邮箱；实名靠身份证；付款靠银行卡；淘宝会员还可以直接登录支付宝网页端。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“淘宝会员登录”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.G2.upstream_fail",
+      "field": "G2",
+      "q": "上游手机号或淘宝号出事，支付宝会怎样",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "不适用：支付宝不是模型产品。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“支付宝账户…支付账户”（不涉及模型密钥）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.G4.downstream",
+      "field": "G4",
+      "q": "支付宝出事会影响哪些下游",
+      "a": "淘宝账户“未绑定通过实名认证的支付宝账户”是淘宝回收不活跃账户的条件之一；淘宝的违约处罚也可以传导到支付宝账户。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://terms.alicdn.com/legal-agreement/terms/TD/TD201609301342_19559.html",
+          "quote": "“（一）未绑定通过实名认证的支付宝账户；（二）连续六个月未用于登录任一阿里平台”",
+          "date": "2026-09-02"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "可以导出个人信息；交易流水证明发到邮箱是第三方说法。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1598.html",
+          "quote": "“可导出个人信息（隐私权政策）；交易流水证明发邮箱为第三方说法”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "可以自助或人工申请注销。条件：账户正常、信息最新完整、未被止付或有权机关冻结、没有未完结交易或其他未了结义务，余额、余额宝、集分宝、红包等要先全部提现或支用完毕；入口是 我的 → 设置 → 账号与安全 → 注销账号。还要没有花呗借呗欠款、解绑卡、解除代扣；有 7 天冷静期，期内登录就会终止注销；注销后实名释放，可以重新注册。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“您申请注销的用户标识或账户应当不存在未完结交易或其他未了结的权利义务…如您的账户有余额，或关联余额宝、集分宝、红包等资产，请您在注销前先将您的账户下对应的可用款项全部提现”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.H2.alt",
+      "field": "H2",
+      "q": "旧版注销流程是什么",
+      "a": "官网服务大厅 → 账户自助 → 注销，或在 App 里搜“销户”；满足条件后 15 个工作日内注销；注销后原邮箱或手机号可以重新注册新账户。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=249310",
+          "quote": "“注销后原邮箱/手机号可重新注册新账户；原文未逐字摘录”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "新流程写 7 天冷静期，旧帮助页写 15 个工作日内注销，两个数字不是同一件事但容易被混读。",
+        "ruling": "按两者分别理解：7 天是反悔期，15 个工作日是旧页的处理时限；以账户内实际提示为准。"
+      }
+    },
+    {
+      "id": "alipay.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "开立账户起 6 个月内没有交易记录，支付宝有权在重新核实身份前暂停服务；这是暂停，不是注销回收。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201603202319",
+          "quote": "“如您自开立支付宝账户之日起 6 个月内无交易记录，则向您重新核实身份之前，我们有权暂停为您提供支付宝服务”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "App 和网页。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“App、网页”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "必须注册并登录。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.elawcn.com/agreement/2025/1103/1596.html",
+          "quote": "“须注册登录；原文未逐字摘录”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "alipay.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有海外两套账号",
+      "a": "运营方是蚂蚁集团（中国）；AlipayHK 等境外钱包是独立钱包，通过 Alipay+ 在内地使用，与大陆支付宝账号的关系没有查到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.alipayplus.com/cn/pay-in-the-chinese-mainland/",
+          "quote": "“AlipayHK 等境外钱包是独立钱包，通过 Alipay+ 在内地使用；原文未逐字摘录”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.I5.enterprise",
+      "field": "I5",
+      "q": "企业版和个人版互通吗",
+      "a": "企业账号与个人账号分开；是否互通没有查到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://auth.alipay.com/login/index.htm",
+          "quote": "“企业账号与个人账号分开（登录页有企业账号找回）”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "alipay.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "现行可见的服务协议是 20251023 版，条款结构与 2022 版基本一致；近 6 个月是否有具体变化，没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    }
+  ],
+  "loginPaths": ["phone", "email", "password", "qr", "taobao"],
+  "recovery": ["phone", "email", "identity_check", "support_call"],
+  "twofa": ["sms", "digital_certificate", "security_device", "biometric"],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "大陆版与国际版支付宝并行；港澳台及海外用户走单独个人认证（通行证或护照）。大陆账户绑定国际卡单笔最高 5,000 美元、每年 50,000 美元。"
+  },
+  "upstream": ["phone", "email", "id_card", "bank_card", "taobao"],
+  "payVia": ["alipay", "card_direct", "bank_transfer", "balance"],
+  "playbooks": {
+    "banned": [
+      "先在安全中心看限制原因，按提示做身份核验或交交易凭证。",
+      "涉嫌违规交易的限制，打 95188 转 1 申诉。",
+      "申请恢复或解除限制要提供资料和身份证明；投诉验证后一般 3 个工作日、最长 15 个工作日。",
+      "账户被注销时仍有余额或理财，支付宝会暂时保管，核实身份后协助取回。"
+    ],
+    "lostLogin": [
+      "忘登录密码：用绑定手机验证码加身份验证重置。",
+      "忘支付密码：用身份信息加银行卡验证重置，必须本人实名，不能代办。",
+      "手机号停用：先补回原号码，或走人工审核，可能用人脸、银行卡、历史设备确认身份。",
+      "发现被盗或设备丢失：立即通知支付宝，可申请暂停或停止服务。"
+    ],
+    "payFail": [
+      "外卡能否绑定取决于卡组织和发卡行，常见支持 Visa、Mastercard、JCB、Diners Club、Discover。",
+      "港澳台和海外用户做身份验证，必须用中国大陆发行的银行卡。",
+      "国际卡单笔最高 5,000 美元、每年 50,000 美元；用境外卡支付会收服务费，金额以收银台为准。",
+      "自动扣款可在 我的 → 设置 → 支付设置 → 免密支付/自动扣款 里关闭，关闭前已生成的订单仍会扣。"
+    ]
+  },
+  "unknowns": [
+    "一个号最多能挂几条登录路。",
+    "一个号最多能绑几个邮箱。",
+    "一个手机号能注册几个号。",
+    "被封后能否用同一手机号重新注册。",
+    "封号时的界面原文。",
+    "同一身份证下其他账号是否连带。",
+    "换网络地址的规则。",
+    "数据存储位置和训练用途。"
+  ]
+}

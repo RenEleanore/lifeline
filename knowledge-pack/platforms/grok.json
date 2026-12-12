@@ -1,0 +1,896 @@
+{
+  "id": "grok",
+  "name": "Grok",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "可无通知终止，被移除的人禁止再用，X 一停订阅还在扣。",
+    "factIds": [
+      "grok.F1.ban_reasons",
+      "grok.F5.reregister",
+      "grok.G2.x_suspended",
+      "grok.F3.appeal"
+    ],
+    "signals": [
+      "region",
+      "ip",
+      "multiAccount",
+      "content"
+    ]
+  },
+  "facts": [
+    {
+      "id": "grok.A1.own_account",
+      "field": "A1",
+      "q": "Grok 账号和 X 账号是不是一套",
+      "a": "不是。grok.com 和 Grok App 用独立的 xAI 账号（accounts.x.ai），和 X 账号是两套；连 X 只是给 xAI 账号加一种登录方式，不会合并。Cursor 与 Grok 共用账号服务；X 里内嵌的 Grok 是另一回事，挂 X 账号和 X 条款。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“Signing in only authenticates you. It does not link or combine accounts, switch your plan, or cancel a subscription.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“Use of Grok on the X platform is not governed by these Terms. To access Grok on X, you must agree to the X Terms of Service.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "用邮箱、Google、Apple 或 X 注册；手机号、微信、GitHub 没有入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“sign in with a new personal email / Google / X account and link it at accounts.x.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "邮箱、Google、Apple、X；用手机号注册的 X 账号，要选 Sign in with X 并完成短信验证。不同登录方式可能进到不同的空号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“If your X account uses a phone number, choose Sign in with X and complete any phone or SMS verification shown.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "可以在 accounts.x.ai 添加多种登录方式（邮箱、Google、X）；总上限官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Update or add your sign-in email at accounts.x.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.A6.same_email",
+      "field": "A6",
+      "q": "同一邮箱用不同方式登录是不是同一个号",
+      "a": "不一定。官方账号说明写：同一邮箱用不同登录方式可以建多个账号，用新方式注册时会问你是新建还是关联；登录页又提示“这个邮箱已有账号，请用最初的方式登录”。订阅挂在购买时的登录身份上；用 Apple“隐藏邮件地址”订阅的，必须用 Apple 登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/console/faq/accounts",
+          "quote": "“You can create multiple accounts of different sign-in methods with the same email.” / “When you sign-up with a sign-in method and with the same email, we will prompt you whether you”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Update or add your sign-in email at accounts.x.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "登录页文案说同邮箱已有账号时要用最初方式登录，看起来像同一个号；账号说明又说可以建多个账号。",
+        "ruling": "按更保守的结论：不要假设同邮箱会自动合并，始终用订阅时那个登录方式；要合并必须走显式流程。"
+      }
+    },
+    {
+      "id": "grok.A7.change_email",
+      "field": "A7",
+      "q": "能不能改邮箱、解绑 X",
+      "a": "在 accounts.x.ai 可以改或添加登录邮箱；X 关联在 grok.com 的设置里管理；原邮箱不可用时，可以用新邮箱、Google 或 X 登录后再关联。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Update or add your sign-in email at accounts.x.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "grok.A8.workspace",
+      "field": "A8",
+      "q": "有没有团队工作区",
+      "a": "有。工作区可以是个人或团队，一个人可以属于多个工作区；团队席位价格按 Premium $30、Super $100、Ultra $200；编程接口侧注册后就有个人团队。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“a workspace can be for an individual or a team, and people can belong to more than one workspace.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.B1.phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "Grok 侧没有写；X Premium 侧同一个手机号关联超过 10 个账号就不能登记。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/using-x/x-premium-faq",
+          "quote": "“If the same phone number is registered in connection with more than 10 accounts”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.B5.multi_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 Grok 号",
+      "a": "可以建多个账号（同邮箱不同登录方式）；一个 X 账号只能和一个 Grok 账号合并；多个 Cursor 账号合并时只选一个主账号；被移除过的人禁止再用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/eligibility",
+          "quote": "“Each X account can be combined with only one Grok account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“Anyone who has been previously removed from the Service.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C1.mfa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "xAI 账号在 accounts.x.ai 有 MFA（多因素验证）；官方条款和常见问题没有逐项列支持哪些方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/console/faq/accounts",
+          "quote": "“I've forgotten my Multi-Factor Authentication (MFA) method, can you remove it?”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C2.recovery_codes",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有恢复码，在 accounts.x.ai 生成。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/console/faq/accounts",
+          "quote": "“You can generate your recovery codes at”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "可以添加多个登录方式，用其他方式登录后再关联；没有恢复码时，不能移除或重置 MFA。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/console/faq/accounts",
+          "quote": "“We can't remove or reset your MFA method unless you have recovery codes due to security considerations.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C4.lost_mfa",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "MFA 丢失又没有恢复码时，客服只能删号，让你重注册；邮箱被盗改时，客服可以取消订阅或删号，不一定归还原号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/console/faq/accounts",
+          "quote": "“if you would like to delete the account instead.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Delete the account so you can sign up again, if your identity can't be verified via email”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "客服可以取消被盗账号的订阅；如果购买地点和平时所在地一致，被盗消费一般不退。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Support can: Cancel the subscription on a compromised account.” / “Compromised usage generally can't be refunded if the purchase location matches your usual location.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.C6.signout",
+      "field": "C6",
+      "q": "退出 Grok 会不会退出 X",
+      "a": "不会；X 保持自己的登录状态。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“Does signing out of Grok sign me out of X? No. X keeps its own sign-in session.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "官方没有公布国家列表，只写“视所在地而定”；中国大陆、香港、澳门、台湾是否支持，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“Depending on your location, limited free access and paid subscription plans with full features of Grok unlocked are available.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "会记录购买地点；其它判断方式官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“if the purchase location matches your usual location”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "官方没有写改账号地区的规则。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "grok.D4.ip_rule",
+      "field": "D4",
+      "q": "换网络地址会不会被判断成违规",
+      "a": "官方没有写按网络地址类型判断；网页端建议用标准 Chrome 浏览器。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Use grok.com in a standard Chrome/Chromium browser for the web app.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D5.age",
+      "field": "D5",
+      "q": "有没有年龄或实名要求",
+      "a": "最低 13 岁，13 到 17 岁要家长同意；用 X 登录时，X 资料（含出生日期、所在地）可能带进 xAI 账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“You must be at least 13 years old or the minimum age required in your country to use the Service”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D6.country_diff",
+      "field": "D6",
+      "q": "不同地区的功能和价格一样吗",
+      "a": "不一样。免费额度和付费套餐按地区不同，具体差异官方没有列。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“Depending on your location, limited free access and paid subscription plans”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连、应用商店有没有",
+      "a": "大陆直连没有核到；iOS App 在中国大陆和澳门商店不上架，香港可以，属第三方统计。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://whizi.io/resources/grok-not-available-in-your-country/",
+          "quote": "“iOS App 在中国大陆、澳门商店不上架、香港可以”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "网页支持银行卡、Apple Pay、Google Pay、Link、支付宝；还有 App Store 和 Google Play 应用内购买；部分方式只在部分国家出现。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/payment-methods",
+          "quote": "“Cards / Apple Pay / Google Pay / Link / Alipay” / “Some payment methods are only available in certain countries.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E2.billing_region",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "官方没有写账单地址规则；2026 年 10 月 31 日起，结账页账单地区可选中国大陆、香港、澳门、台湾，并出现支付宝、银联，是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/Mihali502/status/2116603178150236579",
+          "quote": "“结账页账单地区可选中国大陆/港澳台并出现支付宝、银联”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.com/0xcg2100/status/2116556728414126400",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E3.pricing",
+      "field": "E3",
+      "q": "各档价格是多少",
+      "a": "The X Subscription：Free $0；Plus 每月 $8（每年 $80）；Premium 每月 $30（每年 $300）；Super 每月 $100（每年 $1000）；Ultra 每月 $200（每年 $2000）；团队席位 Premium/Super/Ultra 同价，Plus 没有团队版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/pricing",
+          "quote": "“Plus| $8/mo| $80/yr ($7/mo)| Base Premium| $30/mo| $300/yr ($25/mo)| 4x”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E4.payment_fail",
+      "field": "E4",
+      "q": "付款失败会怎样",
+      "a": "付款失败可能被降级，或暂停服务直到收到付款；结账不接受当前付款方式时，要换一种受支持的方式。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“If your payment is not successful, we may downgrade your account or suspend your access to the Service until payment is received.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/payment-methods",
+          "quote": "“If checkout doesn't accept the payment method on your current plan, choose another supported method”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E5.refund",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "网页订阅在 grok.com/?_s=billing 管理；网页和 Google Play 订阅用 accounts.x.ai/refund 申请退款；App Store 订阅找 Apple；X Premium 由 X 处理；编程接口额度不退。切换到 X Subscription 时旧订阅按比例退回原付款方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Submit your refund request using the xAI Refund Request form (sign in with the account used for the subscription).”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The X Subscription is one subscription that brings Grok, Cursor, and X together.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.E6.usage_pool",
+      "field": "E6",
+      "q": "额度和重置周期怎么算",
+      "a": "每周额度，Grok 与 Cursor 共用一个池；用完后付费功能暂停，仍可用免费层；加购额度 1 年后过期。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“Shared weekly included pool: Grok and Cursor usage draw from the same included pool.” / “Top up credits expire one year after purchase”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "违反条款或使用政策、法律要求、对他人有风险、超过 120 天不活跃；可以在不通知的情况下终止或暂停。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“We may terminate or suspend your access … at any time without notice to you if … Your account has been inactive for more than 120 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "Grok 侧封禁界面原文没有查到；X 被停用后，用同邮箱登录会提示“mail has an X account associated”。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/tiago_pt_/status/2092135129854488619",
+          "quote": "“mail has an X account associated”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "发邮件到 support@x.ai 申诉；处理时长官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“you can file an appeal with us by contacting support@x.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "X 被停用后，只靠 X 登录的 Grok 号进不去，订阅无法管理；xAI 账号删除后，同账号的编程接口权限也一起删除。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“If you are using the same account to access our API, your API access will be removed as well.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.com/tiago_pt_/status/2092135129854488619",
+          "quote": "“X 停用后只靠 X 登录的 Grok 进不去”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F5.reregister",
+      "field": "F5",
+      "q": "账号被停用后，同一个人还能不能再用",
+      "a": "被 xAI 移除过的人禁止再使用服务。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“Anyone who has been previously removed from the Service.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F6.refund_after_ban",
+      "field": "F6",
+      "q": "被封后数据和余额还能不能拿回来",
+      "a": "服务终止时不退款，法律要求除外；编程接口额度不退。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“Upon Service termination, you will not be entitled to any refund, except where required by law.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有搜到 Grok 侧的成批封号；2026 年 10 月 12 日是订阅合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The X Subscription is one subscription that brings Grok, Cursor, and X together.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.G1.upstream",
+      "field": "G1",
+      "q": "登录、付款、订阅挂在谁身上",
+      "a": "登录靠邮箱、Google、Apple 或 X；付款可以走网页、App Store、Google Play，或关联的 X Premium；订阅与 Cursor、X Premium 合并在 The X Subscription，工作区账单在 grok.com/dashboard。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The X Subscription is one subscription that brings Grok, Cursor, and X together.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.G2.x_suspended",
+      "field": "G2",
+      "q": "X 被封，Grok 会怎样",
+      "a": "只用 X 登录且 X 被停用时，Grok 进不去，不能取消订阅，可能还在扣费。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/tiago_pt_/status/2094792890505462026",
+          "quote": "“Charge still active. Renewal 17 September.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/myth8202/status/2096103758187147425",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "Grok App 不支持自带密钥；Cursor 里的第三方模型（Claude、GPT）不在套餐内，按列表价从预付额度扣。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“third-party models in Cursor, like Claude or GPT, aren’t included in your plan. You can still use them in Cursor, billed at API list prices”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.G4.downstream",
+      "field": "G4",
+      "q": "Grok 号出事，会影响哪些下游",
+      "a": "Cursor 和 Grok Bot 用 xAI 账号；删除 xAI 账号会连带删除编程接口权限；对 X 账号的影响官方没有写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“If you are using the same account to access our API, your API access will be removed as well.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "在 Grok App 或 grok.com 的设置 → Data Controls 里下载或删除，也可以走 x.ai/privacy-portal。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“Please go to your Grok mobile app or Grok.com (Settings/Data Controls) to delete or download your data.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "删除后 30 天内登录并确认可以恢复；删除的对话 30 天内清除；重注册间隔官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“You can restore your account within 30 days by logging in again and confirming restoration.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "超过 120 天不活跃，账号可能被终止。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/terms-of-service",
+          "quote": "“Your account has been inactive for more than 120 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页 grok.com、iOS、Android；X 里有内嵌的 Grok；Grok Bot 是另一个产品，和 grok.com、Grok App 不是一回事。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/grok/faq",
+          "quote": "“Grok Bot … is not the same as Grok on grok.com or the Grok mobile apps.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "免费层是否必须登录，官方没有核到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "grok.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "数据在云端；删除的对话 30 天内从系统清除；训练开关在 Data Controls，默认值没有核。用 X 登录时，X 资料、位置、帖子和 X 内 Grok 对话可能带进 xAI 账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“conversations will be removed from our systems within 30 days”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "运营方是 SpaceX Super Intelligence LLC（SpaceXSI），美国公司，与 X Corp. 是两家公司；没有中国版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“SpaceXSI is a separate company from X Corp.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.I5.team",
+      "field": "I5",
+      "q": "团队版和个人版互通吗",
+      "a": "有团队工作区和 Enterprise；个人与团队用同一个 xAI 账号，可以属于多个工作区；Enterprise 暂时不能切换，Cursor Enterprise 里没有 Grok 账号的除外。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“Other Enterprise accounts can’t switch yet.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "grok.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 10 月 27 日条款更新；2026 年 10 月 12 日 The X Subscription 上线，合并不可撤销；2026 年 10 月 10 日公司改名 SpaceXSI；2026 年 10 月 30 日起 Cursor 用 accounts.x.ai 登录；2026 年 6 月起 SuperGrok 改每周额度。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The switch is permanent. It can’t be undone, and Support can’t undo it for you.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "email",
+    "google",
+    "apple",
+    "x"
+  ],
+  "recovery": [
+    "recovery_codes",
+    "alternate_login_method"
+  ],
+  "twofa": [
+    "mfa",
+    "recovery_codes"
+  ],
+  "limits": {
+    "xAccountsPerGrok": 1
+  },
+  "regions": {
+    "unsupported": [],
+    "note": "官方没有公布国家列表，只写“视所在地而定”；中国大陆、香港、澳门、台湾是否支持未写明。iOS App 不在中国大陆和澳门商店上架，香港可以（第三方统计）。"
+  },
+  "upstream": [
+    "google",
+    "apple",
+    "x",
+    "email"
+  ],
+  "payVia": [
+    "card_direct",
+    "apple_pay",
+    "google_pay",
+    "alipay",
+    "apple_iap",
+    "google_play"
+  ],
+  "playbooks": {
+    "banned": [
+      "发邮件到 support@x.ai 申诉；处理时长官方没有写。",
+      "服务终止时不退款，法律要求除外；编程接口额度不退。",
+      "被 xAI 移除过的人禁止再使用，不要换号重来。",
+      "X 被停用会让只用 X 登录的 Grok 号进不去、订阅还在扣，先处理订阅。"
+    ],
+    "lostLogin": [
+      "先用恢复码；恢复码在 accounts.x.ai 生成。",
+      "没有恢复码时，MFA 不能移除或重置；客服只能删号让你重注册，原号和订阅历史都保不住。",
+      "用 X 登录的，确认 X 还能登；X 停了就换邮箱、Google 或 Apple 登录方式。",
+      "邮箱被盗改时，客服可以取消订阅或删号，不一定归还原号。"
+    ],
+    "payFail": [
+      "结账不接受当前付款方式时，换一种受支持的方式；网页支持卡、Apple Pay、Google Pay、Link、支付宝。",
+      "付款失败可能被降级或暂停；更新付款方式后再试。",
+      "网页和 Google Play 订阅用 accounts.x.ai/refund 退款；App Store 找 Apple；X Premium 找 X。",
+      "切换到 X Subscription 时旧订阅按比例退款，但合并不可撤销。"
+    ]
+  },
+  "unknowns": [
+    "一个号最多能挂几条登录路。",
+    "Grok 侧一个手机号最多能验证几个号。",
+    "一张卡最多能给几个 Grok 号付款。",
+    "账号地区怎么改。",
+    "免费层是否必须登录。",
+    "训练开关的默认值。",
+    "被封后能否用同一邮箱重新注册。"
+  ]
+}

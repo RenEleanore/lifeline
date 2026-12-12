@@ -1,0 +1,985 @@
+{
+  "id": "meta-muse",
+  "name": "Muse",
+  "kind": "产品面",
+  "parent": "meta",
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "只开放了七个国家，地区不对就进不了；Facebook 账号一有安全预警，Muse 会被直接断开，恢复只能提工单干等。",
+    "factIds": [
+      "meta-muse.D1.regions",
+      "meta-muse.D6.geo",
+      "meta-muse.F4.collateral",
+      "meta-muse.F7.batch"
+    ],
+    "signals": [
+      "region",
+      "device",
+      "payment",
+      "content",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "meta-muse.A1.account",
+      "field": "A1",
+      "q": "账号归谁，和 Meta 账号是什么关系",
+      "a": "Muse 没有独立账号，用 Meta 账号登录。没有 Meta 账号时，可以用已有的 Facebook 或 Instagram 账号创建，也可以用邮箱或手机号创建。合同方是 Meta Platforms Inc.，同时受 Meta 服务条款和 Meta AI 服务条款约束。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“you can connect using your Meta Account. If you don’t have a Meta Account or don’t want to connect with an existing account, you can create one using an existing Facebook or Instagram account or by providing an email address or phone number.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“By using Muse, you agree to be bound by these Terms, the Meta Terms of Service, the Meta AI Terms of Service”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "Facebook、Instagram、邮箱、手机号，本质都是创建一个 Meta 账号；没有看到 Google、Apple、微信登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“you can create one using an existing Facebook or Instagram account or by providing an email address or phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "用 Meta 账号登录，可以经 Facebook、Instagram、邮箱或手机号进入；入口有手机 App、muse.ai 网页和桌面端。Mac 客户端用邮箱登录会跳到 Meta 网页，这是个案说法。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“You can subscribe with your Meta account through the mobile app or at muse.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "没有查到；登录方式由 Meta 账号决定。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A5.emails",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "Muse 可以挂在和 Facebook/Instagram 同一个 Meta 账号下，也可以加到另一个 Meta 账号下；加到另一个账号时，Muse 对话和虚拟机数据不与这些产品共享。邮箱数量上限没有查到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://muse.ai/privacy?locale=en_US",
+          "quote": "“Muse can be added under the same Meta Account as Facebook/Instagram, or under a separate Meta Account; in the latter case Muse conversations and VM data are not shared with those products.”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A6.merge",
+      "field": "A6",
+      "q": "同一邮箱不同方式会不会合并",
+      "a": "没有查到；不同 Meta 账号之间的 Muse 数据默认不共享。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A7.change",
+      "field": "A7",
+      "q": "能不能换邮箱、手机号，解绑第三方",
+      "a": "没有查到 Muse 层面的入口；这些设置挂在 Meta 账号上。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A8.team",
+      "field": "A8",
+      "q": "有没有团队或企业版",
+      "a": "muse.ai 有“Muse for Business”入口；个人账号与商业账号的关系没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.A9.email_domain",
+      "field": "A9",
+      "q": "邮箱域名有没有限制",
+      "a": "没有查到域名限制；但条款禁止批量或自动化创建 Muse 账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“Involve creating Muse accounts in bulk or by automated means”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B1.phone_limit",
+      "field": "B1",
+      "q": "一个手机号最多能注册几个号",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B2.card_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B3.devices",
+      "field": "B3",
+      "q": "能同时登几台设备",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B4.free",
+      "field": "B4",
+      "q": "免费版有什么限制",
+      "a": "免费版有用量上限，用完可以升级付费，或者等额度刷新。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Muse is available for free with a usage limit. If you reach your free usage limit and want more usage, you can upgrade to a paid subscription or wait until your free usage limit refreshes.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "Meta 条款要求只建一个自己的账号；Muse 条款禁止批量或自动化建号。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“Involve creating Muse accounts in bulk or by automated means”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“Create only one account (your own) and use it for personal purposes.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "不能。禁止共享密码、让别人使用账号、未经许可转让，也禁止未经授权使用第三方凭证。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“Not share your password, give access to your Facebook account to others, or transfer your account to anyone else (without our permission).”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "用 Meta 账号的两步验证：安全密钥、第三方验证器 App、短信，另外可以建 Passkey。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/148233965247823",
+          "quote": "“you’ll be asked to choose one of 3 security methods: Tapping your security key… Using login codes from a third party authentication app. Using text message (SMS) codes”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有。Meta 账号可以生成 10 个恢复登录码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/148233965247823",
+          "quote": "“You can get 10 recovery login codes to use when you're unable to use your phone.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "能。Meta 账号的联系方式用于登录、找回密码、接安全验证码和通过检查点。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/artificial-intelligence/31983416211257755/",
+          "quote": "“联系方式用于登录、找回密码、安全验证码和检查点”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C4.lost",
+      "field": "C4",
+      "q": "彻底登不进去怎么办",
+      "a": "Meta 账号本身走账号恢复；Muse 被断开时，页面提示“We disconnected Muse to protect your information. Submit a feedback ticket to reconnect.”，只能提反馈工单，没有单号，等数天到两周以上。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MuseAgent/comments/1wvxabt/we_disconnected_muse_to_protect_your_information/",
+          "quote": "“We disconnected Muse to protect your information. Submit a feedback ticket to reconnect.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/1gwmac/status/2113279953810923605",
+          "quote": "“Muse is disconnected”（多人反馈）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或设备丢了怎么办",
+      "a": "Meta 判断可能有人未经许可访问时，会以“为保护你而暂停”的方式锁住账号，要求完成恢复步骤；同一时期 Muse 通常被断开。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MuseAgent",
+          "quote": "“Your Meta Account was suspended for your protection because it looks like someone else may have accessed it without your permission.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.C6.logout",
+      "field": "C6",
+      "q": "改密码后会不会登出或冻结",
+      "a": "关联的 Meta 账号触发安全预警后，Muse 会被断开；Facebook/Instagram 恢复后，Muse 仍可能保持断开，需要另提工单。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MetaAI/comments/1xe8cob/meta_muse_locked_me_out_after_a_facebook_security/",
+          "quote": "“FB 安全预警后 Muse 被断开，FB 恢复后 Muse 仍断开”（多人反馈）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D1.regions",
+      "field": "D1",
+      "q": "哪些地区能用",
+      "a": "没有全球开放。已开放七个市场：美国、加拿大、日本、新加坡、墨西哥、澳大利亚、英国；中国大陆、香港、澳门、台湾都不在内。订阅要求身处已开放国家。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1303670544995562/",
+          "quote": "“The Muse app and website are not yet available everywhere.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Be located in a country where Muse is available.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "unsupportedCountries": [
+          "CN",
+          "HK",
+          "MO",
+          "TW"
+        ]
+      }
+    },
+    {
+      "id": "meta-muse.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "官方只写“要身处已开放国家”，具体按网络地址、账号地区、手机号还是支付卡判断，没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Be located in a country where Muse is available.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D4.ip",
+      "field": "D4",
+      "q": "换网络地址会不会被限制",
+      "a": "消费者 App 的规则没有查到；Meta 的模型开发接口政策明确禁止用技术手段规避地理访问控制，并把中国（含香港、澳门）列为受限地区。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://dev.meta.ai/legal/geographic-use-policy",
+          "quote": "“You may not use technical measures to circumvent, bypass, or otherwise evade geographic access controls.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D5.age",
+      "field": "D5",
+      "q": "实名和年龄要求是什么",
+      "a": "订阅要满 18 岁或当地成年年龄；平台会用技术手段估年龄，必要时用信用卡验证，判定未满 18 会限制或停用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“You must be 18 or the age of majority in your country to subscribe.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“you cannot use Muse if you are under the age of 18” / “may use credit card verification where necessary.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D6.geo",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "订阅权益和可用性按地区、按账号不同；语音模式只在部分国家提供。Meta 的模型开发接口还把中国（含香港、澳门）列为受限地区。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Muse subscription benefits and availability may vary by region and account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://dev.meta.ai/legal/geographic-use-policy",
+          "quote": "“People's Republic of China (including Hong Kong SAR and Macau SAR)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连，商店上架了吗",
+      "a": "不能。未开放地区会显示“You're on the waiting list / Muse isn't available in your country or region yet.”；中国大陆、香港、澳门、台湾都不在开放名单里。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/AlexIljaszewicz/status/2102859541310259648",
+          "quote": "“Muse isn't available in your country or region yet.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/Nivivacious/status/2100587621734842499",
+          "quote": "“You're on the waiting list”（未开放地区提示）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E1.methods",
+      "field": "E1",
+      "q": "能怎么付款",
+      "a": "可以用 Meta 账号在手机 App 或 muse.ai 网页订阅。App 内订阅经 Apple App Store 或 Google Play 的应用内购买，网页订阅走直接付款；具体支持哪些卡种没有逐项查到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“You can subscribe with your Meta account through the mobile app or at muse.ai.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E2.origin",
+      "field": "E2",
+      "q": "哪些卡或地区绑不上",
+      "a": "没有查到卡种限制；订阅资格本身要求身处已开放国家。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E3.pricing",
+      "field": "E3",
+      "q": "价格怎么算",
+      "a": "免费版有限额；Power 20 美元/月，每周 5 亿 Muse 用量、每天 10 通电话；Maximum 100 美元/月，每周 30 亿用量、每天 20 通电话；另外可以买 Muse 用量包。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Power plan ($20/month) … Maximum plan ($100/month)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "必须至少保留一个有效付款方式；没有备用方式又扣款失败时，可能有短暂宽限期，之后订阅被取消。界面报错原文没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/2534285893740819/",
+          "quote": "“If you don't have a backup and your payment fails, you may get a short grace period to fix the issue before your subscription is canceled.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E5.refund",
+      "field": "E5",
+      "q": "自动续费怎么关，能不能退",
+      "a": "每个月的同一天按首次购买日自动续费；取消订阅不退款（法律要求除外）；要在购买的平台取消，删 App 不等于取消。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1348439670603568/",
+          "quote": "“No refunds for canceled subscription… unless required by law.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“You're charged on the same date each month as your original purchase date.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.E6.quota",
+      "field": "E6",
+      "q": "额度和重置周期",
+      "a": "按周计算用量，升档提高每周额度；可以加购 Muse 用量，加购的部分不退、不可转让，也不是法币。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Weekly usage allowance for Muse increases as you upgrade plans.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "违反 Muse 或 Meta 的条款、政策，或者对 Meta 或他人构成风险；包括让 Muse 绕过付费墙或验证码、在内容里嵌入操控其他智能体的指令、违反制裁。处理可以是警告、记过、限制功能，停用 Muse 和/或相关的 Meta 公司产品。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“suspending or disabling your access to Muse and/or any associated Meta Company Products”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“circumventing any paywalls or CAPTCHAs” / “Embed instructions in content, websites or artifacts designed to manipulate or take control of AI agents”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "“Muse is disconnected / We disconnected Muse to protect your information.”；“Your Meta Account was suspended for your protection”；未开放地区显示“You're on the waiting list / Muse isn't available in your country or region yet.”",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MuseAgent/comments/1wvxabt/we_disconnected_muse_to_protect_your_information/",
+          "quote": "“We disconnected Muse to protect your information.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/143Qazi/status/2124419891755417848",
+          "quote": "“Muse is disconnected”（多人反馈）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "Meta 账号停用：180 天内登录申诉。Muse 断开：提反馈工单，入口在 设置 → Help and support → Report an issue。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/103873106370583",
+          "quote": "“You can appeal the suspension within 180 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "会。关联的 Facebook 账号出现安全预警或临时停用，Muse 会被断开；Facebook 恢复后 Muse 仍可能断开。Muse 违规也可以停用相关的 Meta 产品。因 Muse 导致 Facebook/Instagram 永久封禁的情况没有查到。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MetaAI/comments/1xe8cob/meta_muse_locked_me_out_after_a_facebook_security/",
+          "quote": "“Meta Muse locked me out after a Facebook security check”（多人反馈）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“suspending or disabling your access to Muse and/or any associated Meta Company Products”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一邮箱、手机号重注册",
+      "a": "为绕开限制而创建的账号会被停用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://transparency.meta.com/en-us/enforcement/taking-action/disabling-accounts/",
+          "quote": "“accounts created to get around our restrictions”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F6.after_ban",
+      "field": "F6",
+      "q": "被封后数据和余额还能不能拿回来",
+      "a": "加购的用量不退；取消订阅不退款。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/28153473374286914/",
+          "quote": "“加购 token 不退；订阅取消不退”（转述）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.F7.batch",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "2026-10 到 11 月，多名用户因 Facebook 账号安全预警导致 Muse 被断开，付费用户也遇到；没有看到官方说明。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/1gwmac/status/2113279953810923605",
+          "quote": "“2026-10～11 多人因 FB 安全预警导致 Muse 断开，付费用户也遇到”（多人反馈）",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/143Qazi/status/2124419891755417848",
+          "quote": "“Muse is disconnected”（多人反馈）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.G1.upstream",
+      "field": "G1",
+      "q": "登录、付款、找回挂在谁身上",
+      "a": "登录和找回挂在 Meta 账号上，Meta 账号可以由 Facebook 或 Instagram 创建；付款走 Meta 订阅，在网页或 App 内购买；也可以直接在 WhatsApp 里用 Muse。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/",
+          "quote": "“Chat with your agent using the Muse app on mobile, desktop or directly in WhatsApp”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.G2.upstream_fail",
+      "field": "G2",
+      "q": "上游 Meta 或 Facebook 账号出事，Muse 会怎样",
+      "a": "Meta 或 Facebook 账号被暂停，Muse 会被断开；Facebook 恢复后 Muse 可能仍然断开，需要另提工单。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.reddit.com/r/MetaAI/comments/1xe8cob/meta_muse_locked_me_out_after_a_facebook_security/",
+          "quote": "“FB 恢复后 Muse 仍断开”（多人反馈）",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "不适用：Muse 是 Meta 提供的智能体产品，不是自带密钥接入。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“Muse 是 Meta 提供的智能体产品，不是自带密钥接入”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.G4.downstream",
+      "field": "G4",
+      "q": "Muse 出事会不会影响上游",
+      "a": "条款写明可以停用 Muse 和/或相关的 Meta 公司产品；因 Muse 导致 Facebook/Instagram 永久封禁的案例没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“and/or any associated Meta Company Products”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "没有查到 Muse 的单独导出入口。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.H2.delete",
+      "field": "H2",
+      "q": "怎么注销，多久能重注册",
+      "a": "没有查到 Muse 单独注销；可以删除侧边对话。账号层注销按 Meta 账号规则。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“You can also delete side chats.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "Muse 没有单独规则；Meta 账号注册后没确认或长期不用，可能被停用或删除，没有具体天数。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“We may disable or delete your account if … your account is unused and remains inactive for an extended period of time”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "手机 App、桌面端（Mac）、网页 muse.ai，还可以直接在 WhatsApp 里用；每个 Muse 跑在专属安全虚拟机上。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/",
+          "quote": "“Your Muse runs on its own dedicated Secure Virtual Machine”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Muse subscriptions are available at muse.ai and through the mobile app.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "必须。Muse 要用 Meta 账号登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“you can connect using your Meta Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "数据在云端专属虚拟机上；Meta 获许可用你的内容来提供、维护、保护和改进 Muse，范围与隐私设置一致。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“solely to provide, maintain, secure and improve Muse, consistent with your privacy and application settings.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有国内外两套账号",
+      "a": "Meta Platforms Inc.（美国）；欧盟和英国另有补充条款版本；没有中国版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“If you live in the European Region or the United Kingdom, see the Muse Supplemental Terms of Service (EU/UK).”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.I5.enterprise",
+      "field": "I5",
+      "q": "企业版和个人版互通吗",
+      "a": "首页有“Muse for Business”入口；与个人账号的关系没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.J1.links",
+      "field": "J1",
+      "q": "更新日志、状态页、帮助中心、条款在哪",
+      "a": "帮助中心 meta.com/help/superintelligence；订阅帮助 meta.com/help/subscriptions；条款 muse.ai/terms；隐私 muse.ai/privacy。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“Muse terms and privacy pages”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta-muse.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026-09-08 美国上线，之后陆续开放加拿大、日本、新加坡、墨西哥、澳大利亚、英国；2026-11-05 上线语音模式（仅部分国家）；2026-11-16 隐私政策生效；2026-11-17 补充条款生效。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“Effective November 17, 2026”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://about.fb.com/news/2026/11/introducing-muse-ai-voice-expressive-avatars/",
+          "quote": "“Voice mode is only available in some countries.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "meta",
+    "facebook",
+    "instagram",
+    "email",
+    "phone"
+  ],
+  "recovery": [
+    "meta",
+    "email",
+    "phone",
+    "recovery_codes"
+  ],
+  "twofa": [
+    "security_key",
+    "authenticator",
+    "sms",
+    "passkey"
+  ],
+  "limits": {},
+  "regions": {
+    "unsupported": [
+      "CN",
+      "HK",
+      "MO",
+      "TW"
+    ],
+    "note": "仅开放美国、加拿大、日本、新加坡、墨西哥、澳大利亚、英国；订阅要求身处已开放国家。未开放地区提示“Muse isn't available in your country or region yet.”。Meta 模型开发接口政策另把中国（含香港、澳门）列为受限地区。"
+  },
+  "upstream": [
+    "meta",
+    "facebook",
+    "instagram"
+  ],
+  "payVia": [
+    "apple_iap",
+    "google_play",
+    "card_direct"
+  ],
+  "playbooks": {
+    "banned": [
+      "先分清是 Meta 账号被停用，还是 Muse 被断开：前者 180 天内登录申诉，后者提反馈工单。",
+      "Muse 断开后页面会提示“We disconnected Muse to protect your information. Submit a feedback ticket to reconnect.”，按提示提工单。",
+      "工单没有单号，通常要等数天到两周以上；付费用户也一样，先保留订阅和付款记录。",
+      "不要用同一邮箱、手机号新建账号绕开限制，这类账号会被再次停用。"
+    ],
+    "lostLogin": [
+      "先修 Meta 账号：用恢复登录码、已绑邮箱或手机号找回。",
+      "Meta 账号恢复后，Muse 可能仍然是断开状态，需要另外提工单重连。",
+      "Facebook 账号因安全预警被锁时，先完成 Facebook 的恢复步骤，再处理 Muse。",
+      "恢复后重新配置两步验证，并重新生成 10 个恢复码。"
+    ],
+    "payFail": [
+      "先确认订阅是在 App 里买的，还是在 muse.ai 网页买的：App 内购走 Apple App Store 或 Google Play，网页走直接付款。",
+      "至少保留一个有效付款方式，扣款失败只有短暂宽限期，之后订阅会被取消。",
+      "取消要在购买的平台操作，删 App 不等于取消；取消订阅不退款（法律要求除外）。",
+      "地区不对时，付款也会失败；订阅资格要求身处已开放国家，换卡、换账单地址都不能绕过。"
+    ]
+  },
+  "unknowns": [
+    "Muse 层面能挂几条登录路、绑几个邮箱。",
+    "能否更换邮箱、手机号，如何解绑第三方账号。",
+    "平台具体按什么信号判断所在地。",
+    "能绑哪些卡种；付款失败的界面原文。",
+    "Muse 单独的数据导出和注销流程。",
+    "Muse for Business 与个人账号是否互通。"
+  ]
+}

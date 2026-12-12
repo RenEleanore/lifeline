@@ -1,0 +1,209 @@
+{
+  "format": "lifeline-kb/0.1",
+  "version": "2026.12.11",
+  "generatedAt": "2026-12-11T13:09:51.641Z",
+  "platformCount": 20,
+  "totalFacts": 948,
+  "platforms": [
+    {
+      "id": "alipay",
+      "name": "支付宝",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 53,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "anthropic",
+      "name": "Claude",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 50,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 47,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 53,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 55,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "kind": "产品面",
+      "parent": "google",
+      "verifiedAt": "2026-11-29",
+      "factsCount": 30,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 48,
+      "strictnessLevel": 3,
+      "digested": true
+    },
+    {
+      "id": "google-play",
+      "name": "Google Play",
+      "kind": "商店付款面",
+      "parent": "google",
+      "verifiedAt": "2026-11-29",
+      "factsCount": 29,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 41,
+      "strictnessLevel": 3,
+      "digested": true
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 48,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "meta-muse",
+      "name": "Muse",
+      "kind": "产品面",
+      "parent": "meta",
+      "verifiedAt": "2026-11-29",
+      "factsCount": 55,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "meta",
+      "name": "Meta 账号",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 55,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 46,
+      "strictnessLevel": 3,
+      "digested": true
+    },
+    {
+      "id": "openai",
+      "name": "ChatGPT",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 55,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 52,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 42,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "wechat",
+      "name": "微信（WeChat）",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 57,
+      "strictnessLevel": 5,
+      "digested": true
+    },
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy（含 CodeBuddy）",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 54,
+      "strictnessLevel": 3,
+      "digested": true
+    },
+    {
+      "id": "x-grok",
+      "name": "X 里的 Grok",
+      "kind": "产品面",
+      "parent": "x",
+      "verifiedAt": "2026-11-29",
+      "factsCount": 44,
+      "strictnessLevel": 4,
+      "digested": true
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "kind": "账号",
+      "parent": null,
+      "verifiedAt": "2026-11-29",
+      "factsCount": 34,
+      "strictnessLevel": 4,
+      "digested": true
+    }
+  ]
+}

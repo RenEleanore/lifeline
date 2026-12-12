@@ -1,0 +1,640 @@
+{
+  "id": "x",
+  "name": "X",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "三档处置从限读到停用，手机号关联超 10 个或绕封都会出事。",
+    "factIds": [
+      "x.F1.enforcement",
+      "x.B1.phone_limit",
+      "x.F5.reregister",
+      "x.F3.appeal"
+    ],
+    "signals": [
+      "content",
+      "phone",
+      "multiAccount",
+      "ip"
+    ]
+  },
+  "facts": [
+    {
+      "id": "x.A1.own_account",
+      "field": "A1",
+      "q": "X 账号和 xAI 账号是不是一套",
+      "a": "不是。X 有自己的账号，用邮箱或手机号注册；xAI 账号是另一套，X 只是 Grok 独立号的一种可选登录方式，两边不合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“Signing in only authenticates you. It does not link or combine accounts, switch your plan, or cancel a subscription.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "用邮箱或手机号其中之一注册并验证；有用户说 +86 手机号可以用，官方没有逐国号码清单。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/ianpatel/status/2109835768025985385",
+          "quote": "“X 注册需邮箱或手机号其一，+86 手机号可用于 X 注册与验证”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "密码；Passkey（用指纹、人脸或设备锁代替密码，已支持 iOS 和 Android App，但不能用 Passkey 注册新号）；Google；Apple。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/two-factor-authentication",
+          "quote": "“通行密钥现已支持 iOS 与 Android”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.A5.email_phone",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱和手机号",
+      "a": "一个 X 账号绑一个邮箱和一个手机号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“If your X account uses a phone number, choose Sign in with X and complete any phone or SMS verification shown.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.A7.change",
+      "field": "A7",
+      "q": "能不能改邮箱和手机号",
+      "a": "可以改邮箱和手机号；X 账号的邮箱和手机号都可以在设置里更换。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/how-to-change-your-email-address",
+          "quote": "“change your email address”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true,
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "x.A8.premium_business",
+      "field": "A8",
+      "q": "X Premium Business 和个人号是不是一套",
+      "a": "X Premium Business 及其关联的 X 账号单独处理，不能按个人方式合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/eligibility",
+          "quote": "“Your X account is a Premium Business account or an affiliate of one”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.B1.phone_limit",
+      "field": "B1",
+      "q": "一个手机号最多能关联几个 X 号",
+      "a": "同一个手机号已经关联超过 10 个账号、号码登记在 30 天内删除的账号上、或关联过被停用账号，都不能再用来登记 X Premium。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/using-x/x-premium-faq",
+          "quote": "“If the same phone number is registered in connection with more than 10 accounts”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.B5.multi_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 X 号",
+      "a": "允许多个号，但禁止多号协同操纵、重复发帖、互推、买卖号；被封后开新号顶替属于绕封，新号也可能被封。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/rules-and-policies/platform-manipulation",
+          "quote": "“创建新账号以绕过停用属 ban evasion”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "短信（2023 年 3 月 20 日起只有 Premium 用户可用）、验证器 App、安全密钥；Passkey 已支持 iOS 和 Android App。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/two-factor-authentication",
+          "quote": "“短信（2023-03-20 起仅 Premium）、验证器 App、安全密钥”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.C2.backup_code",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "开启两步验证时 X 给一个备用码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/two-factor-authentication",
+          "quote": "“X：开 2FA 时给一个备用码”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "可以用手机或邮箱找回；两者都丢时，有时只能重新注册。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/two-factor-authentication",
+          "quote": "“X：手机/邮箱找回，二者都丢时有时只能新注册”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "X 没有“中国大陆不支持”的条款；中国大陆网络下打不开，是网络环境问题，不是地区政策。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/rules-and-policies",
+          "quote": "“X 无中国大陆不支持条款”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.D4.automation",
+      "field": "D4",
+      "q": "自动化行为会不会被锁",
+      "a": "X 判定自动化行为会锁号并要求完成人机验证；官方没有写按网络地址类型判断。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/locked-and-limited-accounts",
+          "quote": "“X 判定自动化行为会锁号并要求 reCAPTCHA”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.D5.identity",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "日常不要求身份证实名；被锁时要用电话、邮箱或人机验证确认身份；年龄存疑或申诉补件时可能要身份验证。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/locked-and-limited-accounts",
+          "quote": "“locked 账号通过电话、邮箱或 reCAPTCHA 验证身份”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.D6.billing_regions",
+      "field": "D6",
+      "q": "不同地区的付款和功能一样吗",
+      "a": "不一样。2026 年 10 月 31 日起，Grok 网页结账的账单地区可选中国大陆、香港、澳门、台湾，并出现支付宝、银联；X Premium 本身的地区差异没有逐项核。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/Mihali502/status/2116603178150236579",
+          "quote": "“结账页账单地区可选中国大陆/港澳台并出现支付宝、银联”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.com/0xcg2100/status/2116556728414126400",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连、应用商店有没有",
+      "a": "X 在中国大陆网络下打不开；iOS App 在中国大陆和澳门商店不上架，香港可以，属第三方统计。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://whizi.io/resources/grok-not-available-in-your-country/",
+          "quote": "“iOS App 在中国大陆、澳门商店不上架、香港可以”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "X Premium 可以在 x.com、iOS App Store、Google Play 购买；在哪里买就在哪里取消，商店买的在 X 侧取消不了。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/using-x/x-premium",
+          "quote": "“deactivating cancels only plans bought on x.com”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.E5.cancel",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "在哪里买就在哪里取消：x.com 买的在 X 取消，App Store 买的找 Apple，Google Play 买的找 Google；X Premium 除升级外不退。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/invoices-and-refunds",
+          "quote": "“X Premium 由 X（除升级外不退）”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F1.enforcement",
+      "field": "F1",
+      "q": "官方列出的处置和封号原因有哪些",
+      "a": "三档处置：受限（只读倒计时）、锁定（要验证身份）、停用（要申诉）；原因包括垃圾信息、平台操纵、冒充、骚扰仇恨、违规内容、被盗后的可疑行为。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/suspended-x-accounts",
+          "quote": "“suspended 走申诉表，locked 走电话/邮箱/reCAPTCHA 验证，limited 为只读倒计时”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "停用后主页显示 Account suspended；锁号时别人看到“异常活动”提示。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/suspended-x-accounts",
+          "quote": "“Account suspended”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "X 申诉要先登录被停用的账号，再打开申诉表；处理时长官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/forms/account-access/appeals",
+          "quote": "“登录被停用账号后开申诉表”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "X 被停用后，只用 X 登录的 Grok 账号进不去，订阅也无法管理和取消；X 内嵌的 Grok 同时不可用。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/tiago_pt_/status/2094792890505462026",
+          "quote": "“Charge still active. Renewal 17 September.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/myth8202/status/2096103758187147425",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F5.reregister",
+      "field": "F5",
+      "q": "账号被停用后，同一个邮箱还能再注册吗",
+      "a": "被封后同邮箱或手机号能否重新注册，官方没有写；开新号绕封本身违反规定，新号也可能被封。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "x.F6.money",
+      "field": "F6",
+      "q": "被封后数据和余额还能不能拿回来",
+      "a": "因儿童安全或暴力组织政策停用会失去 X Money，余额以支票寄出；一般被封后的数据导出，本轮没有查到。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/rules-and-policies",
+          "quote": "“X 因儿童安全/暴力组织政策停用会失去 X Money，余额寄支票”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.F7.freeze",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "2026 年近半年有 X 永久冻结后申诉无果、15 天以上只收到需登录帮助链接的报告，是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/tiago_pt_/status/2092135129854488619",
+          "quote": "“永久冻结后申诉无果”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/myth8202/status/2096103758187147425",
+          "quote": "“15 天以上只收到需登录的帮助链接”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.G1.upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "X 是登录身份提供方；它同时是 Grok 在 X 内的底座，也是 xAI 账号用 X 登录时的上游；X Premium 是独立订阅。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“Signing in only authenticates you. It does not link or combine accounts”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.G2.upstream_ban",
+      "field": "G2",
+      "q": "X 被封，依赖它的产品会怎样",
+      "a": "X 内的 Grok 不能用；只用 X 登录的 xAI 账号进不去、不能取消订阅，可能还在扣费。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/tiago_pt_/status/2094792890505462026",
+          "quote": "“Charge still active. Renewal 17 September.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "在设置 → 账号 → 你的 X 数据里请求存档，需要几天。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/how-to-download-your-x-archive",
+          "quote": "“你的 X 数据”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "注销后有 30 天停用期，之后删除、用户名释放；重注册间隔官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/how-to-deactivate-x-account",
+          "quote": "“30 天停用期后删除、用户名释放”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "30 天内至少登录一次才算活跃。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/rules-and-policies/inactive-x-accounts",
+          "quote": "“30 天内至少登录一次才算活跃”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "X 网页和 X App（iOS/Android）；Passkey 已在 iOS 和 Android App 内支持。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.x.com/en/managing-your-account/two-factor-authentication",
+          "quote": "“通行密钥现已支持 iOS 与 Android”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "X Corp. 是美国公司；Grok 运营方 SpaceXSI 与 X Corp. 是两家公司，没有中国国内版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://x.ai/legal/faq",
+          "quote": "“SpaceXSI is a separate company from X Corp.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.I5.premium_business",
+      "field": "I5",
+      "q": "团队/企业版和个人版互通吗",
+      "a": "X Premium Business 及其关联账号单独处理，不能按个人方式合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/eligibility",
+          "quote": "“Your X account is a Premium Business account or an affiliate of one”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "x.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 10 月 12 日 The X Subscription 上线，把 Grok、Cursor、X 打包；2026 年 10 月 31 日起结账账单地区可选中国大陆、香港、澳门、台湾，并出现支付宝、银联。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The X Subscription is one subscription that brings Grok, Cursor, and X together.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "password",
+    "passkey",
+    "google",
+    "apple",
+    "phone"
+  ],
+  "recovery": [
+    "email",
+    "phone",
+    "recovery_codes"
+  ],
+  "twofa": [
+    "sms",
+    "authenticator",
+    "security_key",
+    "passkey"
+  ],
+  "limits": {
+    "premiumAccountsPerPhone": 10
+  },
+  "regions": {
+    "unsupported": [],
+    "note": "X 没有“中国大陆不支持”的条款；中国大陆网络下打不开。iOS App 不在中国大陆和澳门商店上架，香港可以（第三方统计）。"
+  },
+  "upstream": [],
+  "payVia": [
+    "card_direct",
+    "apple_iap",
+    "google_play",
+    "alipay",
+    "unionpay"
+  ],
+  "playbooks": {
+    "banned": [
+      "先登录被停用的账号，再打开申诉表；处理时长官方没有写。",
+      "不要开新号绕封；新号也可能被封。",
+      "只用 X 登录的 Grok 号会一起进不去，订阅还可能在扣费，先想办法在 Grok 侧处理订阅。",
+      "因儿童安全或暴力组织政策停用会失去 X Money，余额以支票寄出。"
+    ],
+    "lostLogin": [
+      "用绑定邮箱或手机号找回；两者都丢时，有时只能重新注册。",
+      "两步验证还在就用备用码、验证器 App 或安全密钥；短信只有 Premium 用户能用。",
+      "Passkey 已支持 iOS 和 Android App，但不能用来注册新号。"
+    ],
+    "payFail": [
+      "X Premium 在 x.com、App Store、Google Play 都能买；在哪里买就在哪里取消。",
+      "App Store 买的要到 Apple 取消，Google Play 买的到 Google 取消；X 侧取消不了。",
+      "X Premium 除升级外不退；The X Subscription 的退款按 Grok 侧规则处理。"
+    ]
+  },
+  "unknowns": [
+    "X 登录方式的完整清单和上限。",
+    "一个号最多能挂几条登录路。",
+    "一张卡最多能给几个 X 号付款。",
+    "被封后同邮箱或手机号能否重新注册。",
+    "被停用后数据导出和余额的完整规则。"
+  ]
+}

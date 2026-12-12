@@ -1,0 +1,895 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 3,
+    "why": "可以无通知停用，两步验证全丢官方不恢复，申诉靠人工。",
+    "factIds": [
+      "github.F1.suspension",
+      "github.C4.no_support_recovery",
+      "github.F3.appeal"
+    ],
+    "signals": [
+      "content",
+      "multiAccount",
+      "device"
+    ]
+  },
+  "facts": [
+    {
+      "id": "github.A1.own_account",
+      "field": "A1",
+      "q": "GitHub 账号和 Microsoft 账号是不是一套",
+      "a": "不是。GitHub 有自己的账号，用用户名和密码或 Passkey 登录；Microsoft 账户可以把 GitHub 当登录凭据，反过来不行。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“If you're not a member of an enterprise with managed users, you will authenticate using your GitHub username and password, or a passkey.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "用有效邮箱、用户名和密码注册，也可以用 Google 或 Apple 社交登录建号；必须由真人创建、年满 13 岁。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“You'll authenticate with Google or Apple, which are the supported social login providers when you create your account on GitHub.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“a human must create your Account; you must be 13 or over; you must provide a valid email address”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "用户名或邮箱加密码；Passkey；已绑定的 Google 或 Apple；可以叠加两步验证；加入组织后还要走组织要求的统一登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“Username and password (or social login) with two-factor authentication, or a passkey”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A4.emails",
+      "field": "A4",
+      "q": "一个号能绑几个邮箱",
+      "a": "可以绑多个邮箱，设 1 个主邮箱；总上限官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/account-and-profile/how-tos/email-preferences/changing-your-primary-email-address",
+          "quote": "“To change your primary email address, you'll add a new email, then delete the old one.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A5.social_link",
+      "field": "A5",
+      "q": "社交登录和密码能不能同时用",
+      "a": "已有密码账号可以把社交登录邮箱加进账号，用社交身份替代密码；社交身份可以在邮箱设置页解绑。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“If you have an existing account created with a password, you can add your social login email to the account. This allows you to use your social login identity as a first-factor (password) replacement”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A6.same_email",
+      "field": "A6",
+      "q": "同一邮箱用不同方式登录是不是同一个号",
+      "a": "社交登录邮箱要先加进已有账号，才会进同一个号；没加之前，同邮箱直接用 Google 或 Apple 登录会怎样，官方没有写。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“you can add your social login email to the account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A7.change_email",
+      "field": "A7",
+      "q": "能不能改邮箱和用户名",
+      "a": "主邮箱可以改：先加新邮箱，再删旧邮箱；用户名也能改；删号后用户名 90 天后开放给任何人注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/account-and-profile/how-tos/email-preferences/changing-your-primary-email-address",
+          "quote": "“To change your primary email address, you'll add a new email, then delete the old one.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.github.com/en/account-and-profile/reference/personal-account-reference",
+          "quote": "“Your username will be available for anyone to use after 90 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "github.A8.org",
+      "field": "A8",
+      "q": "个人账号和组织账号是不是一套",
+      "a": "个人账号和组织是两种账户；组织挂在个人账号下管理；企业托管用户是独立账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“Personal Accounts and Organizations have different administrative controls”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.A9.email_reuse",
+      "field": "A9",
+      "q": "丢了两步验证后，邮箱还能不能拿去注册",
+      "a": "锁定账号上的邮箱可以解绑，再拿去注册新号；但两步验证方式全丢时，GitHub 只认恢复方式，不做其它找回。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-account-recovery-policy",
+          "quote": "“If you cannot use any of the provided recovery methods, you have permanently lost access to your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.B1.phone",
+      "field": "B1",
+      "q": "注册和两步验证要不要手机号",
+      "a": "不强制手机号；只有选短信做两步验证才需要，而且不再支持备用短信号码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/about-mandatory-two-factor-authentication",
+          "quote": "“You only have to provide your phone number if you use SMS for 2FA.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.B2.payment_rules",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "上限没有查到；预付卡不收；一人或一个法人最多 1 个免费账号，另可加 1 个只跑机器的机器账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/reference/supported-payment-methods",
+          "quote": "“Prepaid credit/debit cards are not accepted as a valid form of payment.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“One person or legal entity may maintain no more than one free Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.B3.new_device",
+      "field": "B3",
+      "q": "新设备登录会不会被要求额外验证",
+      "a": "会。不开两步验证时，新设备、新浏览器配置或清过 cookie 的浏览器，可能被要求额外验证；设备总数上限没有写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“GitHub may ask for additional verification when you first sign in from a new or unrecognized device, such as a new browser profile, a browser where the cookies have been deleted”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.B5.multi_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 GitHub 号",
+      "a": "最多 1 个免费账号，另可加 1 个机器账号；禁止机器人批量注册；个人号和服务号可以在同一浏览器快速切换。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“One person or legal entity may maintain no more than one free Account (if you choose to control a machine account as well, that's fine, but it can only be used for running a machine).”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.B6.sharing",
+      "field": "B6",
+      "q": "能不能把 GitHub 号借给别人用",
+      "a": "不能。一个登录只能一个人使用，不能多人共享。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“Your login may only be used by one person — i.e., a single login may not be shared by multiple people.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "验证器 App（官方推荐做主方式）、短信（只支持部分国家）、Passkey 或安全密钥（做备用，Passkey 暂时不能做主两步验证）、GitHub Mobile；贡献代码的用户自 2023 年 3 月起被强制开启。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/about-mandatory-two-factor-authentication",
+          "quote": "“We recommend setting up a time-based one-time password (TOTP) app as your primary 2FA method, and adding a passkey or security key as a backup.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/about-mandatory-two-factor-authentication",
+          "quote": "“If you do not enable 2FA within the 45 day setup period, and you allow the 7 day grace period to expire, you will not be able to access GitHub.com until you enable 2FA.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C2.recovery_codes",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有恢复码，默认文件名是 github-recovery-codes.txt；用其中一个就能重新进账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/recovering-your-account-if-you-lose-your-2fa-credentials",
+          "quote": "“The default filename for recovery codes is github-recovery-codes.txt.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C3.recovery_methods",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "能用的恢复方式有：恢复码、Passkey、安全密钥、已验证设备、SSH 密钥、个人访问令牌；用邮箱一次性密码自动找回最多 3 个工作日，期间不受理重复申请。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/recovering-your-account-if-you-lose-your-2fa-credentials",
+          "quote": "“regaining access to your account by authenticating with a one-time password can take up to three business days. GitHub will not review additional requests submitted during this time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C4.no_support_recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "两步验证凭据全丢时，客服不能恢复，账号会永久丢失；GitHub 不做证件或社交验证；公开内容仍然可以 clone 或 fork。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-account-recovery-policy",
+          "quote": "“GitHub does not support any other means of account recovery, including social or ID verification, by members of GitHub's staff.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "怀疑被盗时，可以一次性撤销全部授权或删除全部凭据。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/preventing-unauthorized-access",
+          "quote": "“If you believe your account may be compromised, you can revoke all your authorizations or delete all your credentials at once.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.C6.checkup",
+      "field": "C6",
+      "q": "开两步验证后有没有观察期",
+      "a": "配置两步验证后有 28 天检查期。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication",
+          "quote": "“your account will enter a 28-day check up period”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.D1.trade_controls",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "中国大陆和香港不在 GitHub 的限制列表；朝鲜完全不提供，克里米亚、顿涅茨克、卢甘斯克只提供免费公开仓库；Copilot 不卖古巴、伊朗、朝鲜、俄罗斯、白俄罗斯和乌克兰部分地区。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-and-trade-controls",
+          "quote": "“GitHub services are not available to developers located or otherwise resident in North Korea.” / “These destinations currently include Cuba, Iran, North Korea, Russia, Belarus, and the following regions of Ukraine: Crimea/Sevastopol and the separatist areas of Donetsk and Luhansk.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "按地点和账户关联判断制裁地区；组织若设在受制裁地区，或关键成员、成员构成与受制裁地区有足够关联，组织账号和关联的所有者账号会被限制。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-and-trade-controls",
+          "quote": "“If an organization is based out of, or the key individuals or membership of an organization shows sufficient ties to, a sanctioned territory or country … then the organization account and the affiliated owner account will be restricted.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.D4.automation",
+      "field": "D4",
+      "q": "短时间自动化操作会不会被封",
+      "a": "有用户报告短时间高频自动推送或编辑后被封；官方没有写按网络地址类型判断。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/YuLin807/status/2121073010643992582",
+          "quote": "“短时间高频自动推送后被封”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/ZiminZhao/status/2089175750637449577",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/mkdir700/status/2108623742901576051",
+          "quote": "“第三名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.D5.no_kyc",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "没有证件实名；与制裁地区有关联的组织及其所有者账号会被限制，暂停私有仓库和付费服务。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-and-trade-controls",
+          "quote": "“The restriction suspends access to private repository services and paid services”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.D6.sms_countries",
+      "field": "D6",
+      "q": "不同地区的登录方式一样吗",
+      "a": "不一样。短信两步验证只支持部分国家，名单有台湾，没有中国大陆和香港；这些地区要用验证器 App。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/countries-where-sms-authentication-is-supported",
+          "quote": "“GitHub only supports two-factor authentication via SMS for certain countries. If we don't support two-factor authentication via text message for your country of residence, you can set up authentication via a TOTP mo[bile app]”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "信用卡或 PayPal；不收预付卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/reference/supported-payment-methods",
+          "quote": "“Prepaid credit/debit cards are not accepted as a valid form of payment.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.E3.copilot_prices",
+      "field": "E3",
+      "q": "各档价格是多少",
+      "a": "Copilot：Pro 每月 10 美元（部分用户免费）、Pro+ 每月 39 美元、Max 每月 100 美元、Business 每席位每月 19 美元、Enterprise 每席位每月 39 美元、Standalone 每人每月 10 美元。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/copilot/get-started/plans",
+          "quote": "“Copilot Pro | $10 USD per month (free for some users)” / “Copilot Pro+ | $39 USD per month.” / “Copilot Max | $100 USD per month”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.E4.payment_fail",
+      "field": "E4",
+      "q": "付款失败会怎样",
+      "a": "扣款失败会锁住付费功能，更新付款方式后最多 24 小时解锁；Copilot 预授权失败还可能锁住个人账号计费，连 GitHub Actions 免费额度也一起挡。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account",
+          "quote": "“A failed authorization hold when you try to sign up for Copilot or increase a budget can also lock your personal account billing and block GitHub Actions or other free-tier access.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.E5.refund",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "月付或年付预收，不退款：部分月份、降级、未使用月份都不退；锁定期间的费用不补收。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“There will be no refunds or credits for partial months of service, downgrade refunds, or refunds for months unused with an open Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.E6.remove_payment",
+      "field": "E6",
+      "q": "移除付款方式会怎样",
+      "a": "移除付款方式后，订阅在下个续费日自动取消，前提是余额为零且当月没有按量用量。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account",
+          "quote": "“If you have a paid subscription and remove your payment method, your subscription will automatically cancel on your next renewal date.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F1.suspension",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "GitHub 可以随时暂停或终止账号，可以不给理由、不通知；处罚包括移除内容、暂停或终止账号、限制收款。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“GitHub has the right to suspend or terminate your access to all or any part of the Website at any time, with or without cause, with or without notice, effective immediately.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F2.404",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "被隐藏或停用后，别人看你的主页和公开仓库是 404；本人有时还能登录，属个别说法。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/yxzlwz/status/2104748110446809259",
+          "quote": "“主页和公开仓库变成 404”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉、要多久",
+      "a": "申诉走 support.github.com/contact/reinstatement；决定后 6 个月内可以申诉；所有申诉由人工审核；有人等 40 天，属个别说法。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-appeal-and-reinstatement",
+          "quote": "“you may seek Reinstatement or Appeal a moderation decision for up to six months following the decision.” / “All decisions on Appeal are made by humans and not by any automated means.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F4.downstream",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "账号停用后，组织、Copilot、npm 等受影响的范围官方没有写；但 Microsoft 账户用 GitHub 作凭据、Cursor 和大量网站用 GitHub 登录，会受影响。组织里你是唯一所有者时，要先转让所有权或删除组织才能删号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/account-and-profile/reference/personal-account-reference",
+          "quote": "“If you're the only owner in the organization, you must transfer ownership to another person or delete your organization.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F5.reregister",
+      "field": "F5",
+      "q": "账号被停用后，同一个邮箱还能再注册吗",
+      "a": "被终止后同邮箱能否重注册，官方没有写；锁定账号上的邮箱可以解绑后另注册。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "github.F6.export_after_ban",
+      "field": "F6",
+      "q": "被封后数据还能不能拿回来",
+      "a": "账号取消或终止后 90 天内可以申请合法内容副本。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“You must make this request within 90 days”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "2026 年 9 到 11 月，有中文用户报告“什么都没做就被封”和“多账号薅羊毛被封”，是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/yxzlwz/status/2104748110446809259",
+          "quote": "“什么都没做就被封”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/a995b305d8df67f/status/2106418814284116066",
+          "quote": "“多账号薅羊毛被封”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/wngb150946/status/2126317746824925381",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.G1.upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "上游是主邮箱和建号时用的 Google 或 Apple 社交登录；GitHub 自己又是 Microsoft 账户、Cursor、Vercel、Cloudflare 等很多平台的登录上游。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“You'll authenticate with Google or Apple, which are the supported social login providers”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.G2.upstream_fail",
+      "field": "G2",
+      "q": "Google 或 Apple 登录坏了，GitHub 会怎样",
+      "a": "官方建议同时配置两步验证，并加 Passkey 或密码作为额外的恢复手段。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“We recommend that you also configure 2FA and add a passkey or a password as an additional account recovery mechanism.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.G3.byok",
+      "field": "G3",
+      "q": "Copilot 能不能用自己的模型密钥",
+      "a": "企业版 Copilot 可以接 Anthropic、AWS Bedrock、Google AI Studio、Microsoft Foundry、OpenAI、OpenAI 兼容和 xAI 的密钥；客户端本地自带密钥是另一个功能。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-your-own-api-keys",
+          "quote": "“API keys from the following providers are supported: Anthropic, AWS Bedrock, Google AI Studio, Microsoft Foundry, OpenAI, OpenAI-compatible providers, xAI”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.G4.downstream_ban",
+      "field": "G4",
+      "q": "GitHub 被封，会影响哪些下游",
+      "a": "Microsoft 账户（GitHub 凭据）、Cursor 和众多“用 GitHub 登录”的网站会受影响；组织也会受影响。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/account-and-profile/reference/personal-account-reference",
+          "quote": "“If you're the only owner in the organization, you must transfer ownership”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "在设置里选 Account → Export account data；GitHub 把个人数据打包成 tar.gz，发下载链接到主邮箱，默认 7 天过期；仓库要另外 clone。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/get-started/archiving-your-github-personal-account-and-public-repositories/requesting-an-archive-of-your-personal-accounts-data",
+          "quote": "“GitHub packages your personal data in a tar.gz file and sends you an email to your primary email address with a download link.” / “By default, the download link expires after seven days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "删号不可恢复，计费立即停止，用户名 90 天后开放，内容 90 天内删除；被限制的账号可能不能自助删除，客服也不代删。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/account-and-profile/reference/personal-account-reference",
+          "quote": "“Your billing will end immediately. Your username will be available for anyone to use after 90 days.” / “GitHub Support does not delete your personal account on your behalf.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "不因“看起来不活跃”回收用户名；但禁止抢注或囤积用户名，违者可以被不通知移除或改名。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/other-site-policies/github-username-policy",
+          "quote": "“We do not accept requests to release, transfer, or reclaim usernames on the basis that they appear inactive or unused.” / “account names may not be reserved or inactively held for future use.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、GitHub Mobile、GitHub CLI、GitHub Desktop，以及编辑器里的 Copilot。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com",
+          "quote": "“GitHub”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "GitHub, Inc. 是微软子公司，总部在美国；没有中国国内版账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "quote": "“\"GitHub,\" \"We,\" and \"Us\" refer to GitHub, Inc.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.I5.emu",
+      "field": "I5",
+      "q": "企业托管账号和个人账号互通吗",
+      "a": "企业托管用户（EMU）与个人账号分离。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“If you're not a member of an enterprise with managed users”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "github.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "Google/Apple 社交登录仍在，是支持的社交登录方式。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "quote": "“You'll authenticate with Google or Apple, which are the supported social login providers”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "password",
+    "passkey",
+    "google",
+    "apple"
+  ],
+  "recovery": [
+    "recovery_codes",
+    "passkey",
+    "security_key",
+    "verified_device",
+    "ssh_key",
+    "personal_access_token",
+    "email_otp"
+  ],
+  "twofa": [
+    "authenticator",
+    "sms",
+    "security_key",
+    "passkey",
+    "github_mobile"
+  ],
+  "limits": {
+    "freeAccountsPerPerson": 1,
+    "freeMachineAccountsPerPerson": 1
+  },
+  "regions": {
+    "unsupported": [
+      "KP"
+    ],
+    "note": "中国大陆和香港不在限制列表；朝鲜完全不提供，克里米亚、顿涅茨克、卢甘斯克只提供免费公开仓库。Copilot 不卖古巴、伊朗、朝鲜、俄罗斯、白俄罗斯和乌克兰部分地区。"
+  },
+  "upstream": [
+    "google",
+    "apple"
+  ],
+  "payVia": [
+    "card_direct",
+    "paypal"
+  ],
+  "playbooks": {
+    "banned": [
+      "走 support.github.com/contact/reinstatement 申诉；决定后 6 个月内可以申诉，全部人工审核。",
+      "账号取消或终止后 90 天内可以申请合法内容副本，过期不再受理。",
+      "不要用新号绕封；组织里你是唯一所有者时，要先转让所有权或删除组织才能删号。",
+      "Microsoft 账户、Cursor 和大量用 GitHub 登录的网站会一起受影响，提前换绑。"
+    ],
+    "lostLogin": [
+      "先用恢复码；恢复码文件默认叫 github-recovery-codes.txt。",
+      "没有恢复码就试 Passkey、安全密钥、已验证设备、SSH 密钥或个人访问令牌。",
+      "都不行就用邮箱一次性密码自动找回，最多 3 个工作日，期间不要重复提交。",
+      "两步验证凭据全丢时，客服不能恢复，GitHub 不做证件或社交验证；账号会永久丢失。"
+    ],
+    "payFail": [
+      "确认卡不是预付卡；GitHub 不收预付卡。",
+      "更新付款方式后最多等 24 小时解锁；Copilot 预授权失败可能连免费额度一起锁。",
+      "月付或年付预收，不退款；移除付款方式会在下个续费日自动取消。"
+    ]
+  },
+  "unknowns": [
+    "一个账号最多能绑几个邮箱。",
+    "一个手机号最多能验证几个 GitHub 号。",
+    "一张卡最多能给几个 GitHub 号付款。",
+    "一台设备最多能登录几个号。",
+    "被终止后能否用同一邮箱重新注册。",
+    "被封后组织、Copilot、npm 的连带范围。"
+  ]
+}

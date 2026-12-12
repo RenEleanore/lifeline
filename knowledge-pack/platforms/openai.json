@@ -1,0 +1,1090 @@
+{
+  "id": "openai",
+  "name": "ChatGPT",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "地区、付款卡和网络环境都会被查，违规停用后手机号不释放。",
+    "factIds": [
+      "openai.D1.region",
+      "openai.D2.region_check",
+      "openai.F5.violation_phone",
+      "openai.F3.appeal"
+    ],
+    "signals": [
+      "region",
+      "ip",
+      "payment",
+      "phone"
+    ]
+  },
+  "facts": [
+    {
+      "id": "openai.A1.one_account",
+      "field": "A1",
+      "q": "ChatGPT 和开发者平台是不是同一个号",
+      "a": "是。ChatGPT 和 OpenAI 的开发者平台（API Platform）共用同一个 OpenAI 账号；改邮箱、两步验证设置也会一起变。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address",
+          "quote": "“ChatGPT and the API Platform share one OpenAI account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.A2.signup_methods",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "注册方式：邮箱+密码；Google、Microsoft、Apple；有些国家还能只用手机号注册；公司或学校可以走统一登录。没有微信、QQ、GitHub 注册入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt",
+          "quote": "“If you use Google, Microsoft, or Apple to sign in, select the corresponding sign-in option and use the same provider account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/10388702-phone-only-signups",
+          "quote": "“Availability depends on your country or region”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.A3.login_methods",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "邮箱+密码；Google/Microsoft/Apple；手机号（只有手机号注册的号能用）；Passkey（用指纹、人脸或设备锁代替密码）；邮件或短信登录码；公司或学校统一登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001039-passkeys-to-secure-your-openai-account",
+          "quote": "“If you have set up a passkey, it will be the default way to sign in after you enter your email.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001221-advanced-account-security",
+          "quote": "“Email and SMS sign-in codes are disabled.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.A4.multi_login",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "一个号可以同时有：邮箱+密码、同邮箱的 Google/Microsoft/Apple、Passkey；社交登录注册的号可以去设置里加一个密码。官方没有写最多能挂几条。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method",
+          "quote": "“Your account will automatically combine both login methods, allowing you to log in using either your original email/password or your new social login.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.A5.one_email",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱",
+      "a": "只有一个账号邮箱，没有辅助邮箱；收据或发票可以发到另一个邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt",
+          "quote": "“use the email address on your ChatGPT account. This may be different from the email address where you receive invoices or receipts.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.A6.merge",
+      "field": "A6",
+      "q": "同邮箱换登录方式，进的是不是同一个号",
+      "a": "通常会合并：先用邮箱+密码注册，后再用同邮箱的 Google/Microsoft/Apple 登录，会自动并成同一个号。例外：用 Apple“隐藏邮件地址”注册的号绑的是中继地址，用个人邮箱或其他方式登录会打开另一个号。开了两步验证后，要先关掉两步验证，才能换登录方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method",
+          "quote": "“using your personal email or another social login method will open a different account.” / “Once MFA is turned on, you must continue using your current login method until MFA is disabled.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "mergeSameEmail": true
+      }
+    },
+    {
+      "id": "openai.A7.email_change",
+      "field": "A7",
+      "q": "能不能改邮箱",
+      "a": "现在可以自己在网页改：要能进新旧两个邮箱，新邮箱没被占用。公司/学校工作区的号、SSO 统一登录的号不能自己改，手机 App 里也不能改；社交登录注册的号要先加一个密码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address",
+          "quote": "“When you change your email yourself in ChatGPT settings, your existing account keeps its chat history”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料写“OpenAI 账号邮箱不能改”",
+        "ruling": "见 _裁决日志 第 10 条"
+      },
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "openai.A7.phone_locked",
+      "field": "A7",
+      "q": "能不能改手机号或解绑手机号",
+      "a": "不能。官方写明不提供更换或更新账号手机号的选项，也没有解绑入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9135134-how-to-change-the-phone-number-associated-with-your-account",
+          "quote": "“OpenAI does not offer the option to change or update the phone number associated with your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": false
+      }
+    },
+    {
+      "id": "openai.A8.workspaces",
+      "field": "A8",
+      "q": "个人工作区和公司工作区是不是两个号",
+      "a": "是同一个账号下的不同工作区：一个号可以同时属于个人工作区和多个公司/学校工作区；网页和 App 可以同时保持登录两个不同账号，来回切换。公司工作区的号不能自己改邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile",
+          "quote": "“Account switching lets you stay signed in to up to 2 separate ChatGPT accounts at a time”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B1.api_key_phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "分场景：第一次创建开发者密钥要做手机验证时，一个号码一辈子最多用 3 次，也就是最多给 3 个号做这一步验证。普通注册一般不需要手机号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/8983031-how-many-times-can-i-use-the-same-phone-number-to-complete-the-phone-verification-associated-with-an-openai-accounts-first-api-key-generation",
+          "quote": "“A phone number can only ever be used for phone verification up to 3 times.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料写“一个手机最多验证 2 个号”",
+        "ruling": "见 _裁决日志 第 9 条"
+      }
+    },
+    {
+      "id": "openai.B1.phone_only_signup",
+      "field": "B1",
+      "q": "只用手机号注册的号，号码还能再注册吗",
+      "a": "号码还挂在任何现有账号上时，不能拿它再注册新的手机号账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/10388702-phone-only-signups",
+          "quote": "“You cannot use that number for another phone-only signup while it remains associated with existing accounts.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B1.release_after_delete",
+      "field": "B1",
+      "q": "删号后手机号多久能再用",
+      "a": "自己正常删除（不是因为违规）的消费者号，30 天后号码会从系统里移除，可以再用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/8983031-how-many-times-can-i-use-the-same-phone-number-to-complete-the-phone-verification-associated-with-an-openai-accounts-first-api-key-generation",
+          "quote": "“we will remove the phone number from our system after 30 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B2.subscription_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付费",
+      "a": "同一张卡挂的订阅太多，会被拦下不让买新订阅，报“Too many subscriptions associated with this card or device”。具体上限官方没有公布。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001559",
+          "quote": "“If too many subscriptions are associated with the same payment card or device, ChatGPT may block a new subscription purchase.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B3.device_limit",
+      "field": "B3",
+      "q": "一台设备最多能登几个付费号",
+      "a": "一台设备能同时用的付费号有上限，超了会报“Device limit reached”，之后还可能被登出；免费号和企业/学校工作区号不算在内。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001559",
+          "quote": "“ChatGPT also limits how many paid accounts you can use on one device.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile",
+          "quote": "“Account switching lets you stay signed in to up to 2 separate ChatGPT accounts at a time”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B5.multiple_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "允许。官方有账号切换功能，可以同时保持登录两个号；官方也写明可以有超过 2 个 ChatGPT 账号，第二个号免费。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile",
+          "quote": "“You can have more than 2 ChatGPT accounts.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.B6.sharing",
+      "field": "B6",
+      "q": "能不能把账号借给别人用",
+      "a": "不能。条款禁止共享账号凭据、禁止让别人使用；违规共享账号或开发者密钥，可能被关号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://openai.com/policies/row-terms-of-use/",
+          "quote": "“You may not share your account credentials or make your account available to anyone else”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/10562188-openai-account-warnings-safety-suspensions-and-closures",
+          "quote": "“违规共享可能导致账号被停用或关闭”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.C1.mfa_types",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "标准两步验证可选：验证器 App、推送到受信任设备、短信或 WhatsApp 验证码、Passkey；邮箱不能当标准的第二步。可用选项会因设备、国家、账号类型不同。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa",
+          "quote": "“Authenticator app … Push notifications … Text message … Passkey … Email is not available as a standard MFA method.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.C2.no_backup_codes",
+      "field": "C2",
+      "q": "普通两步验证有没有备用码",
+      "a": "没有。官方页面只列了四种验证方式和“找客服给一次性邮件恢复登录”，没有备用码。所有验证方式都丢了，只能找客服做身份核验（可能要几天），客服给一次性的邮箱恢复登录，只给一次。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa",
+          "quote": "“If you cannot access any of your configured MFA methods, contact OpenAI Support. … Support will provide a one-time email recovery login. This recovery option is available only once.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "多篇第三方指南称设置时会发 10 个备用码",
+        "ruling": "见 _裁决日志 第 11 条"
+      }
+    },
+    {
+      "id": "openai.C2.advanced_security",
+      "field": "C2",
+      "q": "“高级账户安全”是什么，有什么风险",
+      "a": "可选的更严格模式：要至少 2 个 Passkey 和/或硬件安全密钥（至少一个能跨设备），再存好恢复密钥。开启后密码登录、邮件/短信登录码、邮箱找回全停用；用恢复密钥后 48 小时才解锁；每把恢复密钥只能用一次。全部丢了客服也不能恢复，可能永久丢号；公司托管的号不能用；开启期间对话不用于训练。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001221-advanced-account-security",
+          "quote": "“Each recovery key can only be used once.” / “After initial setup, you are signed out of all devices.” / “Email and SMS sign-in codes are disabled.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa",
+          "quote": "“Support will provide a one-time email recovery login. This recovery option is available only once.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.C3.no_aux",
+      "field": "C3",
+      "q": "有没有辅助邮箱、辅助手机帮忙找回",
+      "a": "没有辅助邮箱、辅助手机。账号邮箱用来重置密码；只用手机号注册的号，只能用短信重置，而且必须在一台以前用过的设备上操作。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/10388702-phone-only-signups",
+          "quote": "“To reset your password with a phone-only account requires you to use a device that you have already used at least once before”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.C4.support_recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "联系客服（帮助中心聊天）。两步验证全丢要完成身份核验，可能要几天，之后只给一次邮箱恢复登录；开了“高级账户安全”的号，客服不能恢复。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa",
+          "quote": "“You must complete a verification process, which can take a few days. … This recovery option is available only once.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "普通号可以靠客服救一次，容易被误套到开了高级账户安全的号上",
+        "ruling": "见 _裁决日志 第 16 条"
+      }
+    },
+    {
+      "id": "openai.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "改密码，把所有设备登出，开发者密钥泄露就换新的，然后在客服入口选“Report unauthorized activity involving my account”（举报账号被他人使用）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7242626-how-can-i-report-fraud-or-suspicious-activity",
+          "quote": "“Report unauthorized activity involving my account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.C6.logout",
+      "field": "C6",
+      "q": "改安全设置会不会把其他设备踢下线",
+      "a": "开启两步验证不会自动登出其他设备，可以手动“登出所有设备”，最长 30 分钟生效；开启“高级账户安全”会立刻登出所有设备。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa",
+          "quote": "“Enabling MFA does not automatically log you out of other devices or sessions.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001221-advanced-account-security",
+          "quote": "“After initial setup, you are signed out of all devices.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.D1.region",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "支持名单不含中国大陆、香港、澳门，台湾在名单里。从不支持地区访问或提供访问，账号可能被封或暂停。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7947663-chatgpt-supported-countries",
+          "quote": "“Accessing or offering access to ChatGPT or the OpenAI API from an unsupported country may result in your account being blocked or suspended.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "部分用户以为香港地区或香港号码可以用",
+        "ruling": "见 _裁决日志 第 12 条"
+      },
+      "machine": {
+        "unsupportedCountries": [
+          "CN",
+          "HK",
+          "MO"
+        ]
+      }
+    },
+    {
+      "id": "openai.D2.region_check",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "看访问所在地：设备在不支持地区连过网，回到支持地区后也可能残留；付款卡的发行银行所在地也要在支持地区。用名单外国家的付款方式会被封。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9131992-chatgpt-and-api-services-in-unsupported-countries-and-territories",
+          "quote": "“This can happen after you use your device to connect to the internet in an unsupported region and then return home.” / “Using payment methods outside of our list of supported countries will result in you being blocked from using our services.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "regionCheckBy": [
+          "access_location",
+          "card_issuer_country"
+        ]
+      }
+    },
+    {
+      "id": "openai.D4.datacenter_ip",
+      "field": "D4",
+      "q": "用机房网络会不会被当成异常",
+      "a": "官方没有写网络类型规则；至少有两名用户报告用机房网络后账号被停用。属于可能出事。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/lu_lu249/status/2076267500682215682",
+          "quote": "“亲历：使用机房节点后被停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/hinanwang/status/2114911280075309346",
+          "quote": "“另一例机房节点相关停用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.D5.identity_check",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "可能被要求交政府证件复印件，官方写明没有例外；被系统判断年龄太小也要核验；开发者组织验证要用支持地区的证件，一个人只能验证一个账号或组织。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/8774323-why-am-i-being-asked-to-verify-my-identity",
+          "quote": "“you may be asked to prove your identity by providing a copy of your government-issued ID.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/10910291-api-organization-verification",
+          "quote": "“individuals can verify only one account or organization”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "网页上刷信用卡或借记卡；开发者额度不收预付卡；手机 App 里走 Apple 或 Google Play 的应用内订阅。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7232916-why-was-my-credit-card-declined",
+          "quote": "“Prepaid cards cannot be used to purchase API credits—only standard credit or debit cards are supported.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E2.card_country",
+      "field": "E2",
+      "q": "对卡的发行国和账单地址有什么要求",
+      "a": "卡必须由支持地区的银行发行；用名单外国家的付款方式会被封；账单地址里的邮编要正确。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9131992-chatgpt-and-api-services-in-unsupported-countries-and-territories",
+          "quote": "“Your payment card must be issued by a bank located in one of those supported regions.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/7232916-why-was-my-credit-card-declined",
+          "quote": "“Using payment methods outside of our list of supported countries will result in you being blocked from using our services.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E3.prices",
+      "field": "E3",
+      "q": "各档多少钱",
+      "a": "Plus 20 美元/月；Pro 分三档：100、200、500 美元/月；Go 在全部支持国家可买，价格见定价页；用美元计价，少数国家能用本币。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
+          "quote": "“Price: $20/month (billed monthly).”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/9793128-what-is-chatgpt-pro",
+          "quote": "“Pro 100 $100 … Pro 200 $200 … Pro 500 $500”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/11989085-what-is-chatgpt-go",
+          "quote": "“All purchases are in USD - we offer a local currency billing in a limited set of countries”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E4.payment_errors",
+      "field": "E4",
+      "q": "付款失败会看到什么报错",
+      "a": "常见三种：Too many subscriptions associated with this card or device（这张卡或设备挂的订阅太多）；Device limit reached（设备上限到了）；Payment was not approved（付款没通过）。银行没有这笔记录时，这个报错不代表银行拒付。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001559",
+          "quote": "“Too many subscriptions associated with this card or device. We can’t complete this purchase” / “Device limit reached”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/7232916-why-was-my-credit-card-declined",
+          "quote": "“If your bank has no record of the attempt, the error alone doesn't show that your bank declined it.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E5.cancel",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "网页订阅在设置里取消；App 里买的订阅要去 Apple 或 Google 里取消；删账号不会帮你取消 Apple 订阅；退款走官方退款页。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account",
+          "quote": "“Deleting your account does not cancel an Apple subscription.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription",
+          "quote": "“Canceling your ChatGPT subscription”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.E6.usage",
+      "field": "E6",
+      "q": "额度怎么算、多久重置",
+      "a": "免费版文字聊天标“无限”，但受反滥用限制；工具、上传、深度研究、Codex 按档位限量；Pro 分 3 个用量档。额度多久重置，这轮没有核到官方原文。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://chatgpt.com/pricing",
+          "quote": "“Unlimited text chats subject to abuse guardrails.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "绕过安全过滤、发垃圾信息、钓鱼、滥用开发者密钥、用量异常、从不支持地区访问、违规共享、没有按要求完成验证、模型访问中介没有审批。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/10562188-openai-account-warnings-safety-suspensions-and-closures",
+          "quote": "“Attempts to bypass safety filters” / “spam, phishing, misuse of API keys, or abnormal usage”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F2.suspension_24h",
+      "field": "F2",
+      "q": "临时停用是什么样",
+      "a": "因涉及暴力或伤害他人的担忧被临时停用，会停 24 小时；登录页显示“因安全原因暂时停用”，并邮件通知。同一个号所属的公司/学校工作区也一起进不去；永久关停会另外通知。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001424",
+          "quote": "“If ChatGPT temporarily suspends your account over concerns about violence or harm to others, the suspension lasts 24 hours.” / “If your account is connected to multiple workspaces, you cannot access any of them during the suspension”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉、要多久",
+      "a": "按停用或关停通知邮件里的指引申诉；帮助中心有申诉步骤。回复要多久，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001424",
+          "quote": "“To appeal a temporary suspension, follow the instructions in the suspension notification email.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F4.same_account",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "ChatGPT 和开发者平台是同一个账号，会一起不能用；同一张卡、同一台设备的订阅上限会牵连共用卡的人（多人共用一张卡时，别人也可能把额度用满）。同手机号、同网络会不会连带，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address",
+          "quote": "“ChatGPT and the API Platform share one OpenAI account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001559",
+          "quote": "“If multiple people use the same payment card, the card can reach the checkout limit even when each person uses a different device.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F5.deactivated",
+      "field": "F5",
+      "q": "被停用后等 30 天会恢复吗",
+      "a": "不会。官方写明等 30 天不会让被停用的账号重新激活，只能申诉。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9019931-creating-a-new-chatgpt-account-after-deletion",
+          "quote": "“Waiting 30 days does not reactivate a deactivated account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F5.violation_phone",
+      "field": "F5",
+      "q": "因违规被停用的号，手机号还能再用吗",
+      "a": "不能。因违规被停用的号，绑的手机号 30 天后也不会释放，不能拿去注册新号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9019931-creating-a-new-chatgpt-account-after-deletion",
+          "quote": "“Waiting 30 days does not reactivate a deactivated account” / “因违规停用的号码不会在 30 天后释放”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F5.banned_email",
+      "field": "F5",
+      "q": "因违规被封后，同一个邮箱还能再注册吗",
+      "a": "说不准。官方只写了被停用的号等 30 天不会恢复、违规停用的号码 30 天后不会释放，没有直接写邮箱能不能重新注册。不要拿原邮箱反复去试。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9019931-creating-a-new-chatgpt-account-after-deletion",
+          "quote": "“Waiting 30 days does not reactivate a deactivated account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F5.deleted_email",
+      "field": "F5",
+      "q": "自己正常删号后，同一邮箱多久能重新注册",
+      "a": "自己完全删除（不是被停用）的号，30 天后可以用同一邮箱重新注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account",
+          "quote": "“If the account was fully deleted rather than deactivated, you can create a new account with the same email address after 30 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "有。2026 年 11 月 7 日起，中文用户集中被停用，有人恢复、有人被驳回；2026 年 7 月 12 日 macOS 客户端有一批被设备校验拦下；2026 年 6 月 5 日 Codex 安全类任务也有一波。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/web3zeng/status/2119449540344664411",
+          "quote": "“2026-11-07 起中文用户集中停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.thepaper.cn/newsDetail_forward_34436792",
+          "quote": "“澎湃新闻报道同批用户停用与申诉情况”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/Szlasa/status/2076251356982370691",
+          "quote": "“2026-07-12 macOS 客户端设备校验 403 的亲历”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.G1.upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "登录可靠 Google/Microsoft/Apple；付款靠银行卡或 Apple/Google；Codex（命令行、桌面、云端）挂在 ChatGPT 账号和订阅下；开发者平台是同一个号，但单独计费。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address",
+          "quote": "“ChatGPT and the API Platform share one OpenAI account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.G2.social_banned",
+      "field": "G2",
+      "q": "Google/Microsoft/Apple 号被封后 ChatGPT 会怎样",
+      "a": "官方没有写社交登录的上游号被停用后 ChatGPT 会怎样。但用这类方式注册的号，可以事先在设置里给 OpenAI 号加一个密码，之后改用邮箱+密码登录。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method",
+          "quote": "“If you signed up with Google, Apple, or Microsoft, you may be able to add a password to your existing account without deleting it”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "个人号在设置里请求导出聊天记录；需要能收账号邮箱的信，或做手机验证。ZIP 打不开可以改走隐私门户；公司/企业/医疗工作区不能自助导出。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7260999-how-do-i-export-my-chatgpt-history-and-data",
+          "quote": "“Self-service export is not available in these workspaces.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "删除是永久的，ChatGPT 和开发者平台一起没；网页设置里删，登不进可以走隐私门户。完全删除后，同一邮箱 30 天后可以重新注册；删除不会改登录方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account",
+          "quote": "“If the account was fully deleted rather than deactivated, you can create a new account with the same email address after 30 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "免费号超过一年不活跃，可能被终止，会提前通知。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://openai.com/policies/row-terms-of-use/",
+          "quote": "“We also may terminate your account if it has been inactive for over a year and you do not have a paid account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、电脑端（macOS/Windows）、iOS/Android、Codex 命令行、1-800-CHATGPT 电话（美国和加拿大，不用账号）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/10193193-1-800-chatgpt-calling-and-messaging-chatgpt-with-your-phone",
+          "quote": "“You can interact with ChatGPT via phone calls at 1-800-CHATGPT without needing an account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.I3.training",
+      "field": "I3",
+      "q": "对话会不会被拿去训练",
+      "a": "数据在云端。Free/Plus/Pro 的个人工作区默认开启数据共享（可能用于训练），可以在设置里关掉“帮助改进模型”；开启“高级账户安全”期间，对话不用于训练。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/7730893-data-controls-faq",
+          "quote": "“On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001221-advanced-account-security",
+          "quote": "“开启期间对话不用于训练”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.I5.workspaces",
+      "field": "I5",
+      "q": "团队/企业版和个人版是不是互通的",
+      "a": "Business/Enterprise/Edu 是同一个账号下的工作区，一个号可以连多个；企业托管的号不能用“高级账户安全”；工作区号不能自己改邮箱；被停用时，所有工作区都进不去。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/20001424",
+          "quote": "“If your account is connected to multiple workspaces, you cannot access any of them during the suspension”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 4 月 30 日推出“高级账户安全”；2026 年 11 月上线网页自助改邮箱；账号切换（同时登 2 个号）正在 iOS/Android 推送；涉及暴力的 24 小时临时停用正在全球推送。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://openai.com/index/advanced-account-security/",
+          "quote": "“Advanced account security”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile",
+          "quote": "“Account switching is rolling out on iOS and Android.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/20001424",
+          "quote": "“This feature is gradually rolling out to accounts worldwide”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "openai.F6.export_after_ban_unknown",
+      "field": "F6",
+      "q": "被封后还能不能导出数据",
+      "a": "官方没有说明，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "openai.B5.multi_account_risk_unknown",
+      "field": "B5",
+      "q": "同一人多号会不会被当成违规",
+      "a": "官方允许一人多号；但 2026-11-07 那波集中停用里，有人把同一人多号当成可能原因，官方没有确认。说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "openai.I2.offline_unknown",
+      "field": "I2",
+      "q": "网页不登录能用到什么程度、能不能离线",
+      "a": "这一轮没有核到官方原文，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "openai.D7.app_store_unknown",
+      "field": "D7",
+      "q": "中国大陆的手机应用商店里有没有上架",
+      "a": "还没查到，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "email",
+    "google",
+    "microsoft",
+    "apple",
+    "phone",
+    "passkey",
+    "sso",
+    "email_otp",
+    "sms"
+  ],
+  "recovery": [
+    "support_contact",
+    "email_link",
+    "passkey",
+    "authenticator",
+    "sms"
+  ],
+  "twofa": [
+    "authenticator",
+    "push",
+    "sms",
+    "whatsapp",
+    "passkey"
+  ],
+  "limits": {},
+  "regions": {
+    "unsupported": [
+      "CN",
+      "HK",
+      "MO"
+    ],
+    "note": "台湾在支持名单内。从不支持地区访问或提供访问，账号可能被封或暂停；设备在不支持地区连过网后回国也可能残留。"
+  },
+  "upstream": [
+    "email",
+    "google",
+    "microsoft",
+    "apple",
+    "google_play"
+  ],
+  "payVia": [
+    "card_direct",
+    "apple_iap",
+    "google_play"
+  ],
+  "playbooks": {
+    "banned": [
+      "先看停用邮件：涉及暴力的临时停用是 24 小时，等它过去；永久关停按邮件里的指引申诉。",
+      "还能登录的话，先去设置里导出聊天记录；公司/企业工作区不能自助导出。",
+      "被停用的号等 30 天不会自动恢复；因违规停用的手机号 30 天后也不会释放，不要拿它去注册新号。",
+      "因违规被封的邮箱还能不能重新注册，官方没有直接写，不要拿原邮箱反复去试。"
+    ],
+    "lostLogin": [
+      "换另一种两步验证方式再试：验证器 App、短信/WhatsApp、Passkey 都可以。",
+      "开了“高级账户安全”的号只能用恢复密钥；输入有效密钥 48 小时后才解锁，客服不能代为恢复。",
+      "所有方式都丢了：找客服做身份核验，可能要几天，之后只给一次邮箱恢复登录。",
+      "原来是 Google/Microsoft/Apple 登录、且事先加过密码的，可以改用邮箱+密码。"
+    ],
+    "payFail": [
+      "核对卡是不是支持地区银行发的，账单地址和邮编是否正确；开发者额度不收预付卡。",
+      "报“订阅太多”就先取消旧的订阅再买；报“设备上限到了”就换一台设备，或先退掉不用的付费号。",
+      "App 里买的订阅要去 Apple 或 Google 里取消；删账号不会自动取消 Apple 订阅。"
+    ]
+  },
+  "unknowns": [
+    "因违规被封的邮箱到底能不能重新注册（F5）。",
+    "被封后还能不能导出数据（F6）。",
+    "同一人多号会不会被当成违规：官方允许，但 2026-11-07 那波有人被停（B5/F7）。",
+    "用机房网络会不会被停，官方没写，只有零散亲历（D4）。",
+    "网页不登录能用到什么程度；能不能离线（I2）。",
+    "中国大陆的 App 商店里有没有上架（D7）。",
+    "一张卡最多给几个号付费的明确数字（B2）。",
+    "免费试用按人、设备、卡分别限几次（B4）。",
+    "QQ/163 或临时邮箱有没有域名限制，官方没有规则（A9）。",
+    "ChatGPT 被封会不会影响 Google/Apple/Microsoft 账号（G4）。"
+  ]
+}

@@ -1,0 +1,830 @@
+{
+  "id": "meta",
+  "name": "Meta 账号",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "一个账号管着 Facebook、Instagram 等一整套资料，停用后只有 180 天申诉窗口，过期就永久停用。",
+    "factIds": [
+      "meta.F3.appeal",
+      "meta.F4.collateral",
+      "meta.F5.reregister",
+      "meta.B5.multi"
+    ],
+    "signals": ["region", "device", "phone", "content", "multiAccount"]
+  },
+  "facts": [
+    {
+      "id": "meta.A1.account",
+      "field": "A1",
+      "q": "账号体系归谁，管哪些产品",
+      "a": "Meta Account 是跨应用统一账号，可覆盖 Facebook、Messenger、Instagram、Threads、Meta AI 和 Quest/眼镜档案；WhatsApp 默认不包含，需要自己选择加入。可以给不同应用或设备用不同的 Meta Account，不强制全部并成一个。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“Meta Accounts are supported on Facebook, Messenger, Instagram, Threads, Meta AI and Meta devices … You can choose to have different Meta Accounts for different apps or devices”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "在 Muse 的帮助页里写明：没有 Meta Account 时，可以用已有的 Facebook 或 Instagram 账号创建，也可以用邮箱或手机号创建。针对 Meta 账号本身的独立注册说明没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“If you don’t have a Meta Account or don’t want to connect with an existing account, you can create one using an existing Facebook or Instagram account or by providing an email address or phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "密码；Passkey（通行密钥）；两步验证支持安全密钥、第三方验证器 App、短信；另有 10 个恢复登录码。同一个 Meta Account 可以用一套凭据跨应用登录，一个 Passkey 也能跨 Meta 应用和设备使用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/148233965247823",
+          "quote": "“Create a passkey for an easier and more secure way to log into your account.” / “You can get 10 recovery login codes to use when you're unable to use your phone.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“with a Meta Account, you can use a single passkey across your Meta apps and devices.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "没有查到明确上限。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.A5.emails",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.A6.merge",
+      "field": "A6",
+      "q": "同一邮箱不同方式会不会合并",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.A7.change",
+      "field": "A7",
+      "q": "能不能换邮箱、手机号，解绑第三方",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.A8.team",
+      "field": "A8",
+      "q": "有没有团队或企业版",
+      "a": "没有查到 Meta 账号层面的团队版；各产品（如 Muse for Business）可能另有企业入口。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.A9.email_domain",
+      "field": "A9",
+      "q": "邮箱域名有没有限制",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.B1.phone_limit",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.B2.card_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.B3.devices",
+      "field": "B3",
+      "q": "能同时登几台设备",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.B4.free",
+      "field": "B4",
+      "q": "免费版有什么限制",
+      "a": "Meta 账号本身免费；具体产品（如 Muse）另有免费额度和付费档。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Muse is available for free with a usage limit.”（转述：Meta 账号本身免费，产品另有额度）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "Meta 服务条款要求只创建一个属于自己的账号，并用于个人目的；但 Meta Account 允许给不同应用或设备用不同账号，两者并不完全一致。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“Create only one account (your own) and use it for personal purposes.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“You can choose to have different Meta Accounts for different apps or devices”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "条款要求只建一个账号，Meta Account 帮助又说可以给不同应用或设备用不同账号。",
+        "ruling": "按条款的“只建一个自己的账号”作为底线；多档案是产品能力，不被视为可随意批量建号。"
+      }
+    },
+    {
+      "id": "meta.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "不能。条款禁止共享密码、把账号访问权交给别人，也禁止未经许可转让账号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“Not share your password, give access to your Facebook account to others, or transfer your account to anyone else (without our permission).”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "支持安全密钥、第三方验证器 App、短信；两步验证在同一个 Meta Account 内跨全部档案和设备统一生效，另外可以建 Passkey。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/148233965247823",
+          "quote": "“you’ll be asked to choose one of 3 security methods: Tapping your security key… Using login codes from a third party authentication app. Using text message (SMS) codes”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.meta.com/help/meta-account/876751767182450/",
+          "quote": "“Two-factor authentication will apply across all the profiles and devices in the same Meta Account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有。可以生成 10 个恢复登录码，手机不能用时拿来登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/148233965247823",
+          "quote": "“You can get 10 recovery login codes to use when you're unable to use your phone.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "可以。用已经加到账号里的邮箱、手机号或其他验证方式找回 Meta Account。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“You can recover your Meta Account using your email address, phone number, or other verification methods you've added to your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.C4.lost",
+      "field": "C4",
+      "q": "彻底登不进去怎么办",
+      "a": "没有查到 Meta 账号层面的完整找回流程；有 10 个恢复登录码时先用它，再走账号恢复。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或设备丢了怎么办",
+      "a": "平台判断可能有人未经许可访问时，会用“为保护你而暂停”的方式锁住账号，要求完成恢复步骤；具体可用的恢复方式没有逐条查到。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“if we detect someone may have used it without your permission and we are unable to confirm your ownership of the account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.C6.logout",
+      "field": "C6",
+      "q": "改密码后会不会登出或冻结",
+      "a": "没有查到 Meta 账号层面的统一规则；同一 Meta Account 内部分安全设置跨档案生效。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾怎么用",
+      "a": "没有公开的“支持地区”清单；条款只排除依适用法律不得接受其产品的人。中国大陆不能直连属于网络环境问题，没有官方条款。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms/plain_text_terms",
+          "quote": "“You are prohibited from receiving our products, services, or software under applicable laws.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "没有查到 Meta 账号层面的判断依据；具体产品（如 Muse）要求身处已开放国家，但没写按什么判断。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.D4.ip",
+      "field": "D4",
+      "q": "换网络地址会不会被限制",
+      "a": "Meta 账号层面没有查到；Meta 的模型开发接口政策禁止用技术手段规避地理访问控制，并把中国（含香港、澳门）列为受限地区。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://dev.meta.ai/legal/geographic-use-policy",
+          "quote": "“You may not use technical measures to circumvent, bypass, or otherwise evade geographic access controls.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.D5.kyc",
+      "field": "D5",
+      "q": "实名要求是什么",
+      "a": "Meta 账号层面没有查到统一实名要求；具体产品可能要求年龄或付款验证，例如 Muse 订阅要满 18 岁，必要时用信用卡验证年龄。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“you cannot use Muse if you are under the age of 18” / “may use credit card verification where necessary.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.D6.diff",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "具体产品按地区限制可用性；Meta Account 本身没有查到地区功能差异。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "不能直连，需要代理（网络环境）；没有官方条款说明。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms/plain_text_terms",
+          "quote": "“中国大陆不能直连属网络环境，无官方条款”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.E1.methods",
+      "field": "E1",
+      "q": "能怎么付款",
+      "a": "Meta 账号本身没有订阅，不需要付款；付费发生在具体产品（如 Muse）里。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Meta 账号本身免费，付费发生在具体产品里”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.E2.origin",
+      "field": "E2",
+      "q": "哪些卡或地区绑不上",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.E3.pricing",
+      "field": "E3",
+      "q": "价格怎么算",
+      "a": "Meta 账号本身免费；具体产品另计，例如 Muse 免费版有限额，Power 20 美元/月、Maximum 100 美元/月。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Power plan ($20/month) … Maximum plan ($100/month)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "没有查到 Meta 账号层面的报错；具体产品（如 Muse）要求至少保留一个有效付款方式，失败后有短暂宽限期。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/2534285893740819/",
+          "quote": "“If you don't have a backup and your payment fails, you may get a short grace period to fix the issue before your subscription is canceled.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.E5.refund",
+      "field": "E5",
+      "q": "自动续费怎么关，能不能退",
+      "a": "没有查到 Meta 账号层面的订阅；具体产品按各自规则，例如 Muse 取消订阅不退款（法律要求除外），要在购买平台取消。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1348439670603568/",
+          "quote": "“No refunds for canceled subscription… unless required by law.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.E6.quota",
+      "field": "E6",
+      "q": "额度和重置周期",
+      "a": "不适用：Meta 账号本身没有额度；具体产品按周或按月计算。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
+          "quote": "“Meta 账号本身没有额度，具体产品按周或按月计算”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "没有查到 Meta 账号层面的完整清单；违反服务条款、对平台或他人构成风险时会被处置。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "登录时会看到“We suspended your account”或“We disabled your account”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/103873106370583",
+          "quote": "“when you log in you’ll see We suspended your account or We disabled your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "账号被暂停后 180 天内登录申诉；过期不申诉或申诉失败，账号会永久停用，且不能再复审。严重违规可能不经暂停直接停用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/103873106370583",
+          "quote": "“You can appeal the suspension within 180 days. If you don’t appeal the suspension after 180 days or if your appeal isn’t successful, we’ll permanently disable your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "同一个 Meta Account 内，两步验证和部分设置（生日、广告偏好）跨档案共享；单个应用档案被停用是否连带整个 Meta Account，官方没有逐字说明。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“Some settings are applied across apps and devices in the same Meta Account, such as your birthday and ads preferences.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一邮箱、手机号重注册",
+      "a": "为绕开限制而创建的账号会被停用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://transparency.meta.com/en-us/enforcement/taking-action/disabling-accounts/",
+          "quote": "“accounts created to get around our restrictions”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.F6.after_ban",
+      "field": "F6",
+      "q": "被封后数据还能不能拿回来",
+      "a": "没有查到 Meta 账号层面的规则。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.F7.batch",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有查到 Meta 账号层面的成批封号事件。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.G1.upstream",
+      "field": "G1",
+      "q": "登录、找回挂在谁身上",
+      "a": "Facebook、Instagram、Threads、Meta AI 以及具体产品（如 Muse）的登录和找回都挂在 Meta Account；各应用档案仍各自有内容和封禁状态。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/meta-account/876751767182450/",
+          "quote": "“A Meta Account is an account that works on multiple apps and devices, like Facebook, Instagram, Meta Quest and Meta AI.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.G2.upstream_fail",
+      "field": "G2",
+      "q": "上游账号出事，Meta 账号会怎样",
+      "a": "没有查到。用 Facebook 建的账号属于同一体系，Facebook 账号被停用会直接影响 Facebook 登录。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/224562897555674",
+          "quote": "“You won't be able to use Facebook Login for other apps you may have signed up for with Facebook, like Spotify or Pinterest.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "不适用：Meta 账号不是模型接入产品。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“Meta 账号不是模型接入产品”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.G4.downstream",
+      "field": "G4",
+      "q": "Meta 账号出事会影响哪些下游",
+      "a": "用 Facebook 登录的第三方应用（如 Spotify、Pinterest）、Meta Quest 和具体产品都会受影响；删除 Facebook 资料时，用 Facebook 登录的 Quest 信息也会被删。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/224562897555674",
+          "quote": "“You won't be able to use Facebook Login for other apps you may have signed up for with Facebook, like Spotify or Pinterest.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "没有查到 Meta 账号层面的导出流程。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.H2.delete",
+      "field": "H2",
+      "q": "怎么注销，多久能重注册",
+      "a": "删除后 30 天内可以登录撤销（天数因地区而异），全部内容最多 90 天删完；用 Facebook 登录 Quest 时，删 Facebook 资料会一并删掉 Quest 信息。重注册间隔没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/help/224562897555674",
+          "quote": "“If it's been less than 30 days since you initiated the deletion, you can cancel your account deletion.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "注册后没有确认，或者长期不用、保持不活跃，账号可能被停用或删除；没有具体天数。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/legal/terms",
+          "quote": "“We may disable or delete your account if after registration your account is not confirmed, your account is unused and remains inactive for an extended period of time”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "Meta Account 是账号层，本身不是一个独立产品；通过 Facebook、Instagram、Threads、Meta AI、Quest 等应用使用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“Meta Accounts are supported on Facebook, Messenger, Instagram, Threads, Meta AI and Meta devices”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "是，相关产品都要通过 Meta Account 登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/1331373868832401/",
+          "quote": "“you can connect using your Meta Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "没有查到 Meta 账号层面的统一说明；具体产品各有隐私条款。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有国内外两套账号",
+      "a": "Meta（美国）；没有查到按国家拆分的独立账号体系，欧盟和英国另有条款版本。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://muse.ai/terms",
+          "quote": "“If you live in the European Region or the United Kingdom, see the Muse Supplemental Terms of Service (EU/UK).”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.I5.enterprise",
+      "field": "I5",
+      "q": "企业版和个人版互通吗",
+      "a": "没有查到 Meta 账号层面的企业版；具体产品（如 Muse for Business）与个人账号的关系没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "meta.J1.links",
+      "field": "J1",
+      "q": "更新日志、状态页、帮助中心、条款在哪",
+      "a": "Meta 账号帮助在 facebook.com/help；账号页在 meta.com/account；服务条款在 facebook.com/legal/terms。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/account/",
+          "quote": "“Meta Account 帮助与设置入口”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "meta.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "Accounts Center 正在升级为 Meta Account，逐步推送；Meta Account 只在部分地区、按个人逐步开放。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/meta-account/876751767182450/",
+          "quote": "“Meta Accounts are only available in some locations. Meta Accounts are becoming available to people on an individual basis.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": ["facebook", "instagram", "email", "phone", "password", "passkey"],
+  "recovery": ["email", "phone", "recovery_codes", "passkey"],
+  "twofa": ["security_key", "authenticator", "sms", "passkey"],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "没有公开的支持地区清单；条款只排除依适用法律不得接受其产品的人。中国大陆不能直连属于网络环境问题，没有官方条款。具体产品（如 Muse）按自己的开放国家名单限制。"
+  },
+  "upstream": ["facebook", "instagram", "email", "phone"],
+  "payVia": [],
+  "playbooks": {
+    "banned": [
+      "看到“We suspended your account”时，180 天内登录申诉；过期或申诉失败会永久停用，不能再复审。",
+      "申诉时准备好能证明本人身份的材料，按页面提示提交。",
+      "不要用同一邮箱、手机号新建账号绕开限制，这类账号会被再次停用。",
+      "如果只是某个应用档案被限制，先确认 Meta Account 本身是否还能登录，再分别处理。"
+    ],
+    "lostLogin": [
+      "先用 10 个恢复登录码中的一个登录，再重新配置两步验证。",
+      "用已经加到账号里的邮箱、手机号或其他验证方式找回。",
+      "两步验证设备丢了，用恢复码或安全密钥；都没有时走账号恢复流程。",
+      "恢复后立刻补一个新的安全密钥或验证器，并重新生成恢复码。"
+    ],
+    "payFail": [
+      "Meta 账号本身不收费，付款发生在具体产品里，先确认是哪一项订阅。",
+      "至少保留一个有效付款方式，扣款失败只有短暂宽限期。",
+      "取消订阅要在购买的平台操作，删 App 不等于取消。",
+      "具体产品的退款规则各自不同，取消订阅通常不退款（法律要求除外）。"
+    ]
+  },
+  "unknowns": [
+    "一个号能挂几条登录路、绑几个邮箱。",
+    "能否更换邮箱、手机号，如何解绑第三方账号。",
+    "彻底登不进去时的完整官方找回流程。",
+    "平台按什么判断账号所在地，能否改地区。",
+    "Meta 账号层面的完整封禁原因清单、数据导出和余额处理。",
+    "企业版与个人版是否互通。"
+  ]
+}

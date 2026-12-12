@@ -1,0 +1,979 @@
+{
+  "id": "cursor",
+  "name": "Cursor",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "没有自带两步验证，邮箱改不了，地区不对就少模型。",
+    "factIds": [
+      "cursor.D1.regions",
+      "cursor.D2.location",
+      "cursor.C1.no_twofa",
+      "cursor.F1.suspension"
+    ],
+    "signals": [
+      "region",
+      "payment",
+      "ip",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "cursor.A1.own_account",
+      "field": "A1",
+      "q": "Cursor 账号归谁，和 Grok、X 是什么关系",
+      "a": "Cursor 有自己的账号（Anysphere），代码文件在本地，不在账号里；2026 年 10 月起登录页迁到 xAI 共用登录页，Cursor 与 Grok 共用账号服务，Grok Bot 直接用 Cursor 账号；共享登录只负责认证，不会自动合并账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“Cursor and Grok may send you to a shared xAI sign-in page.” / “Grok Bot uses your Cursor account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cursor.com/help/account-and-billing/delete-account",
+          "quote": "“Deleting the Cursor account also deletes Grok Bot.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "用 Google、GitHub 或邮箱验证码注册；共用登录页还有 Sign in with X；团队可用统一登录；Apple 登录有官方论坛员工确认，也有用户帖，按现行登录路处理；常规注册不要手机号，Cursor Start 印度版要印度手机号。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/where-and-how-to-change-my-login-email/22745",
+          "quote": "“Sign up / sign in with the new email (Google, GitHub, or email OTP). That creates a separate account.”（论坛 Cursor 员工 mohitjain 2026-05-15）",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/sign-in",
+          "quote": "“If your X account uses a phone number, choose Sign in with X”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "Google、GitHub、邮箱登录链接或验证码、密码重置、Sign in with X、团队统一登录；Apple 登录有官方论坛员工确认。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/security-and-privacy/account-compromised",
+          "quote": "“For Google or GitHub login… For email magic link login: Secure the email account used to log in.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://forum.cursor.com/t/can-not-connect-origin-to-vercel/177623/5",
+          "quote": "“Sign back in with Continue with Apple.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "一个号可以挂多条登录路（同邮箱的 Google/GitHub/邮箱/X），但控制台没有查看或移除登录方式的界面；上限官方没有写。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/where-and-how-to-change-my-login-email/22745",
+          "quote": "“there is no way in the dashboard to view, remove, or manage this login method.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A5.single_email",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱",
+      "a": "一个账号只绑一个邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/change-email",
+          "quote": "“Cursor accounts are tied to a single email address”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A6.same_email",
+      "field": "A6",
+      "q": "同一邮箱用不同方式登录是不是同一个号",
+      "a": "默认不是。官方论坛两名员工在 3 个帖、跨 2024 到 2026 年一致说：同一邮箱用邮箱/GitHub、Google/GitHub、Apple/Google 任两路分别登录，会建两个不同账号，订阅、用量、设置完全独立，必须用原方式登录。另有员工说同邮箱会进同一个号，按保守结论不合并；2026 年 X Subscription 的合并要手动走，且永久不可逆。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/subscribed-to-pro-but-still-on-free-plan-features/29831",
+          "quote": "“Unfortunately, logging in with your email and GitHub separately makes two different accounts!”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://forum.cursor.com/t/can-not-connect-origin-to-vercel/177623/5",
+          "quote": "“it's easy to end up with a second Cursor account if you ever chose Google or email on cursor.com”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://forum.cursor.com/t/two-cursor-accounts-allin-and-neuromedia-what-should-i-do/175101/1",
+          "quote": "“Each account is completely separate, with its own plan, billing, usage and settings, and nothing is shared or combined between them.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "论坛另一名员工说同一邮箱无论哪种方式都进同一个 Cursor 号；冲突文件最终裁决支持“默认各自独立不合并”。",
+        "ruling": "按更保守且多帖一致的结论：默认不合并，必须用原登录方式；只有显式走合并流程才会并号，且永久不可逆。"
+      }
+    },
+    {
+      "id": "cursor.A7.email_fixed",
+      "field": "A7",
+      "q": "能不能改邮箱",
+      "a": "不能。现有账号的邮箱不能改，客服也不能手动改；换邮箱只能取消订阅、删号，再用新邮箱重建。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/change-email",
+          "quote": "“There is no way to change the email on an existing account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": false
+      }
+    },
+    {
+      "id": "cursor.A7.x_unlink",
+      "field": "A7",
+      "q": "能不能解绑 X 或改指向别的 X 号",
+      "a": "X 关联在合并后永久，不能拆分，也不能把已有账号改指向别的 X 号。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“re-pointing an existing account to a different X account or email isn’t supported.”（员工 Colin）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A8.teams",
+      "field": "A8",
+      "q": "团队版是不是另一个号",
+      "a": "不是另一个独立账号：成员用自己的 Cursor 号受邀加入团队，按席位计费；成员不能自行退出，要管理员移除；加入旧版团队会自动取消个人旧版计划；Enterprise 号不能与个人号合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/teams-management",
+          "quote": "“Team members cannot leave a team on their own.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/eligibility",
+          "quote": "“An Enterprise account can’t be combined with a personal account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.A9.email_domain",
+      "field": "A9",
+      "q": "对邮箱域名有没有限制",
+      "a": "有员工称会拦截临时邮箱域名；团队验证域名并启用统一登录后，该域名用户必须走统一登录。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/docs/account/teams/sso.md",
+          "quote": "“Once domain verification and the SSO provider connection are active, users on that domain are required to sign in with SSO.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.B1.phone",
+      "field": "B1",
+      "q": "注册和登录要不要手机号",
+      "a": "常规注册不要求手机号；Cursor Start 仅印度，需要印度手机号验证；用 X 手机号登录时要过短信验证。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/cursor-start",
+          "quote": "“Cursor Start is only available in India. You'll need to verify an Indian phone number when you subscribe.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.B2.card_country",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "上限没有查到；账单国家由首次购买所用的卡决定，订阅存续期间不变。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“it comes from the card the subscription was first bought with and stays while that subscription runs”（员工 Colin）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.B3.devices",
+      "field": "B3",
+      "q": "一个号能登几台设备",
+      "a": "多台设备可以登录同一个账号；设备数上限官方没有写；同一设备用过多个免费试用号会报“Too many free trial accounts used on this machine. Please upgrade to pro.”。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/how-to-apply-free-credits/165363",
+          "quote": "“Too many free trial accounts used on this machine. Please upgrade to pro.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.B4.trial",
+      "field": "B4",
+      "q": "免费试用有没有次数限制",
+      "a": "免费试用按设备限制；Hobby 含一周 Pro 试用（第三方汇总）；学生优惠从 2026 年 6 月 25 日起停止新申请，原因是欺诈。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/student-discount",
+          "quote": "“Cursor discontinued new sign-ups for the legacy student discount on June 25, 2026.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.B5.multi_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 Cursor 号",
+      "a": "一人两个号本身不是问题，但各号完全独立，没有通用合并。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/two-cursor-accounts-allin-and-neuromedia-what-should-i-do/175101",
+          "quote": "“Having two Cursor accounts isn’t a problem in itself.”（员工 Colin 2026-10-17）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.C1.no_twofa",
+      "field": "C1",
+      "q": "Cursor 有没有自带两步验证",
+      "a": "个人号没有 Cursor 自带的两步验证（员工 2026-11-02 仍确认，没有时间表）；安全强度完全取决于 Google、GitHub 或邮箱那一侧；团队用统一登录。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/cursor-should-have-2fa-and-other-security-features/147995",
+          "quote": "“Right now, there still isn't built-in 2FA for individual Cursor accounts. We also don't have a timeline for it yet.”（员工 deanrie 2026-11-02）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.C2.no_backup_codes",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有。Cursor 没有自带两步验证，也就没有自己的备用码，只能靠上游登录方恢复。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/cursor-should-have-2fa-and-other-security-features/147995",
+          "quote": "“there still isn't built-in 2FA for individual Cursor accounts”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.C3.no_recovery_contact",
+      "field": "C3",
+      "q": "有没有辅助邮箱或手机找回",
+      "a": "没有辅助邮箱或手机；账号只绑一个邮箱。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/change-email",
+          "quote": "“Cursor accounts are tied to a single email address”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.C4.lost_access",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "无法找回时邮件 security@cursor.com；有订阅但进不去的号可以邮件 hi@cursor.com 办取消，但不能转移邮箱或历史。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/security-and-privacy/account-compromised",
+          "quote": "“Contact support at security@cursor.com if you… Cannot regain access to your account”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://forum.cursor.com/t/where-and-how-to-change-my-login-email/22745",
+          "quote": "“cannot transfer email or history”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "先改 Google/GitHub 密码并开两步验证，或保护登录邮箱；然后在控制台点 Sign out everywhere（可同时吊销个人密钥）；再查账单；最后邮件 security@cursor.com。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/security-and-privacy/account-compromised",
+          "quote": "“This signs your account out of every device and Cursor client, including the desktop app, the CLI, mobile, and other browsers.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "没有公开的支持国家清单；条款禁止美国禁运地区；模型按供应商地区限制，中国大陆和香港不显示 Anthropic/OpenAI 模型；Cursor Start 仅印度。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/security-and-privacy/regions",
+          "quote": "“Some AI model providers have location-based restrictions… those models won't appear in Cursor, but all other models continue to work.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "模型可用性按请求来源地区；账单国家按首次付款的卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/security-and-privacy/regions",
+          "quote": "“Calls may still fail if the provider blocks your region even with your own key.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D3.billing_country",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有改账号地区的功能；账单国家在订阅存续期间不变。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“it comes from the card the subscription was first bought with and stays while that subscription runs”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D4.rate_limit",
+      "field": "D4",
+      "q": "短时间大量请求会怎样",
+      "a": "可能触发自动可疑活动保护，界面只显示 internal server error，过一段时间自动解除；公司代理阻断 HTTP/2 会导致 AI 功能不可用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/cannot-use-cursor-from-6-6-until-today/162618",
+          "quote": "“It can trigger when there are a lot of requests in a short time and temporarily blocks requests.”（员工 deanrie）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D5.age",
+      "field": "D5",
+      "q": "有没有年龄或实名要求",
+      "a": "要年满 18 岁或当地成年年龄，取较高者；常规个人号没有证件实名说明。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/terms-of-service",
+          "quote": "“You must be at least the age of majority in your jurisdiction… or 18 years old, whichever is higher”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D6.country_diff",
+      "field": "D6",
+      "q": "不同地区功能价格一样吗",
+      "a": "不一样：Cursor Start 仅印度；部分付款方式只在某些国家可用；部分模型按地区不显示。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/payment-methods",
+          "quote": "“Some payment methods are only available in certain countries.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "官方没有写大陆网络能不能直连；模型受供应商地区限制。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "The X Subscription 网页支持银行卡、Apple Pay、Google Pay、Link、支付宝；旧 Cursor 计划走 Stripe；App 内购买走 Apple App Store 或 Google Play。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/payment-methods",
+          "quote": "“Cards / Apple Pay / Google Pay / Link / Alipay”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E2.billing",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "账单国家来自首次购买的卡，存续期间不变；用他国卡会报国家限制错误。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“so a card billed in Colombia is refused.”（员工 Colin）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E3.pricing",
+      "field": "E3",
+      "q": "各档价格是多少",
+      "a": "新客走 The X Subscription：Free $0、Plus 每月 $8、Premium 每月 $30、Super 每月 $100、Ultra 每月 $200；团队按席位 $30/$100/$200；旧 Cursor Pro $20 等是 legacy，仅供存量。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/pricing",
+          "quote": "“Cursor is part of The X Subscription, one subscription for Grok, Cursor, and X. New customers choose a plan on The X Subscription.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cursor.com/docs/account/pricing/legacy-cursor-plans",
+          "quote": "“Legacy Cursor plans are the plans Cursor sold before The X Subscription. They aren't available to new customers”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E4.payment_fail",
+      "field": "E4",
+      "q": "付款失败会怎样",
+      "a": "官方要求核对卡号、有效期、安全码和账单地址，并联系银行；欺诈筛查可能在到达银行前就拦下，银行那边看不到记录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/payment-issues",
+          "quote": "“A decline that never shows at the bank can happen when fraud screening stops a payment before it reaches the issuer.”（员工 Colin）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E5.refund",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "在 cursor.com/dashboard 的 Manage in Stripe 里取消；个人计划 14 天内且本周期未使用可退，5 到 10 个工作日；降级不按比例退；统一到 X Subscription 时旧订阅自动取消并按比例退款；App Store 买的要自己去 Apple 取消。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/refunds",
+          "quote": "“The charge was made within the last 14 days” / “If you pay for Cursor through the Apple App Store, we can't cancel or refund that subscription.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.E6.usage_pool",
+      "field": "E6",
+      "q": "额度和重置周期怎么算",
+      "a": "X Subscription 每个付费席位一个每周用量池，Grok 与 Cursor 第一方用量共用；Claude、GPT 等第三方模型不在池内，按列表价从预付额度扣；预付额度 365 天过期。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/usage-limits",
+          "quote": "“Grok and Cursor usage draw from the same included pool.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“Top up credits expire one year after purchase”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F1.suspension",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "条款写明可以随时无通知修改、暂停或终止服务或你的访问；欠费可暂停；重复侵权者终止。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/terms-of-service",
+          "quote": "“We reserve the right to modify, suspend, or discontinue the Services or your access to the Services… at any time without notice to you.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "整号封禁原文没有查到；能看到的是“Too many free trial accounts used on this machine. Please upgrade to pro.”和临时的 internal server error。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/how-to-apply-free-credits/165363",
+          "quote": "“Too many free trial accounts used on this machine. Please upgrade to pro.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "登录后联系支持 hi@cursor.com；账单问题转 support@x.ai；回复时间官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“You’ll need to discuss billing matters (including credits) with support@x.ai!”（员工 Colin）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "同设备的免费试用号会互相受限；统一后的 Cursor 与 Grok 是同一个账号，连带范围官方没有写。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/how-to-apply-free-credits/165363",
+          "quote": "“Too many free trial accounts used on this machine.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F5.reregister",
+      "field": "F5",
+      "q": "账号被停用后，同一个邮箱还能再注册吗",
+      "a": "被封后同邮箱能不能重新注册，官方没有写。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F6.after_ban",
+      "field": "F6",
+      "q": "被封后本地代码和余额会怎样",
+      "a": "本地项目文件不受账号影响；被封后能不能导出、余额怎么处理，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/delete-account",
+          "quote": "“Local project files on your computer remain untouched”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.F7.merge_incidents",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有看到成批封号；2026 年 10 月统一上线后，大量用户反映账号被意外合并、无法拆分。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://forum.cursor.com/t/where-and-how-to-change-my-login-email/22745",
+          "quote": "“账号被意外合并、无法拆分”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://forum.cursor.com/t/178712",
+          "quote": "“另一批用户报告同类情况”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.G1.upstream",
+      "field": "G1",
+      "q": "登录、付款、订阅挂在谁身上",
+      "a": "登录靠 Google/GitHub/邮箱/X（共用 xAI 登录页）；订阅和用量挂在 X Subscription 工作区，在 grok.com/dashboard 管理；付款靠卡、Apple、Google、支付宝；Grok Bot 挂在 Cursor 账号下。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The subscription, bill, usage, and top-ups are managed for that workspace at grok.com/dashboard.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.G2.upstream_fail",
+      "field": "G2",
+      "q": "Google 或 GitHub 坏了，Cursor 会怎样",
+      "a": "若同邮箱还能收邮件，可以用邮箱验证码登录（这是推论，官方没有直说）；登录邮箱本身丢了，就无法登录，也无法改邮箱。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/change-email",
+          "quote": "“There is no way to change the email on an existing account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "可以，支持 OpenAI、Anthropic、Google、Azure OpenAI、AWS Bedrock；只用于聊天模型，Tab 仍用内置；自带密钥时零数据保留政策不适用；团队计划收每百万 token $0.25 的费率。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/models-and-usage/api-keys",
+          "quote": "“Custom API keys only work with chat models.” / “Cursor's Zero Data Retention policy does not apply when you use your own API keys.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.G4.delete_affects",
+      "field": "G4",
+      "q": "Cursor 号出事，会影响哪些下游",
+      "a": "删除 Cursor 账号会同时删除 Grok Bot；对 X、Google、GitHub 账号的影响官方没有写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/delete-account",
+          "quote": "“Deleting the Cursor account also deletes Grok Bot.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "没有自助导出按钮说明；可以依法请求个人数据副本（hi@cursor.com）；聊天历史在删号或换号时丢失。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/privacy",
+          "quote": "“Access and portability, meaning you can request a copy of the personal data we hold about you”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "在 cursor.com/dashboard 的 Advanced Account Settings 里删号，先取消订阅；删除永久，30 天内清除数据；删 Cursor 即删 Grok Bot；删号后原邮箱能否重注册，官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/delete-account",
+          "quote": "“Account deletion is self-serve and permanent.” / “All data is removed within 30 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "官方没有写闲置回收规则。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "cursor.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "桌面编辑器（macOS/Windows/Linux）、命令行工具、手机 App、网页云端 Agent、Grok Bot。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/docs/security/sessions",
+          "quote": "“It signs you out of the desktop app, the CLI, the mobile app, and other browsers.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.I2.offline",
+      "field": "I2",
+      "q": "必须登录吗，能不能离线",
+      "a": "AI 功能必须登录；编辑器本身可以离线编辑本地文件，但 AI 不可用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/account-and-billing/delete-account",
+          "quote": "“Local project files on your computer remain untouched”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.I3.data",
+      "field": "I3",
+      "q": "代码和数据存在哪，会不会用于训练",
+      "a": "代码在本地；请求经 Cursor 后端；有零数据保留（Privacy Mode）选项；自带密钥时零数据保留不适用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/models-and-usage/api-keys",
+          "quote": "“Your API key is not stored on our servers. It is sent to our backend with every request”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "Anysphere, Inc. 是美国公司，没有中国国内版；与 SpaceXSI（xAI/X）共用登录和订阅。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/troubleshooting/sign-in-domains",
+          "quote": "“Cursor sign-in is moving to accounts.spacexsi.com”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.I5.teams",
+      "field": "I5",
+      "q": "团队版和个人版互通吗",
+      "a": "团队不是另一个号，成员用自己的号受邀加入；Enterprise 号不能与个人号合并；验证域名后强制统一登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/eligibility",
+          "quote": "“Personal accounts and teams unify separately”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "cursor.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 6 月 25 日停止学生优惠新申请；2026 年 10 月 12 日 The X Subscription 上线；2026 年 10 月登录迁到 accounts.spacexsi.com，11 月 30 日旧入口停用；支付方式页在 2026 年 11 月 2 日列出支付宝。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cursor.com/help/troubleshooting/sign-in-domains",
+          "quote": "“Once it is retired on November 30, sign-in requires accounts.spacexsi.com.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.x.ai/x-subscription/overview",
+          "quote": "“The X Subscription is one subscription that brings Grok, Cursor, and X together.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "google",
+    "github",
+    "email_otp",
+    "password",
+    "x",
+    "apple",
+    "sso"
+  ],
+  "recovery": [
+    "email_otp",
+    "password_reset",
+    "upstream_google",
+    "upstream_github",
+    "upstream_x"
+  ],
+  "twofa": [],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "没有公开支持国家清单；中国大陆和香港不显示 Anthropic/OpenAI 模型；Cursor Start 仅印度；账单国家由首次付款卡决定，订阅期间不变。"
+  },
+  "upstream": [
+    "google",
+    "github",
+    "x",
+    "apple"
+  ],
+  "payVia": [
+    "card_direct",
+    "apple_pay",
+    "google_pay",
+    "alipay",
+    "apple_iap",
+    "google_play"
+  ],
+  "playbooks": {
+    "banned": [
+      "登录后联系 hi@cursor.com；账单问题转 support@x.ai，回复时间官方没有写。",
+      "先确认是不是同一设备多个免费试用号触发限制；换设备或升级 Pro 可解。",
+      "统一后的 Cursor/Grok 是同一个账号，连带范围官方没写；不要用新号绕封。"
+    ],
+    "lostLogin": [
+      "先确认上游 Google、GitHub 或邮箱是否正常；Cursor 没有自带两步验证，也没有备用码。",
+      "同邮箱若还能收邮件，用邮箱验证码登录；邮箱丢了就不能登录，也不能改邮箱。",
+      "无法找回时邮件 security@cursor.com；有订阅但进不去，可邮件 hi@cursor.com 办取消，不能转移邮箱或历史。",
+      "如果账号被意外并到别人的 X 号，合并永久不可逆，只能联系支持处理。"
+    ],
+    "payFail": [
+      "核对卡号、有效期、安全码和账单地址；账单国家由首次付款卡决定，存续期间不能改。",
+      "欺诈筛查可能在到达银行前就拦下，银行看不到记录；换一张卡或换支付宝。",
+      "取消在 cursor.com/dashboard 的 Manage in Stripe；App Store 买的要去 Apple 取消。",
+      "个人计划 14 天内且本周期未使用可退，5 到 10 个工作日；降级不按比例退。"
+    ]
+  },
+  "unknowns": [
+    "一个号最多能挂几条登录路。",
+    "一台设备最多能登录几个号。",
+    "被封后同邮箱能否重新注册。",
+    "被封后能不能导出数据和余额怎么处理。",
+    "账号闲置多久会被回收。",
+    "中国大陆网络能不能直连。"
+  ]
+}

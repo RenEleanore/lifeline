@@ -1,0 +1,875 @@
+{
+  "id": "apple",
+  "name": "Apple",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "账户国家和付款方式绑定，恢复密钥丢了会永久锁定，封号会连数据一起失去。",
+    "factIds": [
+      "apple.D1.regions",
+      "apple.D2.region_signals",
+      "apple.C2.no_backup_codes",
+      "apple.F6.termination_data"
+    ],
+    "signals": [
+      "region",
+      "device",
+      "payment",
+      "phone"
+    ]
+  },
+  "facts": [
+    {
+      "id": "apple.A1.one_account",
+      "field": "A1",
+      "q": "Apple 账号是不是一套账号管所有服务",
+      "a": "是。Apple 账户用主邮箱或手机号加密码登录，通用于 App Store、iCloud、iMessage、Apple Music、FaceTime 等全部苹果服务；不能用第三方账号注册或登录 Apple 账户。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“You can still sign in with the same email address or phone number and password”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "在设备、App 或网页创建，需要邮箱（或现建免费 iCloud 邮箱）、生日、国家/地区；在中国大陆可能被要求提供 +86 手机号，之后可以改；付款方式可以选“无”；没有第三方注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“In China mainland, you might be required to provide a +86 phone number for your Apple Account. You can change the number later.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "主邮箱或任一附加邮箱加密码；账户里的手机号加密码；附近苹果设备靠近登录；在 iCloud.com 可以用 Passkey（用指纹、人脸或设备锁代替密码）扫码登录。没有第三方登录，也没有只靠邮箱验证码登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102529",
+          "quote": "“You can use your Apple Account primary email address or any additional email addresses on file in your account, along with your password, to sign in… You can also use the phone numbers on file in your account to sign in.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A4.multi_login",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "可以同时用多个邮箱、手机号、Passkey 登录；总上限官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102529",
+          "quote": "“primary email address or any additional email addresses on file”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A5.emails",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱",
+      "a": "1 个主邮箱，加若干附加邮箱，加可选的救援邮箱；@icloud.com 地址不能从账户移除；附加邮箱上限没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102529",
+          "quote": "“you might have the option to add a rescue email address to your account for more security.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A6.sign_in_with_apple",
+      "field": "A6",
+      "q": "用“通过 Apple 登录”去别家，和同邮箱注册是不是一个号",
+      "a": "不是。用“通过 Apple 登录”并选“隐藏邮件地址”，下游收到的是 @privaterelay.appleid.com 的中继地址；下游再用你个人邮箱或别的社交登录，会开出另一个号。OpenAI 和 Claude 官方页都这样写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method",
+          "quote": "“using your personal email or another social login method will open a different account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A7.email_change",
+      "field": "A7",
+      "q": "能不能改邮箱",
+      "a": "主邮箱可以改成其他邮箱，包括第三方邮箱；移除的非 iCloud 邮箱 30 天内不能再关联到别的 Apple 账户，30 天后旧地址可能被别人用于信息和 FaceTime。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/109353",
+          "quote": "“If you remove an email address that isn’t an iCloud email address from your Apple Account, it can’t be associated with another Apple Account for 30 days”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "apple.A7.phone_change",
+      "field": "A7",
+      "q": "能不能改手机号",
+      "a": "可以改；中国大陆注册时要求的 +86 号码之后也能改。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“You can change the number later.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "apple.A8.family_managed",
+      "field": "A8",
+      "q": "家庭共享和管理式账号是不是合并",
+      "a": "家庭共享最多 6 人，是关联而不是合并；企业/学校的管理式 Apple 账户和个人账户分开。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/icloud/en/terms.html",
+          "quote": "“Family Sharing”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.A9.used_contact",
+      "field": "A9",
+      "q": "对邮箱域名有没有限制",
+      "a": "没有官方黑名单；注册邮箱或手机号已经被其他账户使用会被拒。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/120636",
+          "quote": "“email address or phone number is already in use”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.B2.card_accounts",
+      "field": "B2",
+      "q": "一张卡最多能给几个 Apple 号付款",
+      "a": "官方没有公布一张卡能绑几个账户；国际卡可能要先验证付款方式才能用。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/111741",
+          "quote": "“For international credit and check cards, you might be asked to authenticate your payment method before it can be used.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.B3.device_limits",
+      "field": "B3",
+      "q": "一个号能登几台设备",
+      "a": "一个账户最多 10 台设备同时登录，其中电脑最多 5 台；每台设备最多使用 5 个 Apple 账户的已购内容；一台设备一年内用 iCloud 设置的免费账户数有限。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/itunes/us/terms.html",
+          "quote": "“For any Service, you can have up to ten (10) devices (but only a maximum of five (5) computers) signed in with your Apple Account at one time”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-us/101661",
+          "quote": "“you have exceeded the number of accounts that you can set up with iCloud on a single device in one year”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.B4.suspicious_purchases",
+      "field": "B4",
+      "q": "免费试用和购买会不会被限制",
+      "a": "Apple 检测到可疑活动时，可能不能新购、订阅试用或兑换礼品卡和兑换码。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-ca/127290",
+          "quote": "“You might not be able to make new purchases, sign up for trials, or redeem gift cards and codes.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.B5.multiple_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 Apple 号",
+      "a": "允许；每台设备最多使用 5 个不同 Apple 账户的已购内容。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/itunes/us/terms.html",
+          "quote": "“You can use Content from up to five (5) different Apple Accounts on each device.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.B6.sharing",
+      "field": "B6",
+      "q": "能不能把 Apple 号借给别人用",
+      "a": "不应与他人共享账户或密码；账户不可转让；在自己设备设置里登录共享 Apple ID 出问题，是很多人遇到过的。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/icloud/en/terms.html",
+          "quote": "“you should not share your Account and/or password details with another individual.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.C1.two_factor",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "受信任设备显示验证码；短信或电话到受信任号码；安全密钥至少 2 把、最多 6 把；没有验证器 App（按时间生成验证码的那种）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102606",
+          "quote": "“You can use the code displayed on your trusted device, or get a text or phone call.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-us/102637",
+          "quote": "“You can add up to six keys.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.C2.no_backup_codes",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有备用码；对应物是 28 位恢复密钥。开启恢复密钥会关闭 Apple 标准账户恢复，密钥丢了会永久锁定，Apple 也不能补发。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/109345",
+          "quote": "“When you set up a recovery key, you turn off Apple’s standard account recovery process.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.C3.recovery_methods",
+      "field": "C3",
+      "q": "辅助邮箱、手机、联系人能不能帮忙找回",
+      "a": "受信任设备和受信任号码可以找回；恢复联系人给 6 位恢复码；救援邮箱接收安全信息；不能只靠邮箱重置密码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102656",
+          "quote": "“The easiest way to reset your password is with a trusted device and your trusted phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.C4.account_recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "账户恢复：72 小时内收确认邮件（只用手机号的账户走 iMessage），可能要几天甚至更久；联系 Apple 支持也不能缩短等待；网页发起要关掉所有 Apple 设备。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/118574",
+          "quote": "“account recovery might take several days or longer… Contacting Apple Support can’t help shorten the wait.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或被安全锁定怎么办",
+      "a": "因安全原因停用时，不能登录任何 Apple 服务；按 Apple 的解锁流程处理。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102640",
+          "quote": "“you can't sign in and use any Apple services”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "Apple 账户全球可用；中国大陆有国区，服务由当地运营方提供；创建账户时指定的居住国就是 Home Country。双重认证支持地区名单含中国大陆、香港、台湾。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/itunes/us/terms.html",
+          "quote": "“By creating an account for use of the Services in a particular country or territory you are specifying it as your Home Country.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D2.region_signals",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "账户国家/地区（Home Country）加付款方式所属国；官方没有写按网络地址判断。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108095",
+          "quote": "“Make sure that you're using a payment method you can use… in your country or region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D3.change_country",
+      "field": "D3",
+      "q": "能不能改账号国家",
+      "a": "可以改，但要先花完余额、取消订阅；家庭共享成员可能不能改；可能需要新国家的付款方式，或人到当地后选“无”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/118283",
+          "quote": "“If you're a part of a Family Sharing group, you might not be able to change your country or region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D4.vpn_rumor",
+      "field": "D4",
+      "q": "挂 VPN 或机房网络会不会被判断成违规",
+      "a": "官方没有说明；挂 VPN 登录、机房网络付款被限制只有个别说法。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/FghFgy99010/status/2110748860167393308",
+          "quote": "“挂 VPN 登录被风控的个别说法”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D5.identity",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "App Store 账户没有证件实名；只有 Apple Card、Apple Cash 这类金融服务才要；六个地区要确认已成年，礼品卡和借记卡不算证明。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/127290",
+          "quote": "“confirm you’re an adult”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D6.country_store",
+      "field": "D6",
+      "q": "不同国家的商店内容一样吗",
+      "a": "不一样。中国区商店没有 ChatGPT、Claude 等 AI 应用（名单未逐项核实）；价格和可下载的 App 按国家不同。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/LanzhiAI/status/2118921383883518400",
+          "quote": "“中国区 App Store 不提供 ChatGPT、Claude 等应用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连、App Store 有没有",
+      "a": "中国大陆可以直接连 Apple 服务，中国区 App Store 也在运营；但部分境外 App 不在中国区上架。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“In China mainland, you might be required to provide a +86 phone number”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "信用卡/借记卡、运营商代扣、Apple 礼品卡/余额、部分地区 PayPal；中国大陆可用支付宝、微信。完整名单本轮没有逐国重开。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/111741",
+          "quote": "“payment method”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.E2.billing",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "账单信息必须和发卡行记录一致；付款方式要能在账户所在国使用；Apple 不知道银行拒付的具体原因。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108095",
+          "quote": "“Your billing details must match the information on file with your financial institution.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么报错",
+      "a": "常见原文：“billing problem with a previous purchase”“verification required”；付款方式被拒。Apple 不会告诉你银行拒付的原因。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/118284",
+          "quote": "“billing problem with a previous purchase”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-us/108095",
+          "quote": "“Apple doesn't have information about why the payment method was declined.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.E5.cancel_refund",
+      "field": "E5",
+      "q": "怎么关自动续费、怎么退款",
+      "a": "在“设置 > 订阅”里取消；续费失败 Apple 会尝试恢复 60 天；退款走 reportaproblem.apple.com。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://developer.apple.com/app-store/subscriptions/",
+          "quote": "“When a subscription renewal fails, Apple attempts to recover it for 60 days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "违反或被怀疑违反条款，Apple 可以不通知就终止协议或账户；礼品卡来路不正可停用账户；可疑购买活动会限制购买功能。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/itunes/us/terms.html",
+          "quote": "“If you fail, or Apple suspects that you have failed, to comply… Apple may, without notice to you: (i) terminate this Agreement and/or your Apple Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "常见原文：“此 Apple 账户已在 App Store 和 iTunes 中停用”（只停媒体与购买，iCloud 正常）；“因安全原因已被锁定”。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/MzDvCee/status/2112680008980262999",
+          "quote": "“此 Apple 账户已在 App Store 和 iTunes 中停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://forums.macrumors.com/threads/media-purchases-disabled-on-us-account-i-live-in-spain-support-says-its-final-any-way-back.2494314/",
+          "quote": "“media purchases disabled”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "处理入口是 support.apple.com/108100；媒体与购买停用后，有用户得到客服“最终决定”的答复。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108100",
+          "quote": "“If your Apple Account is disabled”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F4.downstream",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "经这个 Apple 账户内购的第三方服务订阅会受影响；有用户报告第三方服务被封后再用 Apple 内购订阅被拒，属个别说法。“通过 Apple 登录”的连带官方没写。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/ThomasYParker/status/2122282814494388635",
+          "quote": "“第三方服务被封后再订阅被拒的个别说法”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F5.reregister",
+      "field": "F5",
+      "q": "账号被停用后，同一个邮箱还能再注册吗",
+      "a": "被终止后能否同邮箱重注册，官方没有写；自行删除账户后，原邮箱和手机号数年内不能建新 Apple 账户。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "apple.F6.termination_data",
+      "field": "F6",
+      "q": "被封后数据还能不能拿回来",
+      "a": "账户被终止可能失去全部服务访问，包括 iCloud 数据、iCloud 邮箱和其他内容。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/icloud/en/terms.html",
+          "quote": "“Upon termination of your Account you may lose all access to the Service… including… your data stored in iCloud, iCloud email addresses, and other Content.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.F7.purchase_limits",
+      "field": "F7",
+      "q": "近半年有没有集中限制购买",
+      "a": "有。2026 年 10 到 11 月，把订阅升级到高价档（约 $20 到 $100）或新账号首次订阅高价项后，购买功能被限制，是很多人遇到过的。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/ZhenZhu200/status/2119472132942094446",
+          "quote": "“订阅升级高价档后被限制购买”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/BTCbill666/status/2114970809609670752",
+          "quote": "“新账号首订高价项后被限制”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/jacksonxiao1989/status/2120360100640763987",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.G1.no_upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "没有上游：Apple 自己就是登录身份提供方；找回靠受信任设备、受信任号码、恢复联系人、恢复密钥。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102656",
+          "quote": "“trusted device and your trusted phone number”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.G4.downstream",
+      "field": "G4",
+      "q": "Apple 号被封，会影响哪些下游",
+      "a": "所有“通过 Apple 登录”的下游会受影响；经 Apple 内购的订阅也会受影响；隐藏邮件地址中继停止后，下游会收不到邮件（这是推论，官方没写连带）。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“You can still sign in with the same email address or phone number and password”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "在 privacy.apple.com 请求数据副本；本轮没有重开原文。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://privacy.apple.com",
+          "quote": "“Request a copy of your data”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "在 privacy.apple.com 申请删除，处理期内凭访问码可撤销；删除后原邮箱和手机号数年内不能建新账户；余额不退；订阅在周期末取消；家庭组解散。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/102559",
+          "quote": "“you can't use the email address or phone number that you used with it to create a new Apple Account for several years.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "账户不活跃 1 年，Apple 可以提前 30 天邮件通知后终止。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/icloud/en/terms.html",
+          "quote": "“Apple may terminate your Account upon 30 days' prior notice via email to the address associated with your Account if (a) your Account has been inactive for one (1) year”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "iPhone、iPad、Mac、Apple Watch，网页 account.apple.com 和 iCloud.com，Windows 上的 Apple Devices App。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“Apple Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "Apple 是美国公司；中国大陆 iCloud 由当地运营方提供，但账户体系按国家/地区分，不是两套独立账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.apple.com/legal/internet-services/icloud/en/terms.html",
+          "quote": "“iCloud”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.I5.managed",
+      "field": "I5",
+      "q": "企业/学校账号和个人账号互通吗",
+      "a": "管理式 Apple 账户和个人账户分开。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“Managed Apple Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "apple.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026 年 11 月 12 日更新中国大陆 +86 号码说明；2026 年 10 月 13 日更新可疑购买限制；2026 年 11 月 20 日更新付款方式；六地区要做成年确认；iCloud 条款 2026 年 9 月 14 日更新。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.apple.com/en-us/108647",
+          "quote": "“In China mainland, you might be required to provide a +86 phone number”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-ca/127290",
+          "quote": "“If Apple detects suspicious activity, some purchase features might be limited”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "password",
+    "passkey",
+    "nearby_device"
+  ],
+  "recovery": [
+    "trusted_device",
+    "phone",
+    "recovery_contact",
+    "recovery_key",
+    "recovery_email"
+  ],
+  "twofa": [
+    "trusted_device",
+    "sms",
+    "voice",
+    "security_key"
+  ],
+  "limits": {
+    "devicesPerAccount": 10,
+    "computersPerAccount": 5,
+    "appleAccountsPerDevice": 5
+  },
+  "regions": {
+    "unsupported": [],
+    "note": "Apple 账户全球可用；中国大陆有国区，服务由当地运营方提供。Home Country 在创建账户时指定，改国家要先花完余额、取消订阅。"
+  },
+  "upstream": [],
+  "payVia": [
+    "card_direct",
+    "carrier_billing",
+    "gift_card",
+    "paypal",
+    "alipay",
+    "wechat_pay"
+  ],
+  "playbooks": {
+    "banned": [
+      "看提示分清是“媒体与购买停用”还是“整个账户停用”：前者只影响 App Store、iTunes，iCloud 还能用。",
+      "走 support.apple.com/108100 处理；媒体与购买停用后，有用户得到客服“最终决定”的答复。",
+      "账户终止可能失去 iCloud 数据、iCloud 邮箱和已购内容；能导出时先在 privacy.apple.com 请求数据副本。",
+      "所有“通过 Apple 登录”的下游和经 Apple 内购的订阅会一起受影响，提前换绑。"
+    ],
+    "lostLogin": [
+      "先用受信任设备或受信任号码重置密码；这是最快的路。",
+      "没有受信任设备：走账户恢复，72 小时内收确认邮件，可能要几天甚至更久，联系支持也不能缩短。",
+      "设了恢复联系人就用 6 位恢复码；有救援邮箱就查安全信息。",
+      "恢复密钥开启后标准恢复已关闭，密钥丢了会永久锁定，Apple 不能补发。"
+    ],
+    "payFail": [
+      "核对账单信息是否和发卡行记录一致，付款方式是否能在账户所在国使用。",
+      "Apple 不知道银行拒付原因，换一张卡或换一种付款方式更快。",
+      "订阅在“设置 > 订阅”里取消；续费失败 Apple 会尝试恢复 60 天。",
+      "退款走 reportaproblem.apple.com；不要用来路不正的礼品卡。"
+    ]
+  },
+  "unknowns": [
+    "一个手机号最多能关联几个 Apple 账户。",
+    "一张卡最多能给几个 Apple 账户付款。",
+    "被终止后能否用同一邮箱重新注册。",
+    "“通过 Apple 登录”的下游在 Apple 号被封后会不会一起停。",
+    "家庭共享人数的现行官方原文（本轮未重开）。"
+  ]
+}

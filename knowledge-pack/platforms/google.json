@@ -1,0 +1,786 @@
+{
+  "id": "google",
+  "name": "Google",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 3,
+    "why": "账号全球可注册，违规可停整个账号，删掉的邮箱永不能再用。",
+    "factIds": [
+      "google.D1.connectivity",
+      "google.F1.ban_reasons",
+      "google.F5.email_never_reused",
+      "google.F3.appeal"
+    ],
+    "signals": [
+      "region",
+      "phone",
+      "multiAccount",
+      "content"
+    ]
+  },
+  "facts": [
+    {
+      "id": "google.A1.one_account",
+      "field": "A1",
+      "q": "Google 账号是不是一套账号管所有产品",
+      "a": "是。一个 Google 账号同时管 Gmail、YouTube、Google Play、Gemini、Drive 等全部服务；不能用别家账号注册或登录 Google。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“You can sign in with your old or new email address on Google services, such as Gmail, Maps, YouTube, Google Play or Drive.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A2.signup_methods",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "注册时可以用新建的 Gmail、已有的第三方邮箱，或手机号；没有用 Apple、微信等第三方账号直接注册的入口。注册过程中可能被要求用手机验证你是真人。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/27441?hl=en",
+          "quote": "“You can select one of the suggested addresses, create your own Gmail address, or choose to use your existing third party email or a phone number.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/accounts/answer/114129",
+          "quote": "“before you create an account or sign in, sometimes phone verification is required to confirm you're a real person”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A3.login_methods",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "密码；Passkey（用指纹、人脸或设备锁）；已加到账号的手机号也可以当用户名。没有扫码登录，也没有用别家账号登录的入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/6361026?hl=en",
+          "quote": "“You may need to wait 7 days before a newly created passkey is available at sign-in.” / “You may sign in with your phone number if you've added it to your Google Account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A4.multi_login",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "一个号可以同时有密码、多个 Passkey、多个手机号；官方没有写总上限。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/185839?hl=en",
+          "quote": "“When you sign in with a passkey, it bypasses your second authentication step”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A5.emails",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱",
+      "a": "一个账号邮箱，加若干备用邮箱，加一个恢复邮箱；改 Gmail 地址后，旧地址会变成备用邮箱，新旧都能登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“Your previous Google Account email ending in gmail.com will become an alternate email address.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A7.email_change",
+      "field": "A7",
+      "q": "能不能改邮箱",
+      "a": "@gmail.com 的账号邮箱可以改成另一个 @gmail.com：每 12 个月一次、一生最多 3 次，可以随时改回旧地址，新地址不能删除。工作/学校账号由管理员改；Gmail 改成非 Gmail 要先删掉 Gmail 服务。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“you can only create a new Google Account email that ends in @gmail.com once every 12 months and three times total.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": true
+      }
+    },
+    {
+      "id": "google.A7.recovery_phone",
+      "field": "A7",
+      "q": "恢复手机号能改吗，能加几个",
+      "a": "恢复手机号只能设 1 个，可以换；改恢复信息最长 7 天生效。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/3463280?hl=en",
+          "quote": "“You can only add one recovery phone number to your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.A8.workspace_separate",
+      "field": "A8",
+      "q": "个人账号和工作/学校账号是不是两个号",
+      "a": "是两个账号。工作/学校账号由管理员管理，邮箱不能自己改，和个人账号不互通，但可以在同一台设备上切换登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“Your Google Account email was set up through your work, school, or other group. To change this email address, [contact admin]”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.B1.phone_limits",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "官方会限制每个手机号能创建的账号数和能用于验证的次数，但没有公布具体数字；到上限会报错，只能换号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/114129",
+          "quote": "“we limit the number of accounts each phone number can create. … use a different number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.B2.card_accounts",
+      "field": "B2",
+      "q": "一张卡最多能给几个 Google 号付款",
+      "a": "同一付款方式绑在太多 Google 账号上会报错，具体上限官方没有公布。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“This action can't be completed because your payment method is linked to too many Google Accounts.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.B5.multiple_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个 Google 号",
+      "a": "允许多个号；但不能用多个号去违反 Google 政策，自动化批量注册或拿多号绕过限制会被停用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695?hl=en",
+          "quote": "“Don't create or use multiple accounts to break Google's policies.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.B6.sharing",
+      "field": "B6",
+      "q": "能不能把 Google 号借给别人用",
+      "a": "服务条款没有写“禁止共享个人账号”的明文；但买卖成品号被停用有用户案例，属于可能出事。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/ZhaoZhaovfbc/status/2125565414297972956",
+          "quote": "“用户报告买卖 Google 成品号后被停用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C1.two_step_types",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "短信或语音验证码、验证器 App、安全密钥、Google 提示（手机推送）、Passkey、备用码；新加的两步验证手机号最长 7 天后才被信任。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/185839?hl=en",
+          "quote": "“If you add a phone number for 2-Step Verification, it may take up to 7 days for Google to trust the phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C2.backup_codes",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "有。一套 10 个 8 位备用码，用一个失效一个；高级保护计划的账号不能下载备用码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/185839",
+          "quote": "“You can print or download a set of 8-digit backup codes … You can't download backup codes if you're in the Advanced Protection Program.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C3.recovery_methods",
+      "field": "C3",
+      "q": "辅助邮箱、手机、联系人能不能帮忙找回",
+      "a": "恢复邮箱、恢复手机、恢复联系人、恢复自拍视频都可以用于找回；恢复手机只能 1 个；恢复联系人接受邀请后要等 7 天才能用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/3463280?hl=en",
+          "quote": "“Once a recovery contact accepts your invite, there’s a 7-day period before you can use them for account recovery.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C4.recovery_page",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "只能走 accounts.google.com/signin/recovery 自助恢复，用常用设备、常用地点；不能打电话找客服登录；尝试次数不限，但没有统一等待时长。凭据全无时可能永久丢号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/7682439?hl=en",
+          "quote": "“For your security, you can't call Google for help to sign into your account.” / “There's no limit to the number of times you can attempt to recover your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "走账号恢复页；删号前先跑一遍安全检查，查看登录设备和活动。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/32046?hl=en",
+          "quote": "“Once your account is deleted, you can no longer use Security Checkup to review activity in that account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.C6.seven_day_freeze",
+      "field": "C6",
+      "q": "换设备或刚改安全信息，会不会被冻结",
+      "a": "新设备或新地点、安全信息关联不足 7 天时，Google 可能连续 7 天禁止敏感操作；账号本身还能用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/7162782?hl=zh-Hans",
+          "quote": "“Google 可能会连续 7 天禁止您执行敏感操作。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.D1.connectivity",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "Google 账号本身全球可注册，但中国大陆网络无法直连 Google 服务；各产品另有自己的地区名单（Gemini、Play 分别看各自的知识卡）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/mail/answer/183723?hl=en",
+          "quote": "“Not all recovery options are available for all regions, accounts, or devices.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.D2.region_signals",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "账号关联国家（服务条款页顶部显示的国家）、Play 国家、付款资料国家；如果登录地点异常，可能收不到短信验证码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/185834?hl=en",
+          "quote": "“If we notice something different about how you sign in, like your location, you might not be able to get a verification code through text message.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.D3.region_change",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "付款资料的国家不能改，只能新建；Play 国家至少 90 天才能改一次，且要人在当地、有当地付款方式；账号关联国家可以提交表单申请更改。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/paymentscenter/answer/9037801?hl=en",
+          "quote": "“Each payments profile can be associated with only one country due to tax regulations. You cannot change the country for an existing payments profile.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“After you initially set your Google Play country, you must wait at least 90 days before you can change it.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.D5.age_check",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "没有面向所有用户的证件实名；新加坡、美国、马来西亚等地可能根据年龄推断要求证件或自拍验证成年；部分 AI 功能要求 18 岁以上。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleone/answer/16476811?hl=en",
+          "quote": "“You must be 18 years or older to use: … Gemini Deep Research … Google AI Studio, Google Antigravity”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "Google Pay 付款资料支持信用卡/借记卡、运营商代扣、部分地区 PayPal、礼品卡余额；Google Play 不收虚拟信用卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2651410?hl=en",
+          "quote": "“Google Play can't be used with: … Virtual Credit Cards (VCC)”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.E2.billing_address",
+      "field": "E2",
+      "q": "对卡的发行国和账单地址有什么要求",
+      "a": "付款方式的账单地址要和 Google Pay 设置里的地址一致；付款资料的国家固定，不能改。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“Make sure the billing address for your payment method matches the address in your Google Pay settings.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.E4.payment_errors",
+      "field": "E4",
+      "q": "付款失败会看到什么报错",
+      "a": "常见错误码以 OR-/OR_/BM- 开头，例如 OR-CCSEH-22“发卡方拒绝了这笔付款”、OR-HDT-14“改卡信息或换卡”、OR_CCREU_05“付款方式关联了太多 Google 账号”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“OR-CCSEH-22 \"[Your payment issuer] declined your payment.\"”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.E5.cancel",
+      "field": "E5",
+      "q": "怎么关自动续费",
+      "a": "Play 订阅在 Play 里取消；Google One 在 one.google.com 取消；退款按 Play 或 Google One 各自的政策。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7018481?hl=en",
+          "quote": "“在 Google Play 中取消订阅”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "违反服务条款或产品政策、多账号滥用、违反出口管制或制裁、账号劫持等；给 AI 智能体的指令导致的违规也算；可以只停某个服务，也可以停整个账号。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695?hl=en",
+          "quote": "“Violations may result from instructions you give to an AI agent.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F2.suspension_message",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "常见原文：This service has been disabled in this account for violation of Terms of Service. Please submit an appeal to continue using this product.（这个账号因违反服务条款被停用该服务，请提交申诉继续使用。）",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://discuss.ai.google.dev/t/this-service-has-been-disabled-in-this-account-for-violation-of-terms-of-service-please-submit-an-appeal-to-continue-using-this-product/200034",
+          "quote": "“This service has been disabled in this account for violation of Terms of Service. Please submit an appeal to continue using this product.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/LBaoheng24070/status/2125594489876349415",
+          "quote": "“另一名用户收到同样的停用提示”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉、要多久",
+      "a": "登录被停用的账号后提交申诉；有些违规最多审 2 次申诉，之后的申诉会被关闭；申诉不通过，整个 Google 账号都不可用。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695?hl=en",
+          "quote": "“For some policy violations, Google will review up to 2 appeals… Any appeals after that will be closed.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F4.downstream",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "官方只写了多账号滥用；同人其他号连坐只有个别说法。但用这个 Google 号登录的第三方服务（Claude、Cursor 等）会受影响，这是很多人遇到过的。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/18609578722sjd/status/2125948678825472301",
+          "quote": "“同人其他 Google 号连坐的个别说法”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F5.email_never_reused",
+      "field": "F5",
+      "q": "账号被删或被停用后，同一个邮箱还能再注册吗",
+      "a": "不能。即使删掉 Google 账号，原来的 Google 账号邮箱也没有任何人能再用。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“Even if you delete your Google Account, no one can use your old Google Account email.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": true
+      }
+    },
+    {
+      "id": "google.F6.export_after_ban",
+      "field": "F6",
+      "q": "被封后还能不能导出数据",
+      "a": "有些情况可以从部分服务下载数据；账号劫持、严重违规等，可能不提供下载能力。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695?hl=en",
+          "quote": "“Accounts may be disabled without the ability to download data for certain violations”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "有。2026 年 11 月 13 日起，用第三方工具调用 Antigravity 或 AI 订阅的账号被批量停用；2026 年 11 月 18 日起，用漏洞领 $0 Ultra 的账号被停用；新注册账号秒封也有人遇到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/baofuzailushang/status/2122961075209719820",
+          "quote": "“2026-11-18 漏洞 offer（$0 Ultra）相关停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/longyudev/status/2125881323671978459",
+          "quote": "“2026-11-13 起第三方工具调用导致的批量停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/JamesoldmanX/status/2109164615854883256",
+          "quote": "“新注册账号秒封的亲历”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.G1.no_upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "没有上游：Google 自己就是登录身份提供方；找回靠恢复邮箱、恢复手机、恢复联系人；付款靠 Google 付款资料。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/3463280?hl=en",
+          "quote": "“You can only add one recovery phone number to your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.G4.ban_affects_downstream",
+      "field": "G4",
+      "q": "Google 号被封，会影响哪些下游",
+      "a": "所有“用 Google 登录”的下游（Claude、Cursor、ChatGPT 等）都进不去；境外恢复手机号停用也会让 Google 号登不回、Play 余额无法取用。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/SoonCrush/status/2108937004868399512",
+          "quote": "“Google 号被停用后无法再走 Google 登录”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/beicheng14333/status/2095153015854604368",
+          "quote": "“境外恢复手机号停用导致 Google 号登不回、Play 余额无法取用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/myfatheryesyes/status/2125950859498709234",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.H1.takeout",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "用 Google Takeout 导出全部产品数据，可以选邮件链接或存到 Drive；下载数据属于敏感操作，可能被 7 天冻结。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/3024190?hl=en",
+          "quote": "“We'll email you a link to download your Google data archive.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.H2.delete",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "随时可以删；删后“一定时间内”可能还能恢复，天数没写；旧 Gmail 地址谁都不能再用；会失去 Play、YouTube 的购买内容。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/32046?hl=en",
+          "quote": "“you might be able to recover it within a certain amount of time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "整个 Google 范围 2 年不活跃，账号及其活动和数据可能被删除；单个产品按各自政策。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/12418290?hl=en",
+          "quote": "“Google reserves the right to delete an inactive Google Account and its activity and data if you are inactive across Google for at least two years.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、Android、iOS、桌面浏览器都可以用 Google 账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://myaccount.google.com",
+          "quote": "“Google Account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.I2.online_only",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "账号功能必须登录才能用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“You can sign in with your old or new email address on Google services”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2025 年 10 月推出恢复联系人；@gmail.com 地址可改（每 12 个月 1 次、一生 3 次）；2026 年 11 月 15 日起用第三方工具接 Antigravity 可致停用；年龄推断扩展到新加坡、美国、马来西亚。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://blog.google/innovation-and-ai/technology/safety-security/recovery-contacts-verify-google-account/",
+          "quote": "“we’re introducing Recovery Contacts”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/accounts/answer/19870?hl=en",
+          "quote": "“once every 12 months and three times total”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "password",
+    "passkey",
+    "phone"
+  ],
+  "recovery": [
+    "recovery_email",
+    "phone",
+    "recovery_contact",
+    "recovery_codes"
+  ],
+  "twofa": [
+    "sms",
+    "voice",
+    "authenticator",
+    "security_key",
+    "google_prompt",
+    "passkey",
+    "recovery_codes"
+  ],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "Google 账号本身全球可注册；中国大陆网络无法直连 Google。各产品地区名单不同，见 gemini 与 google-play 知识卡。"
+  },
+  "upstream": [],
+  "payVia": [
+    "card_direct",
+    "carrier_billing",
+    "paypal",
+    "gift_card"
+  ],
+  "playbooks": {
+    "banned": [
+      "登录被停用的账号，按页面提示提交申诉；部分违规最多审 2 次，之后的申诉会被关闭。",
+      "申诉不通过，整个 Google 账号都不可用；别用另一个号绕封。",
+      "能导出数据时先导出（Takeout）；某些严重违规不提供下载。",
+      "提醒自己：所有用这个 Google 号登录的下游都会一起进不去，提前把关键账号换绑。"
+    ],
+    "lostLogin": [
+      "去 accounts.google.com/signin/recovery 自助恢复，尽量用常用设备、常用地点。",
+      "有恢复邮箱、恢复手机、恢复联系人的，按页面提示接收验证码。",
+      "不能打电话找 Google 客服帮忙登录；尝试次数不限，但凭据全无时可能永久丢号。",
+      "删号前先跑安全检查，确认没有陌生设备。"
+    ],
+    "payFail": [
+      "核对付款方式的账单地址是否和 Google Pay 设置一致。",
+      "看错误码：OR-CCSEH-22 是发卡方拒付，OR-HDT-14 要改卡信息，OR_CCREU_05 是这张卡绑了太多 Google 账号。",
+      "换一种付款方式，或改用 Play 余额/礼品卡（注意地区限制）。"
+    ]
+  },
+  "unknowns": [
+    "一个手机号最多能创建几个 Google 号，官方没有公布数字（B1）。",
+    "一台设备最多能同时登录几个 Google 号（B3）。",
+    "Google One / AI Pro 的免费试用按人、设备还是卡限次（B4）。",
+    "各档价格（E3）。",
+    "对话数据是否用于训练、能不能关（I3）。",
+    "中国大陆的手机应用商店里有没有上架（D7）。"
+  ]
+}

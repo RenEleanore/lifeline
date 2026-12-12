@@ -1,0 +1,837 @@
+{
+  "id": "workbuddy",
+  "name": "WorkBuddy（含 CodeBuddy）",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 3,
+    "why": "平时不主动找麻烦，主要是违规接入和反代才会被处理；账号本身靠第三方登录，换错登录方式就进不去。",
+    "factIds": [
+      "workbuddy.A6.same_method",
+      "workbuddy.F1.abuse",
+      "workbuddy.F7.reverse",
+      "workbuddy.I5.enterprise"
+    ],
+    "signals": [
+      "phone",
+      "device",
+      "content",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "workbuddy.A1.account",
+      "field": "A1",
+      "q": "账号归谁，和 CodeBuddy 是什么关系",
+      "a": "腾讯自有的 Buddy AI 账号体系；WorkBuddy 和 CodeBuddy 是同一账号、积分共享（国内个人版），登录任一官网即可，不需要分别注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“WorkBuddy 和 CodeBuddy 同一账号积分共享，无需分别订阅。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://marketplace.visualstudio.com/items?itemName=wwenc6621.codebuddy-usage",
+          "quote": "“腾讯的「CodeBuddy」和「WorkBuddy」是同一套账号和后台,登录其中任意一个官网即可,不需要单独注册”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "国内个人版登录页有微信扫码、企业微信、手机号、企业统一登录、QQ、邮箱；国际版用 Google、GitHub、X 三种注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://open.workbuddy.cn/login/",
+          "quote": "“微信扫码登录 其他登录方式 企业微信 手机号 SSO QQ 邮箱”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“使用 Google 注册 使用 GitHub 注册 使用 X 注册”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A3.login",
+      "field": "A3",
+      "q": "怎么登录客户端",
+      "a": "国内客户端点登录后，在微信扫码、腾讯云账号、CodeBuddy 账号里任选其一；也可以经浏览器完成认证再跳回客户端。国际版要求用注册时相同的方式登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“已有账号的用户切换到 登录 页签，用注册时相同的方式登录即可。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://cloud.tencent.com/developer/article/2784272",
+          "quote": "“登录方式有三种选择:微信扫码、腾讯云账号、CodeBuddy账号,任选其一即可”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A4.login_paths",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "没有查到。实际体验是登录方式由注册时选的那一种决定，不像可以随意叠加多个。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A5.emails",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A6.same_method",
+      "field": "A6",
+      "q": "同一邮箱用不同方式登录会不会合并",
+      "a": "官方要求用注册时相同的方式登录；不同方式即使邮箱相同是否合并，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“用注册时相同的方式登录即可”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A7.change_login",
+      "field": "A7",
+      "q": "能不能换手机号或邮箱",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.A8.team",
+      "field": "A8",
+      "q": "企业版成员怎么进",
+      "a": "企业版成员由管理员在腾讯统一身份里添加，登录时填管理员登记的手机号或邮箱；个人号与企业号是否同一个号，没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.codebuddy.cn/docs/enterprise/215235238573350912",
+          "quote": "“输入管理员在腾讯统一身份中添加成员时填写的手机号”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B1.phone_limit",
+      "field": "B1",
+      "q": "一个手机号最多能注册几个号",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B2.card_limit",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B3.reuse",
+      "field": "B3",
+      "q": "同一个邮箱能不能反复注册",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B4.free",
+      "field": "B4",
+      "q": "免费版有什么限制",
+      "a": "体验版免费，每月 500 积分；开通付费会员后，体验版这 500 积分不再另行发放。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“开通付费会员后，体验版 500 积分不再另行发放。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "没有查到明确限制；企业版一个自然人可能同时属于多个企业，个人版的规则没有写。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "没有查到针对个人版的明确条款；企业版是按管理员添加的成员授权，不能私下转让。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C1.twofa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "没有查到独立的两步验证设置；登录安全主要靠上游账号自身的验证。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机能不能帮忙找回",
+      "a": "没有查到。登录取决于注册方式，建议先确保微信、QQ、手机号或邮箱本身能正常使用。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C4.lost",
+      "field": "C4",
+      "q": "彻底登不进去怎么办",
+      "a": "没有查到官方找回入口；上游账号能恢复时，用原来的方式登录通常就能回来。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C5.stolen",
+      "field": "C5",
+      "q": "账号被盗或设备丢了怎么办",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.C6.logout",
+      "field": "C6",
+      "q": "改密码后会不会登出或冻结",
+      "a": "没有查到；账号密码由上游（微信、QQ、Google 等）管理，改上游密码的影响以上游规则为准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾怎么用",
+      "a": "国内版主要面向中国大陆用户，大陆直连；国际版用 Google、GitHub、X 登录，大陆访问需要代理（网络环境）。港澳台用户的明确规则没有查到。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“国内版大陆直连；国际版用 Google/GitHub/X 登录，大陆访问需代理”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D3.change_region",
+      "field": "D3",
+      "q": "能不能改账号地区",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D4.ip",
+      "field": "D4",
+      "q": "换网络地址会不会被限制",
+      "a": "没有查到官方规则；只有反代相关的个别说法。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D5.kyc",
+      "field": "D5",
+      "q": "实名要求是什么",
+      "a": "个人版没有查到实名要求；企业版由管理员添加成员并授权客户端。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www-sg.tencentcloud.com/document/product/1316/84514",
+          "quote": "“The enterprise administrator has added members and authorized clients in the admin console”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D6.diff",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "国内版与国际版是两套站点：国内用微信、QQ、手机号、邮箱等，国际用 Google、GitHub、X。两套账号是否互通，官方没写，第三方整理称不互通。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“国内版 workbuddy.cn / codebuddy.cn 与国际版 workbuddy.ai / codebuddy.ai 是两套站点；官方未写账号是否互通，第三方整理称不互通”（转述）",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.readaitime.com/tools/codebuddy",
+          "quote": "“第三方整理称国内与国际账号不互通”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.D7.mainland",
+      "field": "D7",
+      "q": "中国大陆能不能直接连",
+      "a": "国内版能，大陆直连；国际版在大陆访问需要代理（网络环境）。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“国内版大陆直连；国际版大陆访问需代理”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E1.methods",
+      "field": "E1",
+      "q": "能怎么付款",
+      "a": "国内版已知支持微信支付，官方续费提醒里会同时发短信；其他付款方式没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“届时微信支付与短信会再次提醒”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E2.origin",
+      "field": "E2",
+      "q": "哪些卡或地区绑不上",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E3.pricing",
+      "field": "E3",
+      "q": "价格怎么算",
+      "a": "国内个人版：体验版免费；标准版 99 元/月（连续包月 70），高级版 199（140），旗舰版 999（700）；连续包年 672/1,344/6,720 元；企业旗舰版 198 元/人/月。2026-07-01 起改成这三档，老用户月付在 2026-12-31 前保价 58 元/月。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“2026 年 7 月 1 日起，Buddy AI（WorkBuddy、CodeBuddy 等系列产品的统称）国内个人版将迎来首次订阅升级”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E5.subscription",
+      "field": "E5",
+      "q": "自动续费怎么关，能不能退",
+      "a": "连续包月和连续包年在到期前一天自动续费，可以随时取消；退款政策没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“连续包月和连续包年在到期日前一天自动续费，可随时取消。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.E6.credits",
+      "field": "E6",
+      "q": "额度和重置周期",
+      "a": "积分按月发放：体验版 500，标准版 2,000 加赠 2,000，高级版 4,000 加赠 5,000，旗舰版 20,000 加赠 30,000；赠送积分自到账起 1 个月内有效。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“赠送部分积分自到账日起 1个月 内有效”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F1.abuse",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "没有查到完整的封禁原因清单；用户协议提到，自定义模型接入若存在违法违规风险，平台可以中止、限制或禁止接入。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model",
+          "quote": "“若接入存在违法违规风险，依据用户协议 §8.3.2，WorkBuddy 可能中止、限制或禁止该模型的接入。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F2.messages",
+      "field": "F2",
+      "q": "被封时看到的原文是什么",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "没有查到公开的申诉入口；企业版成员先联系所在企业的管理员。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "工作区和 CodeBuddy 共用同一账号和积分，账号出问题，两边一起受影响；企业版是管理员统一授权，可能牵连整个工作区。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“WorkBuddy 和 CodeBuddy 同一账号积分共享”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F5.reregister",
+      "field": "F5",
+      "q": "被封后能不能用同一手机号重注册",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F6.after_ban",
+      "field": "F6",
+      "q": "被封后积分和订阅还能不能拿回来",
+      "a": "没有查到退款或余额处理规则。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.F7.reverse",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "有个别说法称，2026-10 起腾讯法务打击 WorkBuddy/CodeBuddy 的反代利用，请求标识不像官方客户端会触发封号；没有官方通报，也没有多人独立证实。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://x.com/liulingyue/status/2113087944365924599",
+          "quote": "“最近腾讯法务在打击各种workbuddy codebuddy的反代利用”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.G1.upstream",
+      "field": "G1",
+      "q": "登录、额度挂在谁身上",
+      "a": "登录靠微信、QQ、手机号、邮箱、企业微信（国内）或 Google、GitHub、X（国际）；额度和订阅挂在 Buddy AI 账号下，与 CodeBuddy 共享同一个积分池。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“WorkBuddy 和 CodeBuddy 同一账号积分共享”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.G2.upstream_fail",
+      "field": "G2",
+      "q": "上游账号出事，WorkBuddy 会怎样",
+      "a": "没有查到 WorkBuddy 的处理规则。能确定的是：Google 账号停用后，不能再“通过 Google 登录”，用 Google 注册的用户就进不去。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/accounts/answer/40695",
+          "quote": "“You can't sign in to Google services or use Sign in with Google .”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.G3.byok",
+      "field": "G3",
+      "q": "能不能用自己的模型密钥",
+      "a": "支持。设置 › 模型 › 自定义，可以填兼容 OpenAI 接口的地址加密钥，也可以接腾讯云 Token Plan、智谱/Kimi 编码套餐或本地 Ollama；密钥只保存在本地 models.json，不上传云端，费用付给第三方。CodeBuddy 用 ~/.codebuddy/models.json。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model",
+          "quote": "“配置参数（含 API Key）仅保存在本地 workbuddy/models.json 中，不上传云端。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.codebuddy.cn/docs/ide/Features/models",
+          "quote": "“CodeBuddy 使用 ~/.codebuddy/models.json，仅支持 OpenAI 接口格式”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.G4.downstream",
+      "field": "G4",
+      "q": "WorkBuddy 出事会影响哪些下游",
+      "a": "CodeBuddy 的 IDE、编辑器插件、命令行工具共用同一账号和积分，主账号不能用，这些入口都用不了。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“WorkBuddy 和 CodeBuddy 同一账号积分共享”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "没有查到。自定义模型的对话由平台转发给第三方，平台自己不读取不存储（法定留存除外）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model",
+          "quote": "“WorkBuddy 仅作为通信链路，将您的输入直接转发至所配置的第三方模型”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.H2.delete",
+      "field": "H2",
+      "q": "怎么注销，多久能重注册",
+      "a": "没有查到注销流程和冷静期。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "桌面客户端（Windows/macOS），另有命令行工具，以及 Slack、Telegram、Discord、微信等接入方式。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“Slack 接入指南 Telegram 接入指南 Discord 接入指南”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗，能不能离线",
+      "a": "必须登录；接本地 Ollama 时模型可以离线用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model",
+          "quote": "“离线可用：飞机上、内网开发机、没网的环境也能用 WorkBuddy。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "自定义模型的数据由平台转给第三方，平台不读取不存储（法定留存等除外）；内置模型的数据是否用于训练没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model",
+          "quote": "“WorkBuddy 仅作为通信链路，将您的输入直接转发至所配置的第三方模型”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.I4.company",
+      "field": "I4",
+      "q": "公司是谁，有没有国内外两套账号",
+      "a": "腾讯（中国）。国内站 workbuddy.cn / codebuddy.cn 与国际站 workbuddy.ai / codebuddy.ai 是两套站点；账号是否互通官方没写，第三方整理称不互通。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/Installation-Win-Guide",
+          "quote": "“国内版与国际版是两套站点，账号是否互通官方未写”（转述）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.I5.enterprise",
+      "field": "I5",
+      "q": "企业版和个人版互通吗",
+      "a": "企业版（旗舰版 SaaS / 专享版专有云）用腾讯统一身份、手机或邮箱验证码、企业统一登录，管理员先添加成员；企业成员与个人版是否同一个号，没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.codebuddy.cn/docs/enterprise/215235238573350912",
+          "quote": "“请联系所在企业的管理员，将您添加为企业成员。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.J1.links",
+      "field": "J1",
+      "q": "更新日志、状态页、帮助中心、条款在哪",
+      "a": "定价页、文档、用户服务协议都在官网；条款在 rule.tencent.com。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“定价页、文档、用户服务协议”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "workbuddy.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026-07-01 起国内个人版订阅从单一专业版改为标准、高级、旗舰三档（99/199/999 元/月）；老用户月付在 2026-12-31 前保价 58 元/月，2027-01-01 起 70 元/月。2026-10 月中旬还推出了企业微信联合版。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
+          "quote": "“2026 年 7 月 1 日起，Buddy AI（WorkBuddy、CodeBuddy 等系列产品的统称）国内个人版将迎来首次订阅升级”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.cnblogs.com/newzq/p/23633155",
+          "quote": "“企业微信WorkBuddy联合版,是2026年10月中旬企业微信与WorkBuddy官方联合发布的企业级AI方案”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "wechat",
+    "wecom",
+    "phone",
+    "qq",
+    "email",
+    "google",
+    "github",
+    "x",
+    "sso"
+  ],
+  "recovery": [
+    "wechat",
+    "phone",
+    "email",
+    "qq",
+    "upstream"
+  ],
+  "twofa": [],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "国内版 workbuddy.cn 主要面向中国大陆，大陆直连；国际版 workbuddy.ai 用 Google/GitHub/X 登录，大陆访问需要代理（网络环境）。国内与国际账号是否互通官方未写，第三方称不互通。"
+  },
+  "upstream": [
+    "wechat",
+    "wecom",
+    "phone",
+    "qq",
+    "email",
+    "google",
+    "github",
+    "x",
+    "sso",
+    "tencent_identity"
+  ],
+  "payVia": [
+    "wechat_pay"
+  ],
+  "playbooks": {
+    "banned": [
+      "先确认封的是 WorkBuddy 账号还是上游的微信/QQ/Google 账号，两者处理入口不同。",
+      "企业版成员先联系所在企业的管理员，由管理员在腾讯统一身份里查成员状态。",
+      "个人版没有查到公开申诉入口，保留订阅和付款记录，通过官网客服渠道询问。",
+      "如果是自定义模型接入被限制，按用户协议检查接入内容是否违法违规，再申请恢复。"
+    ],
+    "lostLogin": [
+      "回想注册时用的是哪种方式（微信扫码、QQ、手机号、邮箱、Google、GitHub、X），换回注册时的同一种方式登录。",
+      "上游账号还能用，就先修上游：微信、QQ、手机号、邮箱或 Google 账号各自走自己的找回流程。",
+      "上游账号已经停用（例如 Google 账号被停用），就找不回来了，只能换一种方式重新注册。",
+      "客户端登不上时，先在浏览器登录官网，确认账号本身是否正常，再回客户端重试。"
+    ],
+    "payFail": [
+      "国内版已知支持微信支付，续费前会同时发短信提醒；其他付款方式没有查到。",
+      "连续包月和连续包年在到期前一天自动续费，可以随时取消，取消入口在订阅管理里。",
+      "退款政策没有查到，付款前先确认档位和周期。",
+      "积分按月发放，赠送部分自到账起 1 个月内有效，过期不补。"
+    ]
+  },
+  "unknowns": [
+    "不同登录方式用同一邮箱是否合并账号。",
+    "能否更换绑定的手机号或邮箱。",
+    "个人版的实名要求和账号共享条款。",
+    "被封后的申诉入口、退款和积分处理规则。",
+    "国内与国际账号是否互通（官方未写）。",
+    "企业版与个人版是否同一个号。",
+    "数据存储位置和内置模型是否用于训练。"
+  ]
+}

@@ -1,0 +1,1011 @@
+{
+  "id": "wechat",
+  "name": "微信（WeChat）",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 5,
+    "why": "换设备、模拟器、虚拟号、内容违规都可能直接封，永久封禁不能解封。",
+    "factIds": [
+      "wechat.F1.reasons",
+      "wechat.D4.vpn",
+      "wechat.F5.blocked",
+      "wechat.D5.kyc_account"
+    ],
+    "signals": [
+      "device",
+      "ip",
+      "content",
+      "phone",
+      "multiAccount"
+    ]
+  },
+  "facts": [
+    {
+      "id": "wechat.A1.account_types",
+      "field": "A1",
+      "q": "账号体系归谁，怎么分两类用户",
+      "a": "腾讯自有账号，账号就是微信号，可绑手机号、邮箱、QQ 号和 Facebook。用 +86 号码或 QQ 号注册的是微信用户（Weixin），绑非 +86 号码的是 WeChat 用户，两类由腾讯集团内不同公司运营，但可以互加好友。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916153391887",
+          "quote": "“If your account is linked to a China's mainland mobile number (+86) or a QQ number, you are a Weixin user.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=2108176bmj6v210817bqabuq&t=help_center/w_topic_detail",
+          "quote": "“In order to switch to become a WeChat user, you will need to link your account to a non-Chinese Mainland mobile number”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A1.feature_accounts",
+      "field": "A1",
+      "q": "公众号、视频号算不算独立账号",
+      "a": "不算。公众号、视频号等“功能账号”都基于微信账号创建，使用权同样只属于初始注册人。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“该服务或功能可能会要求你基于微信账号创建或注册新的账号（以下简称“功能账号”）”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A2.signup",
+      "field": "A2",
+      "q": "能用什么方式注册",
+      "a": "主要用手机号注册并绑定该号码；也可以用已有的微信账号“辅助注册”一个新号，老号须已绑手机、开通微信支付、注册满一定时长、无风险，一个老号只能辅助一个新号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“微信账号可通过手机号码进行注册，并绑定注册手机号码。或你可以通过已有的微信账号辅助注册新微信账号。”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.weixin.qq.com/cgi-bin/mmsupportacctnodeweb-bin/pages/7FSA3XvMmbH91RvA",
+          "quote": "“一个微信账号只能辅助注册一个新的微信账号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A2.overseas_legacy",
+      "field": "A2",
+      "q": "境外老用户以前用什么注册",
+      "a": "WeChat 境外用户以前可以用邮箱、Facebook、Google、QQ、Sign in with Apple 注册；现在这些老用户被要求补绑手机号，否则可能无法登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11917065584783",
+          "quote": "“Previously, WeChat users could register an account using methods such as email, Facebook, Google, QQ, or Sign in with Apple. For these users, linking a mobile number is now required.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A3.login",
+      "field": "A3",
+      "q": "能用什么方式登录",
+      "a": "手机号、微信号、QQ 号或邮箱加密码；手机号加短信码；绑过 Facebook 的可用 Facebook；也能扫码。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=170608ierimu170608aqfjyr&lang=en&plat=2&Channel=helpcenter",
+          "quote": "“If you are unable to log in WeChat via linked mobile number, email address, QQ or Facebook, you can follow the instructions below to retrieve your WeChat account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A3.new_device",
+      "field": "A3",
+      "q": "新设备登录会触发什么验证",
+      "a": "新设备加新网络地址登录会触发安全验证：绑定手机短信、原设备扫码、绑定邮箱收码，或两位常联系好友辅助。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/120813euEJVf131227UBna2i.html",
+          "quote": "“如微信账号使用新设备+新IP登录，系统会根据微信号的绑定及设置情况进行登录安全验证”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A3.aux_login",
+      "field": "A3",
+      "q": "辅助注册的新号怎么登录",
+      "a": "绑手机号之前只能“微信号加密码”登录；长期未登录的辅助注册号，可能被要求用原来那个“已有微信账号”辅助登录。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement/personal_account?lang=zh_CN",
+          "quote": "“若你通过已有微信账号辅助注册新微信账号，腾讯出于保障你的账号安全的目的，可能会要求你用前述“已有微信账号”进行辅助登录。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A4.bindings",
+      "field": "A4",
+      "q": "一个号能绑几种登录方式，能不能全解绑",
+      "a": "可以绑手机号、QQ 号、邮箱；必须至少保留一种，不能全部解绑。2016-06-17 及以后注册的 QQ 号暂不支持绑定微信；不能同时绑 QQ 号和同一个 QQ 邮箱。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/120813euEJVf140716jemeu6.html",
+          "quote": "“微信必须保留有至少一种绑定方式才能解绑，不支持解绑所有绑定方式；2、由于QQ业务调整，2016-06-17日及以后注册的QQ号，暂不支持绑定微信；3、为了账号安全，微信目前不支持同时绑定QQ号码与同一QQ邮箱”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A5.email",
+      "field": "A5",
+      "q": "一个号最多能绑几个邮箱",
+      "a": "只有一个“邮件地址”绑定入口；绑定的邮箱不能已经绑过微信公众平台账号；数量上限没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“如你使用邮箱账号进行绑定，请你使用未与微信公众平台账号绑定的邮箱账号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A6.not_email",
+      "field": "A6",
+      "q": "同邮箱换登录方式会不会合并",
+      "a": "不按邮箱建号。手机号、QQ 号、邮箱都是挂在同一个微信账号上的凭据；一个手机号只能注册或绑定一个微信或 WeChat 账户。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/zh-cn/articles/11900765712783",
+          "quote": "“一个手机号码只能注册或绑定一个WeChat 或微信账户，若当前使用的手机号码没有绑定任何 WeChat 或微信账户，才可以用来注册新号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A7.change_phone",
+      "field": "A7",
+      "q": "能不能换手机号",
+      "a": "能。我 > 设置 > 账号与安全 > 手机 > 更换手机号；换后旧号自动解绑。已经绑定的手机号只能通过绑另一个号来解绑，不能空着。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916088805519",
+          "quote": "“Once you've linked a mobile number on WeChat, you can only unlink it by linking another mobile number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": true
+      }
+    },
+    {
+      "id": "wechat.A7.switch",
+      "field": "A7",
+      "q": "换绑境外号码会改变身份吗",
+      "a": "会。换绑时国家码在 +86 与非 +86 之间变化，会把账号在微信用户和 WeChat 用户之间切换；注册后 180 天内、上次迁移后 90 天内不能切换，刚改密、可疑登录、未处理违规、监护模式时也不能切换。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916108231567",
+          "quote": "“Switching is restricted during the first 180 days after account registration.” / “Switching is also restricted during the first 90 days after completing a prior account migration.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.A7.recycled",
+      "field": "A7",
+      "q": "手机号被回收后旧绑定会怎样",
+      "a": "号码被运营商回收并重新放号后，新机主可以点“不是我的，继续注册”注册新号，原号码与旧微信的绑定关系自动解除。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/120813euEJVf140103qI7Vzi.html",
+          "quote": "“完成注册后，您的手机号码将与您新申请的微信号进行绑定，之前的注册绑定关系将会自动解除”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.B1.phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "一个手机号只能注册或绑定一个微信或 WeChat 账户；另外可以用老号“辅助注册”一个新号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/zh-cn/articles/11900765712783",
+          "quote": "“一个手机号码只能注册或绑定一个WeChat 或微信账户”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "accountsPerPhone": 1
+      }
+    },
+    {
+      "id": "wechat.B2.card",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付款",
+      "a": "一张国际卡最多绑 2 个微信，系统会按风险动态调整，但只能开通 1 个微信支付账户；一个账户最多绑 3 张国际卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://pay.weixin.qq.com/doc/user/4021838768",
+          "quote": "“一张国际卡最多可以绑定 2个微信，系统会依据风险情况动态调整 / 目前一张国际卡最多可以开通一个微信支付账户”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.B3.devices",
+      "field": "B3",
+      "q": "一个账号能同时登几台设备",
+      "a": "有登录设备管理（我 > 设置 > 账号与安全 > 管理设备），可以删除不认识的设备，删除后该设备再登录要重新验证身份；同时在线设备数上限官方没有写。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&lang=en&plat=ios&id=170601eee6vI170601NBr2Yv&Channel=helpcenter&t=help_center%2Fw_topic_detail",
+          "quote": "“go to Me > Settings > Account Security > Manage Devices and delete any suspicious devices from the list”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.B5.multi",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "同一身份不得注册超过合理数量的账号；频繁注册、批量注册、恶意滥用多个微信账号属于违规。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement/personal_account?lang=zh_CN",
+          "quote": "“常见的违规行为包括但不限于：频繁注册、批量注册微信账号、恶意滥用多个微信账号、诱导或欺骗他人为自己注册微信账号进行辅助验证”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.B6.sharing",
+      "field": "B6",
+      "q": "账号能不能借给别人用",
+      "a": "不能。使用权只属于初始申请注册人，不得赠与、借用、租用、转让或售卖。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“初始申请注册人不得赠与、借用、租用、转让或售卖微信账号或以其他方式许可非初始申请注册人使用微信账号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C1.verify",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "没有验证器 App，也没有安全密钥；新设备验证靠绑定手机短信、原设备扫码、绑定邮箱收码或好友辅助。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/zh-cn/articles/11917276553743",
+          "quote": "“使用绑定邮箱，通过邮件查收验证码。/ 请好友辅助验证。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C2.backup",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "没有备用码；官方的验证方式列举页没有列备用码。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/120813euEJVf131227UBna2i.html",
+          "quote": "“官方验证方式列举页未列备用码”（转述：研究文件记录）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C3.recovery",
+      "field": "C3",
+      "q": "辅助邮箱、手机、好友能不能帮忙找回",
+      "a": "绑定的手机、QQ、邮箱都可以用来找回密码；好友辅助会在申诉后生成一个 6 位码，由两位紧急联系人通过聊天消息发给你。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11511329182095-Reset-Account-Password-through-friend-assistance",
+          "quote": "“It will eventually generate a 6-digit code that your two Emergency Contacts need to send you through a chat message”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C4.recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "登录页点“Unable to Log In?”再选 Request Account Recovery 提交申诉，24 小时内短信通知结果；通过后新密码用短信下发，用微信号加新密码登录。用新密码登录成功后，此前绑定的手机号、QQ、邮箱、Facebook 会全部自动解绑，要重新绑。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&lang=en&plat=ios&id=170601eee6vI170601NBr2Yv&Channel=helpcenter&t=help_center%2Fw_topic_detail",
+          "quote": "“After submitting a request, you will receive an SMS notification within 24 hours with the result. If your account recovery request is approved, a new WeChat password will be sent via SMS”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C4.appeal",
+      "field": "C4",
+      "q": "所有绑定方式都不能用时怎么申诉",
+      "a": "登录页 → 更多 → 微信安全中心 → 找回账号密码 → 申诉找回；需要曾绑定的手机号、身份信息和好友关系。一般 24 小时内回复，腾讯可以延长；微信用户另有客服 0755-83765566。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin110.qq.com/security/readtemplate?t=acct",
+          "quote": "“将在24小时内回复结果。但是，腾讯有权根据微信帐号的争议情况，延长审核期限。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C5.freeze",
+      "field": "C5",
+      "q": "账号被盗了怎么办",
+      "a": "登录页“更多 → 微信安全中心”可以冻结账号；冻结不删号、数据保留，好友仍能找到并发消息。不要频繁冻结和解冻，否则可能被永久冻结，之后不能再手动解冻。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916955274127",
+          "quote": "“Avoid freezing or unfreezing your account too frequently, as excessive activity may lead to your account being permanently frozen”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.C6.relink",
+      "field": "C6",
+      "q": "改密码后会登出或解绑吗",
+      "a": "WeChat 用户用新密码登录成功后，此前关联的账号会自动解绑；微信侧会不会把其他设备踢下线，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?Channel=helpcenter&id=170608iErimU170608aQFjYR&lang=en&opcode=2&plat=ios",
+          "quote": "“After using the new password to successfully log in to WeChat, all previous linked accounts will automatically be unlinked.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾怎么算",
+      "a": "+86 号码用户是微信用户；境外号码（含港澳台）是 WeChat 用户。印度因当地法规不提供 WeChat 服务。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11917280599951",
+          "quote": "“Due to India laws and regulations, we are unable to offer WeChat service at this time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D2.location",
+      "field": "D2",
+      "q": "平台按什么判断你在哪、号码有没有风险",
+      "a": "按绑定手机号的国家码区分身份；注册或绑定时，腾讯可以用手机号和网络地址所在城市向运营商查询号码情况，并拒绝有明显安全风险的号码。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement/personal_account?lang=zh_CN",
+          "quote": "“腾讯可能使用你的注册或绑定的手机号码、IP地址所在城市，向电信网络运营商发起查询……腾讯有权拒绝存在明显安全风险的手机号进行注册或者绑定。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D4.vpn",
+      "field": "D4",
+      "q": "换网络地址、用代理会不会有风险",
+      "a": "注册时不要连 VPN（虚拟专用网络）；新设备加新网络地址登录会触发安全验证。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/zh-cn/articles/11900776953999",
+          "quote": "“也不要在连接VPN时申请注册”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D5.kyc_account",
+      "field": "D5",
+      "q": "微信账号本身要不要实名",
+      "a": "法律有特别规定时要提供真实身份信息；找回申诉也要填身份信息。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“若国家法律法规或政策有特殊规定的，你需要提供真实的身份信息。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D5.kyc_pay",
+      "field": "D5",
+      "q": "微信支付要交什么材料",
+      "a": "微信支付所有用户都要实名。没有大陆身份证的，要交证件、姓名、地址、职业、证件照和人脸照；用护照的要人工审核，约 1 个工作日。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11975718899087",
+          "quote": "“WeChat Pay requires real-name authentication for all users.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D5.national_id",
+      "field": "D5",
+      "q": "有没有国家网络身份认证",
+      "a": "微信已接入国家网络身份认证（网号、网证），试点场景是“异常账号用户身份的重新核验”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://news.hangzhou.com.cn/gnxw/content/2025-05/27/content_9004265_0.htm",
+          "quote": "“互联网平台中，淘宝、微信、小红书、拼多多、哔哩哔哩等数十款应用已上线。”",
+          "date": "2025-05-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.D6.diff",
+      "field": "D6",
+      "q": "不同地区功能有什么差异",
+      "a": "国际卡只能在中国内地日常消费，不支持红包和转账；在不支持微信支付的国家，可能连红包按钮都没有。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11975770896271",
+          "quote": "“international cards can be used for daily purchases within China's mainland, but do not support certain features, such as red packets and money transfers.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.E1.cards",
+      "field": "E1",
+      "q": "微信支付能绑哪些卡",
+      "a": "可绑境外发行的 VISA、MasterCard、AMEX、JCB、Diners Club、Discover 和银联国际卡。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://pay.weixin.qq.com/doc/user/4021838768",
+          "quote": "“目前国际银行卡支持VISA、MASTERCARD、AMEX、JCB、DINERS CLUB、DISCOVER以及UNIONPAYINTL绑定。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.E2.origin",
+      "field": "E2",
+      "q": "哪些卡绑不上",
+      "a": "不能绑大陆银行发行的国际卡组织单标外币卡。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://pay.weixin.qq.com/doc/user/4021838768",
+          "quote": "“不能绑定大陆银行发行的国际卡组织单标外币卡”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.E3.fee",
+      "field": "E3",
+      "q": "价格和手续费怎么算",
+      "a": "微信本身免费；国际卡单笔超过 200 元收 3% 手续费，单笔不超过 200 元免手续费。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11975770896271",
+          "quote": "“单笔不超过 200 元免手续费，超过收 3%”（转述：研究文件记录）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么原文",
+      "a": "常见提示：“交易被银行拒绝，详情请咨询发卡银行”“该卡已开通过微信支付”“证件类型不符”“输入信息与银行系统预留信息不一致”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://pay.weixin.qq.com/doc/user/4021838768",
+          "quote": "“该卡已开通过微信支付”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.E6.limits",
+      "field": "E6",
+      "q": "国际卡限额是多少",
+      "a": "官方同一手册页列出多档互相矛盾的限额：有 6,500 元单笔、月 5 万、年 6.5 万；简化注册单笔 3,000 元、年 15,000 元；验证后单笔 5,000 美元、年 50,000 美元。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://pay.weixin.qq.com/doc/user/4021838768",
+          "quote": "“单笔交易最高金额不超过3000元人民币。年度累计消费不超过15000元人民币”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "同一官方手册页同时出现 6,500 元、3,000 元、5,000 美元等多档限额，条件没有写清。",
+        "ruling": "按较低档 3,000 元单笔、15,000 元年保守理解；实际以支付页提示为准。"
+      }
+    },
+    {
+      "id": "wechat.F1.reasons",
+      "field": "F1",
+      "q": "官方列出的封禁原因有哪些",
+      "a": "官方列 4 类：从非官方渠道下载微信；用安卓模拟器或非官方插件运行；曾发送色情、暴力、诈骗、不当谣言或虚假广告；用虚拟号码注册。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=120813euejvf150504yr2uuq&lang=en&plat=2&Channel=helpcenter",
+          "quote": "“If your account has been blocked, it may be due to the following reasons: 1.Downloaded WeChat from unofficial channels. 2.Using an Android emulator…or other non-official plugins…3.Previously sending content related to lewd material, violent content, scams…”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F1.governance",
+      "field": "F1",
+      "q": "最近有没有专项治理",
+      "a": "2026-11-19 公告：重点处置买卖群、换群、群聊恶意骚扰，以及模拟按键、自动化脚本、虚拟定位等外挂。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://m.gmw.cn/2026-11/19/content_1304587462.htm",
+          "quote": "“部分账号借助模拟按键、自动化脚本等外挂工具，实现自动回复、批量加好友、自动拉群、虚拟定位、一键转发朋友圈等功能。”",
+          "date": "2026-11-19"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F2.types",
+      "field": "F2",
+      "q": "封禁分几种，报错是什么",
+      "a": "分临时封禁和永久封禁两类，处理方式不同；具体弹窗报错原文没有查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=120813euejvf150504yr2uuq&lang=en&plat=2&Channel=helpcenter",
+          "quote": "“There are two types of account blocks, each with different solutions”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉",
+      "a": "临时封禁按登录页提示提交申诉。官方还列了 9 条解封失败原因，例如解封号码的国家码要与注册号一致、上次解封后要等 31 天才能换新手机号、注册不满 14 天只能用绑定手机号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11514744333199",
+          "quote": "“Wait 31 days after the last unblocking before using a new phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F4.collateral",
+      "field": "F4",
+      "q": "封一个号会不会牵连别的",
+      "a": "用于解封的手机号如果关联停用或已被封的账号，解封会失败；一张国际卡只能开 1 个微信支付。同身份证、同设备是否连带，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11514744333199",
+          "quote": "“用于解封的手机号关联着停用或被封的账号（解封失败原因之一）”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F5.blocked",
+      "field": "F5",
+      "q": "永久封禁后还能不能用",
+      "a": "永久封禁不能解封；继续使用只能注册新号并遵守服务条款。能不能用同一个手机号重新注册，没有查到。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=120813euejvf150504yr2uuq&lang=en&plat=2&Channel=helpcenter",
+          "quote": "“The only way to resume using WeChat is to register a new account and ensure full compliance with the WECHAT TERMS OF SERVICE”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F6.funds",
+      "field": "F6",
+      "q": "被封后微信支付里的钱怎么办",
+      "a": "永久封禁且微信支付里还有资金或资产时，官方只提供用于提现的登录权限，其他功能继续受限。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.wechat.com/cgi-bin/micromsg-bin/oshelpcenter?opcode=2&id=120813euejvf150504yr2uuq&lang=en&plat=2&Channel=helpcenter",
+          "quote": "“for users with remaining funds or assets in WeChat Pay, log in access will be provided solely for the purpose of withdrawing those funds, while all other features will remain restricted”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.F7.batch",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "没有查到成批封号事件；2026 年 11 月有一轮专项治理公告。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "wechat.G1.upstream",
+      "field": "G1",
+      "q": "登录、找回挂在谁身上",
+      "a": "手机号（运营商）、可选的 QQ 号和邮箱；微信支付还依赖实名身份和银行卡。大量第三方 App 用“微信授权登录”挂在微信账号下。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“你可在注册成功后绑定QQ号码、邮箱账号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.G2.recycled",
+      "field": "G2",
+      "q": "上游手机号出事，微信会怎样",
+      "a": "手机号被回收重放后，新号主可以注册并自动解除旧绑定；旧号如果只靠这个手机号登录，就失去这条登录路。QQ 号被回收或封禁对已绑微信的影响，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/120813euEJVf140103qI7Vzi.html",
+          "quote": "“该手机号被运营商回收后重新放出……之前的注册绑定关系将会自动解除”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.G4.downstream",
+      "field": "G4",
+      "q": "微信出事会影响哪些下游",
+      "a": "微信注销后，用微信授权登录的其他 App 将无法再用微信登录；注销时会要求先解绑这些 App。被封对上游手机号、QQ 的影响，没有查到。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://kf.qq.com/faq/170811v6jmeQ170811Fbu2yu.html",
+          "quote": "“微信号注销成功后，其他授权登录的APP将无法登陆，注销时页面也会提醒您解绑相关APP后才能继续进行注销申请。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "我 → 设置 → 隐私 → 个人信息与权限 → 导出；验证邮箱后 3 个工作日内邮件发下载链接；走人工客服可能要一个月。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916362921871",
+          "quote": "“After submission, you will receive a download link via email within three business days.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.H2.cancel",
+      "field": "H2",
+      "q": "注销流程是什么，多久能重注册",
+      "a": "我 > 设置 > 账号与安全 > 微信安全中心 > Safety Tools > Account Cancellation；注销前要先注销微信支付、清空卡券、处理公众号和视频号。提交后自动登出，15 天内重新登录可撤销；15 天后账号及全部信息永久删除、不可恢复，微信号不能再被任何人使用，绑定的手机、QQ、邮箱全部解绑。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://cs.help.wechat.com/hc/en-us/articles/11916263548047-How-do-I-delete-my-WeChat-account",
+          "quote": "“To cancel the deletion process, log in to your WeChat account within 15 days of submitting the request. After 15 days, your account and all associated information will be permanently deleted…Once your account is canceled, all data will be permanently deleted, and your WeChat ID cannot be reused”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "R-005 旧记录写过 60 天，腾讯客服现行页写 15 天。",
+        "ruling": "以现行页 15 天为准；15 天后不可恢复。"
+      }
+    },
+    {
+      "id": "wechat.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "长期不登录腾讯有权回收；注册后长期没有登录或访问记录的账号会被限制登录，需要短信等方式激活；具体时长没有写。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement/personal_account?lang=zh_CN",
+          "quote": "“对于注册后长期没有登录或者注册后长期无任何访问记录的账号，为保护用户账号安全，腾讯将限制其登录功能，用户需激活账号后才能正常使用”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "手机 App 和桌面客户端等；官方下载页本轮没有取。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“你在使用本服务前需要注册一个微信账号。”（同一协议覆盖手机和桌面客户端）",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.I2.login_required",
+      "field": "I2",
+      "q": "必须登录吗",
+      "a": "必须。使用前要先注册一个微信账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“你在使用本服务前需要注册一个微信账号。”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.I3.data",
+      "field": "I3",
+      "q": "数据存在哪，会不会用于训练",
+      "a": "数据存储位置和是否用于训练，没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "wechat.I4.company",
+      "field": "I4",
+      "q": "公司是谁，微信和 WeChat 是不是两套账号",
+      "a": "运营主体是腾讯（中国）。微信用户和 WeChat 用户是同一个应用里的两类账号，可以互加好友，也可以通过换绑国家码互转，有 180 天和 90 天限制；不是两套独立 App 账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement?lang=zh_CN",
+          "quote": "“微信用户与WeChat用户可以相互添加对方为朋友”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "wechat.I5.wecom",
+      "field": "I5",
+      "q": "企业微信和个人微信互通吗",
+      "a": "企业微信是另一个产品，与个人微信账号的关系没有查到。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "wechat.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "2026-10-15《微信个人账号使用规范》更新生效；2026-11-19 发布专项治理公告；2025-12-17 帮助页更新了“一号一户”规则。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://weixin.qq.com/agreement/personal_account?lang=zh_CN",
+          "quote": "“更新日期：2026年10月15日 生效日期：2026年10月15日”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "phone",
+    "email",
+    "qq",
+    "wechat",
+    "facebook"
+  ],
+  "recovery": [
+    "phone",
+    "email",
+    "qq",
+    "appeal",
+    "friend_assist"
+  ],
+  "twofa": [
+    "sms",
+    "device_scan",
+    "email_otp",
+    "friend_assist"
+  ],
+  "limits": {
+    "internationalCardsPerAccount": 3,
+    "wechatsPerInternationalCard": 2
+  },
+  "regions": {
+    "unsupported": [],
+    "note": "按绑定手机号国家码分微信用户（+86 或 QQ 号）和 WeChat 用户（非 +86），两类可互加好友并可通过换绑互转，有 180 天和 90 天限制；印度因当地法规不提供 WeChat 服务。"
+  },
+  "upstream": [
+    "phone",
+    "qq",
+    "email",
+    "bank_card"
+  ],
+  "payVia": [
+    "card_direct",
+    "wechat_pay",
+    "balance"
+  ],
+  "playbooks": {
+    "banned": [
+      "先分清临时封禁还是永久封禁：临时按登录页提示申诉，永久没有解封选项。",
+      "解封用的手机号不能关联停用或已被封的账号；解封号码的国家码要与注册号一致。",
+      "上次解封后要等 31 天才能换新手机号解封；注册不满 14 天只能用绑定手机号。",
+      "永久封禁且微信支付里还有钱，官方只开提现登录权限。"
+    ],
+    "lostLogin": [
+      "用绑定的手机号、QQ、邮箱找回密码；都不可用就走微信安全中心申诉。",
+      "新设备验证可用短信、原设备扫码、邮箱码或两位好友辅助。",
+      "怀疑被盗：先在安全中心冻结账号，再申诉找回；别频繁冻结和解冻，可能被永久冻结。",
+      "申诉通过后新密码会短信下发；用新密码登录成功后，之前绑定的手机号、QQ、邮箱、Facebook 会全部自动解绑，要重新绑。"
+    ],
+    "payFail": [
+      "微信支付可绑境外发行的 VISA、MasterCard、AMEX、JCB、Diners Club、Discover 和银联国际卡。",
+      "不能绑大陆银行发行的国际卡组织单标外币卡。",
+      "国际卡单笔超过 200 元收 3% 手续费；只能在中国内地日常消费，不支持红包和转账。",
+      "报“该卡已开通过微信支付”说明这张卡已绑过；一张国际卡最多开 1 个微信支付账户。"
+    ]
+  },
+  "unknowns": [
+    "同时在线设备数上限。",
+    "一个号最多能绑几个邮箱。",
+    "中国大陆号码的价格和功能差异细节。",
+    "数据存储位置和是否用于训练。",
+    "企业微信和个人微信账号是否互通。",
+    "封号后能否用同一手机号重新注册。",
+    "同身份证、同设备是否会连带封号。",
+    "国际卡限额的准确分档。"
+  ]
+}

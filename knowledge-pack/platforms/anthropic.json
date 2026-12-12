@@ -1,0 +1,981 @@
+{
+  "id": "anthropic",
+  "name": "Claude",
+  "kind": "账号",
+  "parent": null,
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "不在支持地区使用会被封，封后邮箱永不能再注册，申诉推翻率约一成。",
+    "factIds": [
+      "anthropic.D1.region",
+      "anthropic.D2.location_check",
+      "anthropic.F5.banned_email_reuse",
+      "anthropic.F3.appeal"
+    ],
+    "signals": [
+      "region",
+      "ip",
+      "phone",
+      "payment"
+    ]
+  },
+  "facts": [
+    {
+      "id": "anthropic.A1.separate_console",
+      "field": "A1",
+      "q": "Claude 聊天号和开发者控制台是不是同一个号",
+      "a": "不是。Claude 聊天号和开发者控制台（Console）是两个独立账号，即使填同一个邮箱，也是两套账号，互不影响。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8987223-can-i-have-a-claude-account-and-a-console-account",
+          "quote": "“These two accounts will operate independently”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.A2.signup_methods",
+      "field": "A2",
+      "q": "新号能用什么方式注册",
+      "a": "只有两种入口：邮箱（收一封登录链接）或 Continue with Google。注册后必须用一个能收短信的手机号做验证，官方写明这一步跳不过去。没有微信、QQ、GitHub 注册入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“you will see two different options for logging in to your Claude account.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“We require phone verification for all new users, and there isn’t a way to skip this step.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.A3.login_methods",
+      "field": "A3",
+      "q": "一个号能用什么方式登录",
+      "a": "官方帮助只列两条：Continue with Google，和 Continue with email（邮件登录链接；跨设备打开链接会给验证码）。不能设密码。公司或学校统一管理的组织号另有统一登录入口。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“Click Continue with Google … click Continue with email.” / “It’s not possible to create a dedicated password for your Claude account at this time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.A3.apple_login",
+      "field": "A3",
+      "q": "能不能用 Apple 账号登录",
+      "a": "说不准。官方帮助没有列 Apple 登录；有第三方实测称登录页另有 Continue with Apple，但官方一直没确认。不要把它当成可靠的第二条路。",
+      "level": "may",
+      "evidence": "rumor",
+      "sources": [
+        {
+          "url": "https://coyeb.com/claude-login/",
+          "quote": "“第三方核查（2026-11-17）称登录页有 Continue with Apple，并提供 Hide My Email 中继地址的登录法”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "官方帮助只列 Google 和邮箱两种登录方式，没有 Apple",
+        "ruling": "见 _裁决日志 第 1 条"
+      }
+    },
+    {
+      "id": "anthropic.A4.login_paths_count",
+      "field": "A4",
+      "q": "一个号最多能挂几条登录路",
+      "a": "官方没有写上限，只列了 Google 和邮箱两种；同一个邮箱的邮件链接和 Google 登录都进同一个号。不能用密码当额外一条路。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“you can follow these steps to unlink your Google account from Claude and use only the emailed login link moving forward”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料写“一个号只能挂 1 条登录路”",
+        "ruling": "见 _裁决日志 第 2 条"
+      }
+    },
+    {
+      "id": "anthropic.A5.one_email",
+      "field": "A5",
+      "q": "一个号能绑几个邮箱",
+      "a": "只有一个账号邮箱，没有加辅助邮箱的功能。Google 登录不是第二个邮箱，只是同一个邮箱的另一种进法。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+          "quote": "“It's not possible to change the email address associated with your Claude account at this time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料把它表述成“只能 1 个邮箱或 Google，二选一”",
+        "ruling": "见 _裁决日志 第 2 条"
+      }
+    },
+    {
+      "id": "anthropic.A6.same_email_same_account",
+      "field": "A6",
+      "q": "同一个邮箱换登录方式，进的是不是同一个号",
+      "a": "是。同一个邮箱用邮件链接登录，或用这个邮箱对应的 Google 登录，进入的是同一个号；换一个邮箱才是另一个号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“enter the same email address you use to log in on your usual device”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "mergeSameEmail": true
+      }
+    },
+    {
+      "id": "anthropic.A7.email_locked",
+      "field": "A7",
+      "q": "能不能改邮箱",
+      "a": "不能。官方写明目前无法更换账号邮箱。想换只能：取消订阅，请客服从旧号解绑手机号，删掉旧号，再用新邮箱重新注册。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+          "quote": "“It's not possible to change the email address associated with your Claude account at this time.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangeEmail": false
+      }
+    },
+    {
+      "id": "anthropic.A7.phone_locked",
+      "field": "A7",
+      "q": "能不能改手机号或解绑手机号",
+      "a": "不能。手机号一旦验证过，就不能改，也没有自助解绑；号码超出上限时，只能登录其中一个号联系客服解绑。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“There isn’t a way to change your phone number associated with your Claude account once it has been verified.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "canChangePhone": false
+      }
+    },
+    {
+      "id": "anthropic.A7.unlink_google",
+      "field": "A7",
+      "q": "能不能解绑 Google 登录",
+      "a": "能。在 Google 账号的第三方连接里取消 Claude 的授权，之后改用邮件链接登录。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“Click the \"Stop using Sign in with Google” button.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.A8.team_separate",
+      "field": "A8",
+      "q": "个人号和团队号是不是两个号",
+      "a": "是两个号，即使同一个邮箱也是两套；登录后可以在左下角切换。个人号的数据导出后不能导入另一个个人号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“If you have both an individual Claude account and a Team or Enterprise plan account tied to the same email address, follow these steps to switch to your other account”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/9450526-how-can-i-export-my-claude-data",
+          "quote": "“Exported data can't be imported into another personal Claude account, and we don't support migrating data between personal accounts.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "另一份调研写“个人号与团队身份可并存”，容易被理解成同一个号",
+        "ruling": "见 _裁决日志 第 7 条"
+      }
+    },
+    {
+      "id": "anthropic.A9.qq163_email",
+      "field": "A9",
+      "q": "QQ、163 这类邮箱能不能注册",
+      "a": "官方没有公布过禁用名单，不能写死“一定不行”。但有多名用户反映：用 QQ、163、126 邮箱注册会被提示“Claude 目前不向新用户开放”，换成 Gmail 就能继续。属于可能出事。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.v2ex.com/t/1210116",
+          "quote": "“Unfortunately, Claude is not available to new users right now”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://linux.do/t/topic/3010008",
+          "quote": "“Unfortunately, Claude is not available to new users right now”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/kaimapnote/status/2109228517867261981",
+          "quote": "“Unfortunately, Claude is not available to new users right now”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": {
+        "other": "官方帮助中心没有 QQ/163 禁用规则，只提出企业/政府/.edu 邮箱可能拦截登录邮件",
+        "ruling": "见 _裁决日志 第 3 条"
+      }
+    },
+    {
+      "id": "anthropic.B1.accounts_per_phone",
+      "field": "B1",
+      "q": "一个手机号最多能验证几个号",
+      "a": "最多 3 个 Claude 号。超过会提示号码已被使用；想再用，只能登录其中一个号联系客服解绑。不收网络电话、Google Voice、虚拟号或座机。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“We only allow a maximum of three Claude accounts to be verified with the same phone number.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "accountsPerPhone": 3
+      }
+    },
+    {
+      "id": "anthropic.B3.multi_device",
+      "field": "B3",
+      "q": "一个号能在几台设备上登录",
+      "a": "同一个号可以在网页、电脑端、手机端同时登录，官方没有写设备数上限。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“To use your Claude account across multiple devices, enter the same email address you use to log in on your usual device.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.B5.multiple_accounts",
+      "field": "B5",
+      "q": "一个人能不能有多个号",
+      "a": "可以有多个号。但为了躲检测而开多个号，或用另一个号绕过封禁，属于违规，会被处罚。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.anthropic.com/legal/aup",
+          "quote": "“create multiple accounts, to avoid detection” / “Circumvent a ban through the use of a different account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.B6.sharing",
+      "field": "B6",
+      "q": "能不能把账号借给别人用",
+      "a": "不能。条款禁止共享登录信息、禁止让别人使用账号；也不能拿个人订阅做转发请求的转售或代理。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.anthropic.com/legal/consumer-terms",
+          "quote": "“You may not share your Account login information… You also may not make your Account available to anyone else.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.C1.sms_2fa",
+      "field": "C1",
+      "q": "两步验证支持哪些方式",
+      "a": "只看到短信验证码一种：开启后，登录时往验证过的手机号发码。没有看到验证器 App、Passkey、硬件密钥或备用码的官方设置说明；设置入口是否已经对所有人开放，还没查到。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“If you turn on two-step verification by text message, we text the number you set up for it: verification codes when you set it up and when you sign in.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料写“不支持两步验证”",
+        "ruling": "见 _裁决日志 第 4 条"
+      }
+    },
+    {
+      "id": "anthropic.C3.no_aux_recovery",
+      "field": "C3",
+      "q": "有没有辅助邮箱、辅助手机帮忙找回",
+      "a": "没有。找回只能靠还能收信的登录邮箱，或还能用的 Google 号。邮箱进不去时，官方路径是用另一个能收信的邮箱联系客服，并抄送原邮箱；客服只帮取消订阅、解绑手机号，之后只能删号重开。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+          "quote": "“please contact our Support team from an email address you can access and 'cc' the email in question on your response.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.C4.support_recovery",
+      "field": "C4",
+      "q": "彻底登不进去，官方怎么找回",
+      "a": "只能联系客服（帮助中心里发消息）。登录邮箱丢了就找不回原号，官方建议注册时就用一个能长期用的邮箱；最后只能取消订阅后另建。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+          "quote": "“When creating an account, please make sure you use an email you'll have long-term access to.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.D1.region",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "中国大陆、香港、澳门不在支持地区名单里，台湾在。官方写明只有在支持地区的人才能创建和使用账号；人在不支持地区使用，账号可能被封。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.anthropic.com/supported-countries",
+          "quote": "“Only users physically located in one of our supported locations can create and use Claude accounts.” / “Use by persons while physically located in an unsupported region”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "unsupportedCountries": [
+          "CN",
+          "HK",
+          "MO"
+        ]
+      }
+    },
+    {
+      "id": "anthropic.D2.location_check",
+      "field": "D2",
+      "q": "平台按什么判断你在哪",
+      "a": "官方明写看两样：你人实际在哪，以及手机号是不是来自支持地区。具体还看网络地址、卡、时区、语言里的哪些，官方没有说明。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“Only users physically located in one of our supported locations can create and use Claude accounts. We also require a phone number from a supported location”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.D4.datacenter_ip",
+      "field": "D4",
+      "q": "用机房网络会不会被当成异常",
+      "a": "官方没有写任何关于网络类型或换网络频率的规则。用户里两种亲历都有：有人用机房网络被停，也有人没事。对用户更安全的说法是“可能出事”，不要把它当安全。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/itsharxit/status/2110981967558631747",
+          "quote": "“亲历：使用机房网络后被停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/kenansabljak/status/2125897497302155358",
+          "quote": "“另一例机房网络相关停用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/ayou_maybe/status/2107075548069658804",
+          "quote": "“反例：使用机房网络未被停用”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": {
+        "other": "有用户长期用机房网络没有出事",
+        "ruling": "见 _裁决日志 第 6 条"
+      }
+    },
+    {
+      "id": "anthropic.D5.identity_check",
+      "field": "D5",
+      "q": "会不会要实名、刷脸或交证件",
+      "a": "使用某些功能或平台做完整性检查时，可能被转到第三方身份验证，要求拍证件和自拍；年龄看起来太小也会触发年龄核验。官方页面专门有一条问答：“为什么我验证后被封了”。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/14328960-identity-verification-on-claude",
+          "quote": "“Why did my account get banned after verification?”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/15171100-age-assurance-on-claude",
+          "quote": "“Age assurance on Claude”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "网页上只能刷银行卡（经 Stripe 处理），不收 PayPal、Venmo 这类第三方支付；手机 App 里走 Apple 或 Google 的应用内购买。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9402418-why-was-my-card-declined",
+          "quote": "“we do not accept third-party payment processors such as PayPal or Venmo”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.E2.billing_address",
+      "field": "E2",
+      "q": "对卡的发行国和账单地址有什么要求",
+      "a": "账单地址必须和发卡国一致。差得很细也会被拒，比如漏了一个重音符号、街名拼错。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9402418-why-was-my-card-declined",
+          "quote": "“Ensure that your payment method's billing address matches the origin country” / “Even minor discrepancies, such as a missing accent mark or a misspelled street name, can trigger a decline.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.E3.prices",
+      "field": "E3",
+      "q": "各档多少钱",
+      "a": "Free 免费；Pro 年付约 17 美元/月、月付 20 美元；Max 100 美元/月；Ultra 200 美元/月；Team 每席年付 20 美元/月、月付 25 美元；企业版另谈。App 内购买可能更贵。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.anthropic.com/pricing",
+          "quote": "“Per month with annual subscription discount” / “Per seat / month if billed annually.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "第三方指南写 Pro 20 美元/月、Max 100 或 200 美元/月、Team 30 美元/席/月",
+        "ruling": "见 _裁决日志 第 5 条"
+      }
+    },
+    {
+      "id": "anthropic.E4.card_declined",
+      "field": "E4",
+      "q": "付款失败是什么样",
+      "a": "卡被拒时一般显示“Your card was declined”（你的卡被拒了）。官方列出的常见原因：账单地址和发卡国不符、发卡行拒绝、用了不支持的第三方支付。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9402418-why-was-my-card-declined",
+          "quote": "“Your card was declined”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.E5.cancel_refund",
+      "field": "E5",
+      "q": "怎么关自动续费、能不能退款",
+      "a": "设置里的 Billing 里点取消，到期才停；要在下个扣费日前至少 24 小时取消，才不会被扣下一期。因违规被终止的订阅不退款；退款可走官方退款申请页。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+          "quote": "“To avoid charges for the next billing period, cancel at least 24 hours before your next billing date.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/12386328-request-a-refund-for-a-paid-claude-plan",
+          "quote": "“Request a refund for a paid Claude plan”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.E6.usage_scope",
+      "field": "E6",
+      "q": "订阅额度能用在哪些地方",
+      "a": "订阅额度只供官方应用使用：网页、桌面、手机和 Claude Code。第三方工具应该用开发者密钥；官方保留把第三方工具的用量改从额外额度里扣的权利。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“the usage included in these plans is designed to support ordinary use of native Anthropic applications”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F1.ban_reasons",
+      "field": "F1",
+      "q": "官方列出的封号原因有哪些",
+      "a": "包括：反复违反使用政策、在不支持地区创建账号、未满 18 岁等。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals",
+          "quote": "“As part of our safety process, we may ban an account for a variety of reasons” / “Account creation from an unsupported location”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F2.ban_email",
+      "field": "F2",
+      "q": "被封时收到的邮件长什么样",
+      "a": "常见原文：An internal investigation of suspicious signals associated with your account indicates a violation of our Usage Policy. As a result, we have revoked your access to Claude.（内部调查发现你账号有可疑信号，认定违反使用政策，已收回 Claude 访问权限。）",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/cuteaplane/status/2123870689505763529",
+          "quote": "“An internal investigation of suspicious signals associated with your account indicates a violation of our Usage Policy. As a result, we have revoked your access to Claude.”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/RonaldAMalcolm/status/2119962185329996046",
+          "quote": "“另一名用户收到同样的封号邮件”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F3.appeal",
+      "field": "F3",
+      "q": "被封后怎么申诉、要多久",
+      "a": "必须本人还能登录被封的号，在受限页面填申诉表。官方说回复时间比平时长、没有承诺时限；官方透明度报告显示 2026 年上半年申诉推翻率约 10.6%。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals",
+          "quote": "“You must be logged in to access the appeal form.” / “Our response times are currently longer than normal”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.anthropic.com/transparency/system-trust-reporting",
+          "quote": "“2026 上半年申诉推翻率约 10.6%”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F5.banned_email_reuse",
+      "field": "F5",
+      "q": "被封后，同一个邮箱还能再注册吗",
+      "a": "不能。因违反使用政策被停用的号，它的邮箱等多久都不能再注册新号；用手上的新邮箱绕封开新号也违反使用政策。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/12109679-creating-a-new-account-after-deletion",
+          "quote": "“you won't be able to create new accounts with the email address associated with the disabled account, regardless of waiting period.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.anthropic.com/legal/aup",
+          "quote": "“Circumvent a ban through the use of a different account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": true
+      }
+    },
+    {
+      "id": "anthropic.F6.export_after_ban",
+      "field": "F6",
+      "q": "被封后数据还能不能导出",
+      "a": "官方写明被停用后仍然可以登录，导出数据或删号；导出内容可能按违规类型受限。因违规终止的订阅不退款。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals",
+          "quote": "“you can still log in at claude.ai to export your data or delete your account”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F7.batch_bans",
+      "field": "F7",
+      "q": "近半年有没有成批封号",
+      "a": "有。2026 年 10 月起，香港等地长期挂着网络工具使用的老号，批量收到“可疑信号”封号邮件；2026 年 11 月 12 日新地区政策生效后，又有一批人被要求做身份验证或直接封号。",
+      "level": "info",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://www.scmp.com/tech/tech-war/article/3369526/hong-kong-users-caught-offguard-anthropic-tightens-vpn-access-claude",
+          "quote": "“Hong Kong users caught off guard as Anthropic tightens access to Claude”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/0xm0reyu/status/2121170302130413631",
+          "quote": "“2026-11-12 后批量身份验证与封号的亲历”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/Jackson_X01/status/2121126550468993302",
+          "quote": "“另一名用户报告同批封号”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.G1.upstream",
+      "field": "G1",
+      "q": "它依赖哪些上游",
+      "a": "登录和找回靠登录邮箱或 Google 号；付款靠银行卡或 Apple/Google 应用商店；开发者控制台是另一个账号，开发额度和聊天订阅分开算。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“Continue with Google” / “Continue with email”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/8987223-can-i-have-a-claude-account-and-a-console-account",
+          "quote": "“These two accounts will operate independently”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.G2.google_banned",
+      "field": "G2",
+      "q": "Google 号被封后 Claude 会怎样",
+      "a": "用 Google 登录的号会进不去；改用同邮箱的邮件链接，前提是还能收这个邮箱的信；如果邮箱本身是 Gmail 且 Google 号一起停了，两条路都会断。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/SoonCrush/status/2108937004868399512",
+          "quote": "“Google 号被停用后无法再走 Google 登录”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/YHaishab/status/2121538511891571030",
+          "quote": "“改用同邮箱邮件链接仍需能收该邮箱”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/cyber_baogong/status/2115270660385841391",
+          "quote": "“Gmail 被停则收不到登录信”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.G3.byok",
+      "field": "G3",
+      "q": "聊天号能不能填别家的 API Key",
+      "a": "聊天订阅本身不支持填别家的钥匙。要给第三方软件用，得去开发者控制台另开账号拿开发者密钥；那是另一个账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“The preferred way to access Anthropic services using third-party software… is through API key authentication through Claude Console”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.H1.export",
+      "field": "H1",
+      "q": "数据怎么导出",
+      "a": "网页或桌面端：设置 → 隐私 → 导出数据。下载链接 24 小时后过期，可能只能用一次；手机 App 不能导出；不含原始上传文件。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9450526-how-can-i-export-my-claude-data",
+          "quote": "“The download link will expire 24 hours after it's created, and it may work only once”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.H2.delete",
+      "field": "H2",
+      "q": "注销后多久能用同一邮箱重注册",
+      "a": "注销是永久的、不能恢复；要先取消订阅等到期，剩下没用完的额度作废；同一邮箱在 30 天内反复注册会被拒。注意：这只针对自己正常删号，被违规停用的邮箱是永远不能再注册（见 F5）。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/9028421-delete-your-claude-account",
+          "quote": "“Deleting your account is permanent… you can't recover the account afterward.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/12109679-creating-a-new-account-after-deletion",
+          "quote": "“you won't be able to create new accounts with the email address associated with the disabled account, regardless of waiting period.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "“被停用邮箱永远不能注册”与“正常删号 30 天内反复注册受限”容易被混成一条",
+        "ruling": "见 _裁决日志 第 8 条"
+      }
+    },
+    {
+      "id": "anthropic.H3.inactive",
+      "field": "H3",
+      "q": "多久不登录会被回收",
+      "a": "免费号超过一年不活跃，可能被终止，终止前会通知；付费号不适用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.anthropic.com/legal/consumer-terms",
+          "quote": "“We may also terminate your Account if you have been inactive for over a year and you do not have a paid Account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "网页、电脑端（macOS/Windows）、iOS/Android App、命令行工具 Claude Code，以及编辑器插件。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "“When you open Claude on a web browser (claude.ai), the desktop app, or a mobile app”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.I2.online_only",
+      "field": "I2",
+      "q": "必须登录吗，能不能离线用",
+      "a": "必须登录，新号还必须过手机验证；不能离线用云端模型。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
+          "quote": "“You must have a phone number that can receive a verification code via text message to create and use a Claude account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.B2.card_limit_unknown",
+      "field": "B2",
+      "q": "一张卡最多能给几个号付费",
+      "a": "官方没有公布，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.B3.device_limit_unknown",
+      "field": "B3",
+      "q": "一台设备最多能同时登几个号",
+      "a": "官方只写了可以多端登录，没有写设备数上限，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.C1.setup_availability_unknown",
+      "field": "C1",
+      "q": "两步验证的设置入口是不是所有人都能看到",
+      "a": "说不准。官方只有短信两步验证的字样，没有设置说明页。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.C2.backup_codes_unknown",
+      "field": "C2",
+      "q": "有没有备用码",
+      "a": "官方页面没有提到备用码，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.F4.collateral_unknown",
+      "field": "F4",
+      "q": "封一个号会不会牵连同邮箱的开发者号、同一张卡、同一台设备",
+      "a": "官方没有说明，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.I3.training_unknown",
+      "field": "I3",
+      "q": "对话数据会不会用于训练、能不能关",
+      "a": "这一轮没有重新核到官方原文，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    },
+    {
+      "id": "anthropic.D7.app_store_unknown",
+      "field": "D7",
+      "q": "中国大陆的手机应用商店里有没有上架",
+      "a": "还没查到，说不准。",
+      "level": "unknown",
+      "evidence": "unknown",
+      "sources": [],
+      "conflict": null
+    }
+  ],
+  "loginPaths": [
+    "email_link",
+    "google",
+    "sso"
+  ],
+  "recovery": [
+    "email_link",
+    "support_contact"
+  ],
+  "twofa": [
+    "sms"
+  ],
+  "limits": {
+    "accountsPerPhone": 3
+  },
+  "regions": {
+    "unsupported": [
+      "CN",
+      "HK",
+      "MO"
+    ],
+    "note": "台湾在支持地区名单内。官方按人实际所在地和手机号所属地区判断；从不支持地区访问或注册，账号可能被封。"
+  },
+  "upstream": [
+    "email",
+    "google",
+    "apple",
+    "google_play"
+  ],
+  "payVia": [
+    "card_direct",
+    "apple_iap",
+    "google_play"
+  ],
+  "playbooks": {
+    "banned": [
+      "先确认还能不能登录：还能登录的话，马上去设置里导出数据（下载链接 24 小时过期，可能只能用一次）。",
+      "在受限页面填申诉表；官方说回复比平时慢，2026 年上半年申诉推翻率约一成。",
+      "不要用原邮箱马上重注册：因违规被停用的邮箱等多久都不能再注册。",
+      "也不要换新邮箱绕开封禁开新号，这本身违反使用政策。"
+    ],
+    "lostLogin": [
+      "先确认登录邮箱还能不能收信；能收就重发邮件登录链接（换设备打开链接会改成给验证码）。",
+      "如果原来用 Google 登录，去看 Google 号是否正常；邮箱能收信就改用邮件链接。",
+      "邮箱也进不去：用另一个能收信的邮箱联系客服，并抄送原邮箱。",
+      "原号基本救不回，只能取消订阅、请客服解绑手机号，然后删掉旧号、用新邮箱重开。"
+    ],
+    "payFail": [
+      "核对账单地址和发卡国是否一致，街道、邮编别写错；官方不收 PayPal 这类第三方支付。",
+      "换一张卡，或者改用手机 App 里的 Apple/Google 应用内购买。",
+      "要关自动续费，请在下个扣费日前至少 24 小时操作；因违规被终止的订阅不退款。"
+    ]
+  },
+  "unknowns": [
+    "一个卡最多能给几个号付费（B2）。",
+    "一台设备最多同时登几个号，官方没写上限（B3）。",
+    "两步验证的设置入口是不是已经对所有人开放；有没有备用码（C1/C2）。",
+    "被封一个号，会不会连带同邮箱的开发者号、同一张卡、同一台设备（F4）。",
+    "对话数据是否用于训练、能不能关（I3）。",
+    "中国大陆的 App 商店里有没有上架（D7）。",
+    "改两步验证后会不会强制登出其他设备（C6）。",
+    "账号被盗有没有专门的官方处理流程（C5）。",
+    "提交中国护照做身份验证后是否更容易被封，只有零散帖子，说不准（D5）。"
+  ]
+}

@@ -1,0 +1,584 @@
+{
+  "id": "google-play",
+  "name": "Google Play",
+  "kind": "商店付款面",
+  "parent": "google",
+  "verifiedAt": "2026-11-29",
+  "strictness": {
+    "level": 4,
+    "why": "Play 国家必须和居住国一致且 90 天才能改，虚拟卡不收。",
+    "factIds": [
+      "google-play.D1.regions",
+      "google-play.D2.country_must_match",
+      "google-play.E1.virtual_card",
+      "google-play.A7.change_country"
+    ],
+    "signals": [
+      "region",
+      "payment",
+      "device"
+    ]
+  },
+  "facts": [
+    {
+      "id": "google-play.A1.play_country",
+      "field": "A1",
+      "q": "Google Play 有没有独立账号",
+      "a": "没有。用 Google 账号登录，Play 国家/地区和 Google 付款资料挂在同一个 Google 账号上；Play 国家决定你能看到、买到什么内容。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“Your Google Play country or region determines what content you find in the store and in apps.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.A7.change_country",
+      "field": "A7",
+      "q": "能不能改 Play 国家，要等多久",
+      "a": "首次设定后至少 90 天才能改，之后每次改也要隔至少 90 天；必须人在新国家，并有新国家的付款方式；家庭组成员不能改；资料更新最长 48 小时。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“After you initially set your Google Play country, you must wait at least 90 days before you can change it. You must also wait at least 90 days between each subsequent change to your Google Play country.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“To set up a new country or region, you must be in that location and have a payment method from the new country or region.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“If you’re a member of a Google Family group, you can’t change your Google Play country or region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.A7.change_country_loses",
+      "field": "A7",
+      "q": "改国家会丢什么",
+      "a": "可能失去部分图书、电影、电视、游戏和 App 的访问；订阅留在旧付款资料上；Play 余额留在旧国家，切回旧国家才能用；Play Points 清零。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“When you change your Google Play country or region, you may lose access to some books, movies, TV shows, games, and apps.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“When you change countries, you'll lose all points and your level won't carry over to your new country.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.A7.payments_profile_fixed",
+      "field": "A7",
+      "q": "付款资料的国家能改吗",
+      "a": "不能。每个付款资料只对应一个国家，已有付款资料的国家不能改，只能新建。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/paymentscenter/answer/9037801?hl=en",
+          "quote": "“Each payments profile can be associated with only one country due to tax regulations. You cannot change the country for an existing payments profile.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.B2.card_accounts",
+      "field": "B2",
+      "q": "一张卡最多能给几个 Google 号付款",
+      "a": "同一付款方式关联太多 Google 账号会被拒，报 OR_CCREU_05 等错误；具体账号数上限官方没有公布。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“This action can't be completed because your payment method is linked to too many Google Accounts. Add a different payment method.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.B5.sharing",
+      "field": "B5",
+      "q": "把账号借给别人用会怎样",
+      "a": "条款写明：把账号信息分享给别人使用造成的违规、损失或损害，由账号持有人负责。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://play.google.com/about/play-terms/",
+          "quote": "“any conduct, violations, losses or damage caused by use of the account that resulted from sharing your account details with anyone else in violation of these Terms.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.B6.family_library",
+      "field": "B6",
+      "q": "家庭共享能加几个人",
+      "a": "Play 家庭媒体库最多和 5 名家庭成员共享已购的 App、游戏、影视、图书；管理员须 18 岁以上、有家庭付款方式，成员须和管理员在同一国家。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7007852",
+          "quote": "“You can share purchased apps, games, movies, TV shows, and e-books and audiobooks from Google Play with up to 5 family members using Google Play Family Library.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.D1.regions",
+      "field": "D1",
+      "q": "中国大陆、香港、澳门、台湾能不能用",
+      "a": "付费 Android App 在世界上多数国家可用；电子书等内容的国家名单含香港、台湾，不含中国大陆；Google Play 本身不在中国大陆运营。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2843119?hl=en",
+          "quote": "“Paid Android apps: Available in many countries worldwide.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.D2.country_must_match",
+      "field": "D2",
+      "q": "Play 国家必须和居住国一致吗",
+      "a": "必须。购买时 Play 国家要和居住国一致，不一致会报“Please update your Play account settings so that the selected Play country matches your country of residence.”。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“Please update your Play account settings so that the selected Play country matches your country of residence.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.D5.identity_check",
+      "field": "D5",
+      "q": "加余额前要不要验身份",
+      "a": "可能要。加余额前 Google 可能要求先验证身份。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/11564359?hl=en",
+          "quote": "“We need you to verify your identity before we allow you to add balance”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E1.payment_methods",
+      "field": "E1",
+      "q": "能用什么方式付款",
+      "a": "信用卡、话费代扣、PayPal、Google Play 余额；具体支持哪些按国家不同。开了 PayPal 安全密钥的，只能在电脑或手机浏览器里加 PayPal，不能在 Play App 内绑定。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/4646404?hl=en",
+          "quote": "“such as credit cards, direct carrier billing, PayPal, and Google Play credit”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/2651410?hl=en",
+          "quote": "“If you have PayPal Security Key turned on, you have to add PayPal to your Google Play account using a computer or mobile web browser.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E1.virtual_card",
+      "field": "E1",
+      "q": "收不收虚拟信用卡",
+      "a": "不收。虚拟信用卡（VCC）不能用于 Google Play。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2651410?hl=en",
+          "quote": "“Google Play can't be used with: … Virtual Credit Cards (VCC)”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null,
+      "machine": {
+        "acceptVirtualCard": false
+      }
+    },
+    {
+      "id": "google-play.E1.gift_card",
+      "field": "E1",
+      "q": "礼品卡有什么地区限制",
+      "a": "礼品卡有地区限制，只能在购买国兑换，币种必须和付款资料一致；新加坡区 2025 年 2 月 1 日起礼品卡及其余额作废。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/11564359?hl=en",
+          "quote": "“Google Play gift cards are geo-restricted and can only be redeemed in the country of purchase.”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E2.billing_address",
+      "field": "E2",
+      "q": "对卡和账单地址有什么要求",
+      "a": "卡登记的账单地址和 Play 付款资料不一致会导致拒付，常见错误 OR-HDT-14。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“If your credit card is registered to a different address that can cause the payment to be declined.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E4.errors",
+      "field": "E4",
+      "q": "付款失败会看到什么报错",
+      "a": "错误码以 OR-/OR_/BM- 开头：OR-CCSEH-22 发卡方拒付；OR_CCREU_01 付款方式无效；OR-PMCR-32 话费代扣被拒；OR-HDT-14 要改卡信息或换卡；OR_AMR_01 与 Workspace 账号有关；BM-CPEC-02 付款资料可疑交易；余额跨国有“This code can only be used in [country/region].”。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googlepay/answer/7644087?hl=en",
+          "quote": "“OR-CCSEH-22 \"[Your payment issuer] declined your payment.\"”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/11564359?hl=en",
+          "quote": "“Couldn't redeem this code. This code can only be used in [country/region].”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E5.refund",
+      "field": "E5",
+      "q": "退款和关续费怎么算",
+      "a": "退款政策按买的东西、时间、付款方式和所在地不同；多数 App 由开发者处理退款；陌生扣款要在交易后 120 天内报告；除政策另有规定外，所有销售为最终销售。Play 订阅在 Play 里取消。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2479637?hl=en",
+          "quote": "“Refund policies are different depending on what you bought, when and how you paid, and where you’re located.”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://play.google.com/about/play-terms/",
+          "quote": "“all sales are final, and no returns”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.E6.balance",
+      "field": "E6",
+      "q": "Play 余额跟不跟国家走",
+      "a": "不跟。余额绑定 Play 国家，换国家后旧余额在新国家不能用；用余额须身处兑换所在国；余额有总额和每日上限。",
+      "level": "impossible",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“Your Google Play balance is linked to your Google Play country. When you change your country or region, you can't use the Google Play balance from your old country or region in your new country or region.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.F1.account_disabled",
+      "field": "F1",
+      "q": "Google 账号被停用，Play 会怎样",
+      "a": "可能无法访问 Google Play、账号信息和已存内容。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://play.google.com/about/play-terms/",
+          "quote": "“If Google disables access to your account in accordance with the Terms (for example if you violate the Terms), you may be prevented from accessing Google Play, your account details or any files or other Content that is stored with your account.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.F2.gift_card_errors",
+      "field": "F2",
+      "q": "礼品卡兑不了会看到什么原文",
+      "a": "常见原文：“The code you entered has already been redeemed on a different account”“You have reached your redemption limit.”；还有余额只能在某国使用的报错。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/11564359?hl=en",
+          "quote": "“The code you entered has already been redeemed on a different account” / “You have reached your redemption limit.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.F4.family_leave",
+      "field": "F4",
+      "q": "离开家庭组会丢什么",
+      "a": "离开家庭组后，其他成员会失去你加入家庭媒体库的购买内容。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7007852",
+          "quote": "“When you remove purchases from Family Library or leave your family group, your family members lose access to the purchases you added to Family Library.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.F6.content_after_ban",
+      "field": "F6",
+      "q": "账号被停用后，已购内容还能不能拿回来",
+      "a": "可能无法访问已购内容；某些情况下 Google 会给机会下载之前购买或安装的内容。",
+      "level": "may",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://play.google.com/about/play-terms/",
+          "quote": "“be given the opportunity to download the Content you previously purchased or installed”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.F7.balance_country_error",
+      "field": "F7",
+      "q": "近半年有什么集中问题",
+      "a": "2026 年 11 月有用户报告“Your Play balance can only be used in [country/region].”，人明明在该国仍报错，属于很多人遇到过，但原因未确认。",
+      "level": "may",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/AlanHsu521/status/2126454798081982729",
+          "quote": "“Your Play balance can only be used in [country/region].”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://x.com/jinwooechoX/status/2117294496014897630",
+          "quote": "“人在该国仍报余额只能用在该国”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.G1.upstream",
+      "field": "G1",
+      "q": "Play 依赖哪些上游",
+      "a": "依赖 Google 账号和 Google 付款资料；Play 内购买的订阅在 Play 侧管理和取消。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“Your Google Play country or region determines what content you find in the store and in apps.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.G2.google_suspended",
+      "field": "G2",
+      "q": "Google 号被停用，Play 余额和购买会怎样",
+      "a": "Google 账号停用后 Play 余额与购买不可用；境外恢复手机号停用导致 Google 号登不回时，Play 余额也取不出来。",
+      "level": "will",
+      "evidence": "tested",
+      "sources": [
+        {
+          "url": "https://x.com/beicheng14333/status/2095153015854604368",
+          "quote": "“境外恢复手机号停用导致 Google 号登不回、Play 余额无法取用”",
+          "date": "2026-11-27"
+        },
+        {
+          "url": "https://x.com/myfatheryesyes/status/2125950859498709234",
+          "quote": "“另一名用户报告同类情况”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.G4.downstream_subs",
+      "field": "G4",
+      "q": "Play 出问题会影响哪些下游",
+      "a": "经 Play 计费的订阅都受影响，例如 Google One/Gemini、ChatGPT、Grok 等 App 内订阅；订阅取消和退款要在 Play 或对应开发者侧处理。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://docs.x.ai/x-subscription/invoices-and-refunds",
+          "quote": "“Grok 的 Google Play 订阅退款由 SpaceXSI 处理”",
+          "date": "2026-11-27"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.I1.forms",
+      "field": "I1",
+      "q": "有哪些产品形态",
+      "a": "Android 上的 Play 商店 App，以及网页 play.google.com。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://play.google.com",
+          "quote": "“Google Play”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.I4.company",
+      "field": "I4",
+      "q": "公司在中国有没有两套账号",
+      "a": "Google 是美国公司；Google Play 不在中国大陆运营，没有中国区 Play。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2843119?hl=en",
+          "quote": "“Paid Android apps: Available in many countries worldwide.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.I5.workspace",
+      "field": "I5",
+      "q": "工作/学校账号在 Play 付款上有什么不同",
+      "a": "工作/学校账号付款出问题要找管理员；Managed Google Play 企业版不在本知识卡范围内。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/2651410?hl=en",
+          "quote": "“OR_AMR_01 Workspace 账号”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": null
+    },
+    {
+      "id": "google-play.J2.changes",
+      "field": "J2",
+      "q": "近半年有什么规则变化",
+      "a": "Play 国家仍是至少 90 天才能改一次（“一年一次”的旧说法已过时）；美国 US Cellular 话费支付从 2026 年 1 月 29 日起停止；新加坡区礼品卡从 2025 年 2 月 1 日起作废。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://support.google.com/googleplay/answer/7431675?hl=en",
+          "quote": "“wait at least 90 days between each subsequent change”",
+          "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/2651410?hl=en",
+          "quote": "“On January 29, 2026, US Cellular won't be accepted as a payment method for Google Play purchases or subscriptions.”",
+          "date": "2026-11-29"
+        }
+      ],
+      "conflict": {
+        "other": "旧资料写“Play 国家一年只能改一次”",
+        "ruling": "按官方现行页：首次设定后至少 90 天，之后每次至少 90 天；旧说法作废。"
+      }
+    }
+  ],
+  "loginPaths": [
+    "google"
+  ],
+  "recovery": [
+    "google"
+  ],
+  "twofa": [],
+  "limits": {},
+  "regions": {
+    "unsupported": [],
+    "note": "Google Play 不在中国大陆运营；付费 App 覆盖多数国家，电子书等内容名单含香港、台湾、不含中国大陆。Play 国家须与居住国一致。"
+  },
+  "upstream": [
+    "google"
+  ],
+  "payVia": [
+    "card_direct",
+    "carrier_billing",
+    "paypal",
+    "gift_card"
+  ],
+  "playbooks": {
+    "banned": [
+      "先按 Google 账号的停用提示申诉；Play 余额和已购内容会随 Google 账号一起不可用。",
+      "能访问时先下载之前购买或安装的内容；账号恢复后再看余额是否还在。",
+      "不要用另一个 Google 号重新买同一批内容来绕封，家庭共享也不能替代账号恢复。"
+    ],
+    "lostLogin": [
+      "走 Google 账号恢复；Play 没有独立登录入口。",
+      "有境外恢复手机号的，确认号码还能收短信；号码停用会让 Google 号和 Play 余额一起取不出。",
+      "恢复后检查 Play 国家有没有被改，余额只在原国家能用。"
+    ],
+    "payFail": [
+      "先看错误码：OR-CCSEH-22 是发卡方拒付，OR-HDT-14 是账单地址对不上，OR_CCREU_05 是这张卡绑了太多 Google 账号。",
+      "确认 Play 国家和居住国一致，付款方式是该国可用的；虚拟信用卡不能用。",
+      "礼品卡只能在购买国兑换，币种要对；余额换国家后旧余额不能用。",
+      "退款按内容、时间、付款方式和所在地不同；陌生扣款要在 120 天内报告。"
+    ]
+  },
+  "unknowns": [
+    "同一付款方式最多能绑几个 Google 账号。",
+    "Play 余额的总额和每日上限具体是多少。",
+    "一台设备最多能登录几个 Google 账号。",
+    "中国大陆手机厂商商店里的 Google Play 上架情况。"
+  ]
+}
