@@ -7083,12 +7083,21 @@ function drawFullSvg(svg) {
 
   svg.querySelectorAll('[data-unfold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.unfold] = false; renderGraphView(); });
   svg.querySelectorAll('[data-foldbox]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.foldbox] = true; renderGraphView(); });
+  let _lastTapNode = { id: null, t: 0 };
   svg.querySelectorAll('.gnode').forEach(g => {
     g.onclick = ev => {
       if (G.moved) return;
       ev.stopPropagation();
       const id = g.dataset.gid;
       if (G.edit) { handleLinkPick(id); return; }
+      const now = Date.now();
+      if (_lastTapNode.id === id && now - _lastTapNode.t < 420) {
+        _lastTapNode = { id: null, t: 0 };
+        if (id.startsWith('G:')) { G.foldOne[id.slice(2)] = false; renderGraphView(); return; }
+        G.mode = 'mm'; G.center = id; G.sel = id; G.hist = [id]; G.view = null; G.boxKey = ''; renderGraphView();
+        return;
+      }
+      _lastTapNode = { id, t: now };
       G.sel = id;
       renderGraphView();
     };
@@ -7127,12 +7136,22 @@ function drawFocusSvg(svg) {
   if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
   applySvgView(svg);
 
+  let _lastTapFocus = { id: null, t: 0 };
   svg.querySelectorAll('.gnode').forEach(g => {
     g.onclick = ev => {
       if (G.moved) return;
       ev.stopPropagation();
       const id = g.dataset.gid;
       if (G.edit) { handleLinkPick(id); return; }
+      const now = Date.now();
+      if (_lastTapFocus.id === id && now - _lastTapFocus.t < 420) {
+        _lastTapFocus = { id: null, t: 0 };
+        if (id === G.center) { G.mode = 'full'; G.view = null; G.boxKey = ''; }
+        else { G.center = id; G.sel = id; if (!G.hist.includes(id)) G.hist.push(id); G.view = null; G.boxKey = ''; }
+        renderGraphView();
+        return;
+      }
+      _lastTapFocus = { id, t: now };
       G.sel = id;
       renderGraphView();
     };
@@ -7356,7 +7375,14 @@ function renderGraphView() {
   document.getElementById('z100').onclick = () => { if (!G.box) return; const r = svg.getBoundingClientRect(); G.view = { x: G.box.x, y: G.box.y, w: r.width || 960, h: r.height || 600 }; applySvgView(svg); };
   document.getElementById('zfit').onclick = () => { G.view = null; G.boxKey = ''; renderGraphView(); };
 
-  root.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { G.mode = b.dataset.gm; G.view = null; G.boxKey = ''; renderGraphView(); });
+  root.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => {
+    G.mode = b.dataset.gm;
+    if (G.mode === 'mm' && G.sel && BY[G.sel]) {
+      G.center = G.sel;
+      if (!G.hist.includes(G.sel)) G.hist = [G.sel];
+    }
+    G.view = null; G.boxKey = ''; renderGraphView();
+  });
   root.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { G.lens = b.dataset.gl; G.view = null; G.boxKey = ''; renderGraphView(); });
   const cSel = document.getElementById('gCenterSel'); if (cSel) cSel.onchange = () => { G.center = cSel.value; G.sel = cSel.value; G.view = null; G.boxKey = ''; renderGraphView(); };
   document.getElementById('gEditBtn').onclick = () => { G.edit = !G.edit; G.pickFrom = null; renderGraphView(); };
@@ -9327,6 +9353,11 @@ window.__LF_V27__ = {
       .lf-priv-pill{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,rgba(15,23,42,.1));background:rgba(22,163,74,.08);color:var(--green-ink,#15803d);font-size:11.5px;font-weight:600;cursor:pointer;margin-bottom:6px}
       .lf-priv-pill:hover{background:rgba(22,163,74,.14)}
       body.rail-mini .lf-priv-pill{display:none!important}
+      @media (max-width:899px){
+        .rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+        .rail::before{-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important}
+        .lf-priv-pill{display:none!important}
+      }
     `;
     document.head.appendChild(style);
 
@@ -9386,6 +9417,152 @@ window.__LF_V27__ = {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   }
+
+  // Mobile-friendly floating focus bar + touch pan/pinch-zoom
+  function injectQuickFocusCss() {
+    if (document.getElementById('lfQuickFocusCss')) return;
+    const st = document.createElement('style');
+    st.id = 'lfQuickFocusCss';
+    st.textContent = `
+      .lf-qbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 20px);padding:5px 8px 5px 12px;border-radius:999px;background:var(--glass-card,rgba(255,255,255,.92));border:1px solid var(--line,rgba(15,23,42,.12));box-shadow:0 8px 24px rgba(15,23,42,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:12.5px}
+      .lf-qbar-name{font-weight:600;color:var(--ink,#0f172a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+      .lf-qbar .btn{min-height:28px;padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+      @media (max-width:640px){.lf-qbar{top:auto;bottom:52px;max-width:calc(100% - 16px)}.lf-qbar-name{max-width:110px}}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function enhanceGraphTouchAndQuickBar() {
+    const canvas = document.getElementById('gCanvas');
+    const svg = document.getElementById('g');
+    if (!canvas || !svg) return;
+
+    // 1. Floating quick focus capsule
+    const oldBar = document.getElementById('lfQuickFocus');
+    if (oldBar) oldBar.remove();
+    if (!G.edit) {
+      let barHtml = '';
+      if (G.mode === 'full' && G.sel && BY[G.sel]) {
+        const node = BY[G.sel];
+        barHtml = `<span class="lf-qbar-name">已选：${esc(shortName(node))}</span><button type="button" class="btn sm blue" id="lfQFocusBtn">🎯 聚焦</button><button type="button" class="btn sm" id="lfQEditBtn">编辑</button>`;
+      } else if (G.mode === 'mm' && G.center && BY[G.center]) {
+        const node = BY[G.center];
+        barHtml = `<span class="lf-qbar-name">聚焦：${esc(shortName(node))}</span><button type="button" class="btn sm blue" id="lfQFullBtn">← 返回全景</button><button type="button" class="btn sm" id="lfQEditBtn">编辑</button>`;
+      }
+      if (barHtml) {
+        const bar = document.createElement('div');
+        bar.id = 'lfQuickFocus';
+        bar.className = 'lf-qbar';
+        bar.innerHTML = barHtml;
+        canvas.appendChild(bar);
+        const fBtn = document.getElementById('lfQFocusBtn');
+        if (fBtn) {
+          fBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            if (!G.sel || !BY[G.sel]) return;
+            G.mode = 'mm';
+            G.center = G.sel;
+            G.hist = [G.sel];
+            G.view = null;
+            G.boxKey = '';
+            renderGraphView();
+          };
+        }
+        const fullBtn = document.getElementById('lfQFullBtn');
+        if (fullBtn) {
+          fullBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            G.mode = 'full';
+            G.view = null;
+            G.boxKey = '';
+            renderGraphView();
+          };
+        }
+        const eBtn = document.getElementById('lfQEditBtn');
+        if (eBtn) {
+          eBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            const targetId = G.mode === 'mm' ? (G.sel || G.center) : G.sel;
+            if (targetId && BY[targetId]) openAccountDrawer(targetId, 'rel');
+          };
+        }
+      }
+    }
+
+    // 2. Touch pan & pinch-zoom on #g
+    svg.style.touchAction = 'none';
+    let touchState = null;
+    const distOf = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    svg.addEventListener('touchstart', (e) => {
+      if (!G.view || !G.box) return;
+      if (e.touches.length === 1) {
+        touchState = {
+          kind: 'pan',
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          v: { ...G.view },
+        };
+        G.moved = false;
+      } else if (e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        touchState = {
+          kind: 'pinch',
+          dist: Math.max(10, distOf(a, b)),
+          cx: (a.clientX + b.clientX) / 2,
+          cy: (a.clientY + b.clientY) / 2,
+          v: { ...G.view },
+        };
+        G.moved = true;
+      }
+    }, { passive: false });
+
+    svg.addEventListener('touchmove', (e) => {
+      if (!touchState || !G.view || !G.box) return;
+      const r = svg.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      if (touchState.kind === 'pan' && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - touchState.x;
+        const dy = e.touches[0].clientY - touchState.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) {
+          G.moved = true;
+          e.preventDefault();
+          G.view.x = touchState.v.x - (dx * touchState.v.w) / r.width;
+          G.view.y = touchState.v.y - (dy * touchState.v.h) / r.height;
+          applySvgView(svg);
+        }
+      } else if (touchState.kind === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        const d = Math.max(10, distOf(a, b));
+        const ratio = touchState.dist / d;
+        const nw = Math.min(Math.max(touchState.v.w * ratio, 220), G.box.w * 4);
+        const nh = (nw * touchState.v.h) / touchState.v.w;
+        const px = (touchState.cx - r.left) / r.width;
+        const py = (touchState.cy - r.top) / r.height;
+        G.view.x = touchState.v.x + (touchState.v.w - nw) * px;
+        G.view.y = touchState.v.y + (touchState.v.h - nh) * py;
+        G.view.w = nw;
+        G.view.h = nh;
+        applySvgView(svg);
+      }
+    }, { passive: false });
+
+    svg.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) {
+        touchState = null;
+        setTimeout(() => { G.moved = false; }, 60);
+      }
+    });
+  }
+
+  injectQuickFocusCss();
+  const _origRenderGraphViewIo = renderGraphView;
+  renderGraphView = function () {
+    _origRenderGraphViewIo();
+    enhanceGraphTouchAndQuickBar();
+  };
 
   setupGlobalDropImport();
   injectPrivacyBadge();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifeline-v0.1-2';
+const CACHE_NAME = 'lifeline-v0.1-4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
