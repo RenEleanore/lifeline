@@ -40,3 +40,35 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 1. 读取 `knowledge-pack/manifest.json` 找到对应平台文件 `knowledge-pack/platforms/<id>.json`。
 2. 优先从 `playbooks`（`banned` / `lostLogin` / `payFail`）和 `facts` 中提取经过核验的步骤与证据等级。
 3. 严禁把 `impossible` 规则禁止的动作（例如：拿因违规被停用的 Claude 邮箱去重注册）写进建议里。
+
+---
+
+## 补充规范（防路径失效 & 提升建图一次通过率）
+
+### 1. 路径定位
+- 若本 Skill 被安装到全局目录而在其他项目中唤醒，请以本 `SKILL.md` 所在目录的上一级作为仓库根目录定位脚本与知识包（即 `<skill_root>/../engine/analyze.mjs` 与 `<skill_root>/../knowledge-pack/`）。
+
+### 2. 增量修改已有档案
+- 当用户说“帮我改下 Claude 的付款方式 / 加个新号”时，**先读取用户已有的 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`，改完后**重跑一遍 `analyze.mjs`** 确认无新冲突再交回给用户。
+
+### 3. 最小合法 `lifeline-profile/0.1` 骨架与枚举速查
+```json
+{
+  "format": "lifeline-profile/0.1",
+  "updatedAt": "2026-12-12T00:00:00Z",
+  "owner": { "home": "CN", "note": "" },
+  "privacy": "masked",
+  "accounts": [
+    { "id": "a_1", "platform": "anthropic", "label": "Claude Pro", "login": "m***@gmail.com", "status": "active", "region": "US" }
+  ],
+  "assets": [
+    { "id": "m_1", "kind": "email", "label": "主力 Gmail", "account": "a_google_1" }
+  ],
+  "links": [
+    { "from": "m_1", "to": "a_1", "rel": "loginEmail" }
+  ]
+}
+```
+- `accounts[].status`：`active` | `banned` | `closed` | `abandoned` | `unsure`
+- `assets[].kind`：`email` | `phone` | `card` | `payChannel` | `network` | `device` | `authenticator` | `recoveryCodes` | `id` | `person`
+- `links[].rel`：`loginVia` | `loginEmail` | `loginPhone` | `verifyPhone` | `twofa` | `recover` | `pays` | `network` | `device`（需多条件同时满足才能登录时，在同一组连线上标相同 `"group": "g1"`）
