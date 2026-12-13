@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const LOGIN_RELS = new Set(['loginVia', 'loginEmail', 'loginPhone']);
 
@@ -306,7 +306,20 @@ function buildMigrationPlan(assetId, nodes, outgoingBySource) {
 }
 
 // CLI execution when invoked directly
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+function isExecutedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    const selfReal = realpathSync(fileURLToPath(import.meta.url));
+    const argReal = realpathSync(path.resolve(process.argv[1]));
+    return process.platform === 'win32'
+      ? selfReal.toLowerCase() === argReal.toLowerCase()
+      : selfReal === argReal;
+  } catch {
+    return import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  }
+}
+
+const isMain = isExecutedDirectly();
 if (isMain) {
   const profilePath = process.argv[2] || path.resolve(import.meta.dirname, '../schema/lifeline-profile.example.json');
   const simTarget = process.argv[3];

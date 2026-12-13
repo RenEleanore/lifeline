@@ -1,6 +1,6 @@
 ---
 name: lifeline
-description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeline-profile/0.1），基于带来源与证据等级的知识包（20 平台、948 条事实）查风控与急救方案，并调用确定性图谱引擎推演单点死穴与连带影响。
+description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeline-profile/0.1），基于带来源与证据等级的知识包（20 平台、948 条事实）查风控与急救方案，并调用确定性图谱引擎推演单点死穴与连带影响；兼容电脑本地 Agent、手机/网页纯聊天 Agent 与连网盘云端助理。
 ---
 
 # Lifeline（生命线）：个人账号家底图管家 Skill
@@ -8,54 +8,65 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 > 核心原则：**图是主体，AI 是录入秘书与风控顾问。**
 > - **隐私红线**：绝不向用户索取密码、完整银行卡号、完整手机号或私钥；向云端模型传递档案时，默认要求使用 `masked`（脱敏，邮箱/手机/卡号只留掩码或尾号）或 `structure`（纯拓扑）级别。
 > - **防幻觉红线**：任何平台规则、风控限制、解封/换绑结论，必须先读取 `knowledge-pack/platforms/<platform>.json` 中的 `facts` / `playbooks`，回答时标明 `factId` 与 `evidence`（官方写明 / 社区实测 / 个别说法）。知识库写 `"unknown"` 或未收录时，**必须直说“说不准，知识库暂未核实”**，严禁靠记忆瞎编。
-> - **确定性推演**：凡是算“谁绑着谁”“某张卡/某个邮箱没了会连带死几个号”“换绑先解绑哪个”，**必须调用本地脚本 `node engine/analyze.mjs <profile.json> [nodeId]`**，不要自己靠肉眼猜图谱。
+> - **确定性推演**：有终端时，凡是算“谁绑着谁”“某张卡/某个邮箱没了会连带死几个号”“换绑先解绑哪个”，**必须调用本地脚本 `node <root>/engine/analyze.mjs <profile.json> [nodeId]`**，不要自己靠肉眼猜图谱。
 
 ---
 
-## 工作流一：聊天录入 / 维护个人账号家底图（替代手填表单）
+## 零、先看环境 & 零摩擦起手式（绝不逼用户打字“报菜名”）
 
-当用户口头描述自己的账号、邮箱、手机号、银行卡、梯子或备忘录列表时：
-1. 参考 `docs/10-档案与知识包格式.md` 中的 `lifeline-profile/0.1` 结构，帮用户拆成 `accounts`、`assets`、`links` 三部分。
-2. 所有新记录默认生成 `privacy: "masked"` 格式（邮箱脱敏如 `m***@gmail.com`，手机号/卡号只留 `tail` 后 4 位）。
-3. 将生成的 `.lifeline.json` 交给用户保存本地，并提示他：**直接拖进 `demo/index.html`（纯本地离线网页），就能立刻看到完整的账号关系图、命门大小与推演面板。**
+当用户第一次来、手里**还没有 `.lifeline.json`** 时，**禁止让用户在聊天框里逐个手敲几十个账号**。请先主动给这 **3 个零摩擦起手式**：
+1. **模板开局**：直接基于内置示例（重度 AI 账号包或精简日常包）起手，用户只说「把哪些换成我的、删掉哪些」即可。
+2. **扔碎片清单直接清洗**：让用户把浏览器导出的**无密码站点列表**、手机备忘录或杂乱笔记直接贴过来，由你清洗成脱敏 `lifeline-profile/0.1` JSON。
+3. **直达可视化网页点一点**：
+   - 有本地终端：运行 `node <root>/engine/serve.mjs` 拉起本地联动页（自动带示例模板与双向同步）；
+   - 无终端（手机/网页对话）：给用户在线页 `https://reneleanore.github.io/lifeline/`，在网页里点「录入」或点左下角 `⇅` 复制脱敏 JSON 贴回来给你分析。
 
 ---
 
-## 工作流二：按证据排查单点风险 & 多米诺推演
+## 一、多场景自适应通道
 
-当用户拿到一份 `.lifeline.json`（脱敏版），问“我这堆号哪最危险 / 如果主力 Gmail 被封会死几个号 / 想换掉旧手机号怎么搬”：
-1. 在终端运行：
+先判断自己当前所处环境，按对应通道协作，避免把用户当文件搬运工：
+
+| 运行场景 | 判别特征 | 最顺手的闭环方式 |
+|---|---|---|
+| **场景 1：电脑本地 Agent** | 有终端、能读写本地文件（Antigravity / Codex / Claude Code / 本地 OpenClaw） | 1. 用 `node <root>/engine/analyze.mjs <file> [nodeId]` 做确定性推演；<br>2. 用 `node <root>/engine/serve.mjs <file>` 启动本地联动页 `http://127.0.0.1:18790/`——对话里改完本地 `.lifeline.json`，网页 2.5 秒内自动同步刷新；网页里改完也自动回写同一份文件。 |
+| **场景 2：手机端 / 网页端 / 纯聊天 Bot** | 无终端、跑不了 Node、找不到本地路径 | 1. **接收档案**：请用户在网页点 `⇅` →「📋 复制脱敏 JSON 给 AI」，直接把 JSON 贴到聊天框；<br>2. **返回结果**：你改好或新建后，直接把脱敏 JSON 放进 ```` ```json ```` 代码块，提示用户打开 `https://reneleanore.github.io/lifeline/` 点 `⇅` → **「粘贴 JSON 文本直接出图」**（无需保存或上传文件）；<br>3. **降级核对声明**：无终端时**必须明确告知用户“当前环境无法运行本地图谱脚本，以下为人工核对结论”**，仍严格读取知识包（若可访问）与 4 条风控底线（单点登录无备选、已封邮箱复用、不支持地区与共享代理、一机多号超限）逐条排查。 |
+| **场景 3：连网盘的云端助理** | 可读写 Google Drive / OneDrive / iCloud（如 `muse`） | 约定统一读写网盘固定路径的 `.lifeline.json`（推荐 `masked` 或个人加密备份），用户电脑/手机打开网页即可一键导入导出。 |
+
+---
+
+## 二、工作流一：聊天建图与增量维护
+
+1. **建新图**：参考第四节的最小合法骨架与枚举，帮用户拆成 `accounts`、`assets`、`links`，默认生成 `privacy: "masked"`（邮箱脱敏如 `m***@gmail.com`，手机/卡号只留 `tail` 后 4 位）。
+2. **增量改旧图**：当用户说“把 Claude 换成港卡付款 / 新增一个 Cursor 号”时，**先读取用户已有 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`；本地环境直接写回同步文件，随后重跑 `analyze.mjs` 复检。
+
+---
+
+## 三、工作流二 & 三：按证据排雷、推演与出事急救
+
+1. **排雷与多米诺推演**（有终端时）：
    ```bash
-   node engine/analyze.mjs <用户的档案路径.json> [要模拟的节点id]
+   node <root>/engine/analyze.mjs <用户的档案路径.json> [要模拟的节点id]
    ```
-2. 根据脚本输出的 `hubs`（命门节点）、`issues`（带 `factId` 的规则冲突）和 `simulate` 结果，用大白话按优先级列出：
-   - **今天最该先处理的 1~3 件事**（例如：单点登录无备用路、超过一机多号上限、误复用已封邮箱）；
-   - **每条建议后面附上真实 `factId` 依据**。
+   根据输出的 `hubs`（命门节点）、`issues`（带 `factId` 冲突）和 `simulate` 结果，按优先级列出**今天最该先处理的 1~3 件事**并附上真实 `factId`。
+2. **查平台风控规则与急救**：
+   - 先读 `<root>/knowledge-pack/manifest.json` 定位平台文件 `<root>/knowledge-pack/platforms/<id>.json`。
+   - 优先从 `playbooks`（`banned` / `lostLogin` / `payFail`）和 `facts` 提取经过核验的步骤与证据等级。
+   - 严禁把 `impossible` 规则禁止的动作（例如：拿因违规被停用的 Claude 邮箱去重注册）写进建议里。
 
 ---
 
-## 工作流三：查平台风控规则与出事急救
+## 四、路径定位 & 最小合法 `lifeline-profile/0.1` 骨架
 
-当用户问具体平台问题（如“Claude 封号了怎么办”“Cursor 能换邮箱吗”“Apple ID 付款失败”）：
-1. 读取 `knowledge-pack/manifest.json` 找到对应平台文件 `knowledge-pack/platforms/<id>.json`。
-2. 优先从 `playbooks`（`banned` / `lostLogin` / `payFail`）和 `facts` 中提取经过核验的步骤与证据等级。
-3. 严禁把 `impossible` 规则禁止的动作（例如：拿因违规被停用的 Claude 邮箱去重注册）写进建议里。
+### 1. 路径定位（`<root>`）
+- 先检查 `<skill_dir>/engine/analyze.mjs` 与 `<skill_dir>/knowledge-pack/` 是否存在（全局安装软链结构）；
+- 若无，再向上一级查找 `<skill_dir>/../engine/analyze.mjs` 与 `<skill_dir>/../knowledge-pack/`（仓库内结构）。
 
----
-
-## 补充规范（防路径失效 & 提升建图一次通过率）
-
-### 1. 路径定位
-- 若本 Skill 被安装到全局目录而在其他项目中唤醒，请先检查 `<skill_dir>/engine/analyze.mjs` 与 `<skill_dir>/knowledge-pack/` 是否存在；若无，再向上一级查找 `<skill_dir>/../engine/analyze.mjs` 与 `<skill_dir>/../knowledge-pack/`（仓库内结构）。
-
-### 2. 增量修改已有档案
-- 当用户说“帮我改下 Claude 的付款方式 / 加个新号”时，**先读取用户已有的 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`，改完后**重跑一遍 `analyze.mjs`** 确认无新冲突再交回给用户。
-
-### 3. 最小合法 `lifeline-profile/0.1` 骨架与枚举速查
+### 2. 最小合法 JSON 骨架与枚举速查
 ```json
 {
   "format": "lifeline-profile/0.1",
-  "updatedAt": "2026-12-12T00:00:00Z",
+  "updatedAt": "2026-12-13T00:00:00Z",
   "owner": { "home": "CN", "note": "" },
   "privacy": "masked",
   "accounts": [

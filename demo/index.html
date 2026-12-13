@@ -9215,7 +9215,62 @@ window.__LF_V27__ = {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
 
-  function applyImportedDS(ds, toastText) {
+  const _localSync = { enabled: false, mtimeMs: 0, file: '', busy: false };
+
+  function pushLocalSync() {
+    if (!_localSync.enabled) return;
+    _localSync.busy = true;
+    const payload = internalDSToProfile(CUR, 'full');
+    fetch('/api/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res && res.mtimeMs) _localSync.mtimeMs = res.mtimeMs;
+      })
+      .catch(() => {})
+      .finally(() => {
+        _localSync.busy = false;
+      });
+  }
+
+  const _origCommitIo = commit;
+  commit = function (txt, fn, opts) {
+    _origCommitIo(txt, fn, opts);
+    pushLocalSync();
+  };
+
+  function encodeProfileBase64Url(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeProfileBase64Url(str) {
+    let b64 = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function extractJsonText(rawText) {
+    let s = String(rawText || '').trim();
+    const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) s = fence[1].trim();
+    const firstBrace = s.indexOf('{');
+    const lastBrace = s.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      return s.slice(firstBrace, lastBrace + 1);
+    }
+    return s;
+  }
+
+  function applyImportedDS(ds, toastText, opts = {}) {
     DATA = 'mine';
     CUR = ds;
     lset('data', CUR);
@@ -9223,11 +9278,13 @@ window.__LF_V27__ = {
     buildGraph(CUR);
     if (typeof resetGraphSelection === 'function') resetGraphSelection();
     switchMainTab('graph');
-    showToast(toastText);
+    if (toastText) showToast(toastText);
+    if (!opts.quietSync) pushLocalSync();
   }
 
-  function importLifelineJsonText(text) {
-    const raw = JSON.parse(String(text || '{}'));
+  function importLifelineJsonText(text, opts = {}) {
+    const clean = extractJsonText(text);
+    const raw = JSON.parse(clean || '{}');
     if (isLifelineProfile(raw)) {
       const ds = profileToInternalDS(raw);
       const aCnt = raw.accounts.length;
@@ -9235,7 +9292,8 @@ window.__LF_V27__ = {
       const lCnt = raw.links.length;
       applyImportedDS(
         ds,
-        `✓ 已导入标准档案：${aCnt} 个账号、${bCnt} 个底子、${lCnt} 条连线`
+        opts.toast || `✓ 已导入标准档案：${aCnt} 个账号、${bCnt} 个底子、${lCnt} 条连线`,
+        opts
       );
       return { kind: 'lifeline-profile/0.1', accounts: aCnt, assets: bCnt, links: lCnt };
     }
@@ -9243,14 +9301,15 @@ window.__LF_V27__ = {
       const parsed = migrateDS(raw);
       applyImportedDS(
         parsed,
-        `✓ 已恢复档案：${parsed.accs.length} 个账号、${parsed.bases.length} 个底子`
+        opts.toast || `✓ 已恢复档案：${parsed.accs.length} 个账号、${parsed.bases.length} 个底子`,
+        opts
       );
       return { kind: 'v27', accounts: parsed.accs.length, assets: parsed.bases.length };
     }
     throw new Error('不支持的 JSON 格式');
   }
 
-  // Upgrade openBackupDialog with lifeline-profile/0.1 import/export & 3 privacy tiers
+  // Upgrade openBackupDialog with lifeline-profile/0.1 import/export, clipboard copy & paste-to-render
   openBackupDialog = function () {
     const dlg = document.getElementById('dlgBackup');
     const hist = lget('hist', []);
@@ -9263,21 +9322,31 @@ window.__LF_V27__ = {
             <button type="button" class="btn sm" id="bkExpMasked">导出脱敏版 (masked 喂 AI)</button>
             <button type="button" class="btn sm" id="bkExpStruct">导出纯拓扑 (structure)</button>
           </div>
-          <span class="why">全量版含完整备注适合存个人网盘；脱敏版自动掩码邮箱与尾号、清空备注，可放心交给 AI 分析。</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="btn sm" id="bkCopyMasked">📋 复制脱敏 JSON 给 AI</button>
+            <button type="button" class="btn sm" id="bkCopyLink">🔗 复制脱敏直达链接</button>
+          </div>
+          <span class="why">全量版含完整备注适合存个人网盘；脱敏版自动掩码邮箱与尾号、清空备注，可直接复制给手机/网页 AI 分析。</span>
         </div>
         <div class="field-blk">
-          <div class="field-hdr"><span>导入档案（接网盘备份 / AI Skill 生成文件）</span></div>
+          <div class="field-hdr"><span>导入档案（接网盘备份 / AI 聊天回复）</span></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <label class="btn sm blue" style="cursor:pointer">导入 .lifeline.json / 备份文件<input type="file" id="bkImportInp" accept=".json,.lifeline.json" hidden></label>
             <button type="button" class="btn sm" id="bkLoadExample">体验标准协议示例（7号·8底·20线）</button>
             ${DATA !== 'mine' ? '<button type="button" class="btn sm" id="bkResetDemo">重置当前示例</button>' : ''}
           </div>
-          <span class="why">提示：也可以把 .lifeline.json 文件直接拖进页面任意位置。</span>
+          <div style="display:grid;gap:6px;margin-top:8px">
+            <textarea id="bkPasteInp" rows="3" placeholder="手机/云端聊天不用找文件：直接粘贴 AI 回复的 .lifeline.json 内容（支持带 \`\`\`json 代码块）..." style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(15,23,42,.15));background:rgba(120,120,128,.06);color:inherit;font:12.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span class="why" style="margin:0">也可把 .lifeline.json 文件直接拖进页面任意位置。</span>
+              <button type="button" class="btn sm blue" id="bkPasteGo">解析并出图</button>
+            </div>
+          </div>
         </div>
         <div class="field-blk"><div class="field-hdr"><span>历史修改记录（最近 30 条，点击可回退）</span></div>
           ${hist.length ? hist.slice(0, 12).map((h, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px"><span><b>${esc(h.txt)}</b> <span class="mute">${esc(h.t)}</span></span><button type="button" class="btn sm" data-bkrev="${i}">恢复</button></div>`).join('') : '<span class="mute">暂无操作记录</span>'}
         </div>
-        <div class="field-blk"><div class="field-hdr"><span>数据安全承诺</span></div><span class="why">纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。</span></div>
+        <div class="field-blk"><div class="field-hdr"><span>数据安全承诺</span></div><span class="why">${_localSync.enabled ? `当前处于本地联动模式，所有修改将实时同步到本机文件（${esc(_localSync.file)}），绝不上传外部服务器。` : '纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。'}</span></div>
       </div>`;
 
     document.getElementById('bkX').onclick = () => dlg.close();
@@ -9295,6 +9364,40 @@ window.__LF_V27__ = {
       const p = internalDSToProfile(CUR, 'structure');
       downloadJsonFile(p, `lifeline-${DATA}-${today()}.structure.lifeline.json`);
       showToast('✓ 已导出纯拓扑版（structure）');
+    };
+    document.getElementById('bkCopyMasked').onclick = async () => {
+      try {
+        const text = JSON.stringify(internalDSToProfile(CUR, 'masked'), null, 2);
+        await navigator.clipboard.writeText(text);
+        showToast('✓ 已复制脱敏版 JSON，可直接贴给手机/网页 AI');
+      } catch {
+        showToast('复制失败，请检查浏览器剪贴板权限');
+      }
+    };
+    document.getElementById('bkCopyLink').onclick = async () => {
+      try {
+        const masked = internalDSToProfile(CUR, 'masked');
+        const encoded = encodeProfileBase64Url(masked);
+        if (encoded.length > 12000) {
+          showToast('档案较长（>12KB），建议点「复制脱敏 JSON 给 AI」');
+          return;
+        }
+        const url = `${location.origin}${location.pathname}#p=${encoded}`;
+        await navigator.clipboard.writeText(url);
+        showToast('✓ 已复制脱敏直达链接（数据仅在 URL 本地解析）');
+      } catch {
+        showToast('复制链接失败，请检查浏览器剪贴板权限');
+      }
+    };
+    document.getElementById('bkPasteGo').onclick = () => {
+      const val = document.getElementById('bkPasteInp')?.value || '';
+      if (!val.trim()) return showToast('请先粘贴 JSON 内容');
+      try {
+        importLifelineJsonText(val);
+        dlg.close();
+      } catch {
+        showToast('解析失败，请确认粘贴的是有效的 .lifeline.json 内容');
+      }
     };
     document.getElementById('bkImportInp').onchange = (ev) => {
       const f = ev.target.files?.[0];
@@ -9576,13 +9679,69 @@ window.__LF_V27__ = {
     enhanceGraphTouchAndQuickBar();
   };
 
+  function checkUrlHashProfile() {
+    const m = /[#&]p=([A-Za-z0-9\-_]+)/.exec(location.hash);
+    if (!m || !m[1]) return false;
+    try {
+      const obj = decodeProfileBase64Url(m[1]);
+      importLifelineJsonText(JSON.stringify(obj), {
+        toast: '✓ 已从直达链接载入脱敏档案（纯本地解析，未上传）',
+      });
+      history.replaceState(null, '', location.pathname + location.search + '#tab=graph');
+      return true;
+    } catch {
+      showToast('直达链接中的档案解析失败');
+      return false;
+    }
+  }
+
+  function startLocalSyncIfAvailable() {
+    if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
+    fetch('/api/profile', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.profile || !isLifelineProfile(data.profile)) return;
+        _localSync.enabled = true;
+        _localSync.mtimeMs = data.mtimeMs || 0;
+        _localSync.file = data.file || '';
+        const badge = document.getElementById('lfPrivBadge');
+        if (badge) {
+          badge.innerHTML = '<span>🔄 本地联动中 · 自动同步</span>';
+          badge.title = `正在同步本机文件：${_localSync.file}`;
+        }
+        importLifelineJsonText(JSON.stringify(data.profile), {
+          quietSync: true,
+          toast: '🔄 已连接本地档案文件，开启双向自动同步',
+        });
+        setInterval(() => {
+          if (document.visibilityState !== 'visible' || _localSync.busy) return;
+          fetch('/api/profile', { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((next) => {
+              if (!next || !next.profile || !next.mtimeMs) return;
+              if (next.mtimeMs > _localSync.mtimeMs) {
+                _localSync.mtimeMs = next.mtimeMs;
+                importLifelineJsonText(JSON.stringify(next.profile), {
+                  quietSync: true,
+                  toast: '🔄 已同步本地文件最新改动',
+                });
+              }
+            })
+            .catch(() => {});
+        }, 2500);
+      })
+      .catch(() => {});
+  }
+
   setupGlobalDropImport();
   injectPrivacyBadge();
   registerPwaSw();
 
-  if (!/#tab=\w+/.test(location.hash)) {
+  const loadedFromHash = checkUrlHashProfile();
+  if (!loadedFromHash && !/#tab=\w+/.test(location.hash)) {
     switchMainTab('graph');
   }
+  startLocalSyncIfAvailable();
 
   if (window.__LF_V27__) {
     Object.assign(window.__LF_V27__, {
@@ -9590,6 +9749,7 @@ window.__LF_V27__ = {
       profileToInternalDS,
       internalDSToProfile,
       importLifelineJsonText,
+      encodeProfileBase64Url,
     });
   }
 })();
