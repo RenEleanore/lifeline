@@ -9735,67 +9735,15 @@ window.__LF_V27__ = {
       .catch(() => {});
   }
 
-  function injectHelpNavAndDialog() {
-    openAboutDialog = function () {
-      const dlg = document.getElementById('dlgAbout');
-      if (!dlg) return;
-      dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgAbTitle">帮助与使用指南</h2><button type="button" class="btn sm ghost" id="abX">✕</button></div></div>
-        <div class="sh-body" style="display:grid;gap:12px">
-          <div class="field-blk">
-            <div class="field-hdr"><span>这是什么 · 给谁用 · 在哪用</span></div>
-            <span class="why" style="margin:0">生命线是一张「懂平台风控规矩的个人账号家底关系图」，帮你一眼看清谁绑着谁、哪个号或手机号出事会连带挂掉一串号。</span>
-            <div style="display:grid;gap:6px;font-size:13px;margin-top:4px">
-              <div><b>电脑浏览器：</b>主画布，适合全景排雷、拖拽连线与网盘备份。</div>
-              <div><b>手机 PWA：</b>浏览器点「安装应用」放桌面，断网也能应急查绑定关系。</div>
-              <div><b>AI Skill（电脑/手机）：</b>把杂乱备忘录洗成标准档案，按 20 平台 948 条规则做排雷问答。</div>
-              <div><b>个人网盘：</b>导出 <code>.lifeline.json</code> 存进你的网盘，换设备 1 秒导入恢复。</div>
-            </div>
-          </div>
-          <div class="field-blk">
-            <div class="field-hdr"><span>3 分钟上手：怎么拥有自己的账号数据</span></div>
-            <span class="why" style="margin:0">本站纯静态运行、<b>无任何服务器或后台数据库</b>。你的账号数据只保存在当前设备浏览器本地（localStorage），作者绝不收集；换设备只需导出 <code>.lifeline.json</code> 备份到个人网盘。</span>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-              <button type="button" class="btn sm blue" id="abGoAdd">＋ 录入 / 导入浏览器清单</button>
-              <button type="button" class="btn sm" id="abGoBackup">⇅ 粘贴 AI JSON / 网盘导入导出</button>
-            </div>
-            <span class="why" style="margin-top:4px">电脑本地有终端（Antigravity / Codex / Claude Code）也可运行 <code>node engine/serve.mjs</code> 开启本地文件双向自动同步。</span>
-          </div>
-          <div class="field-blk">
-            <div class="field-hdr"><span>三档隐私说明</span></div>
-            <div style="display:grid;gap:4px;font-size:13px">
-              <div><b>full（全量）：</b>保留完整备注，仅存你自己的设备或网盘。</div>
-              <div><b>masked（脱敏）：</b>自动掩码邮箱与尾号、清空备注，可放心复制给 AI 分析。</div>
-              <div><b>structure（纯拓扑）：</b>仅留平台与连线结构，适合发帖求助或反馈问题。</div>
-            </div>
-          </div>
-          <div class="field-blk">
-            <div class="field-hdr"><span>反馈错误 & 获取 AI Skill</span></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn sm" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener">🐞 反馈页面 Bug / 建议</a>
-              <a class="btn sm" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5B%E8%A7%84%E5%88%99%E7%BA%A0%E9%94%99%5D%20" target="_blank" rel="noopener">📚 纠错平台风控规则</a>
-              <a class="btn sm blue" href="https://github.com/RenEleanore/lifeline" target="_blank" rel="noopener">🤖 查看开源仓库 & 安装 AI Skill</a>
-            </div>
-          </div>
-          <details class="field-blk" style="cursor:pointer">
-            <summary class="field-hdr" style="list-style:none"><span>名词解释（点击展开）</span><span class="mute">▾</span></summary>
-            <div style="display:grid;gap:8px;margin-top:8px">${Object.entries(GLOSS).map(([w, d]) => `<div><b>${esc(w)}：</b><span class="why">${esc(d)}</span></div>`).join('')}</div>
-          </details>
-        </div>`;
-
-      document.getElementById('abX').onclick = () => dlg.close();
-      document.getElementById('abGoAdd').onclick = () => {
-        dlg.close();
-        if (typeof openAddDialog === 'function') openAddDialog();
-      };
-      document.getElementById('abGoBackup').onclick = () => {
-        dlg.close();
-        openBackupDialog();
-      };
-      dlg.showModal();
-    };
-
-    const abBtn = document.getElementById('aboutBtn');
-    if (abBtn) abBtn.onclick = openAboutDialog;
+  function injectHelpNavAndView() {
+    const mainEl = document.querySelector('main.main');
+    if (mainEl && !document.getElementById('vHelp')) {
+      const sec = document.createElement('section');
+      sec.className = 'view';
+      sec.id = 'vHelp';
+      sec.setAttribute('aria-label', '指南');
+      mainEl.appendChild(sec);
+    }
 
     const nav = document.getElementById('navTabs');
     if (nav && !document.getElementById('navHelpBtn')) {
@@ -9803,16 +9751,113 @@ window.__LF_V27__ = {
       btn.type = 'button';
       btn.className = 'nav-tab';
       btn.id = 'navHelpBtn';
-      btn.title = '帮助与使用指南';
-      btn.innerHTML = `<i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.7M12 17h.01"/></svg></i><span>帮助</span>`;
-      btn.onclick = () => openAboutDialog();
+      btn.dataset.tab = 'help';
+      btn.title = '使用指南与反馈';
+      btn.innerHTML = `<i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.7M12 17h.01"/></svg></i><span>指南</span>`;
+      btn.onclick = () => switchMainTab('help');
       nav.appendChild(btn);
     }
+
+    function renderHelpView() {
+      const root = document.getElementById('vHelp');
+      if (!root) return;
+      root.innerHTML = `<div class="p29">
+        <h1 class="h29">使用指南</h1>
+        <p class="p29-lead" style="margin-top:0">一张「懂平台风控规矩的个人账号家底关系图」——纯前端本地运行，绝不上传或收集你的任何账号数据。</p>
+
+        <div class="doors29">
+          <button type="button" class="door29 lg blue" id="hpGoAdd">
+            <b>开始建自己的图</b>
+            <span>导入浏览器站点清单 / 粘贴备忘录碎片，30 秒生成第一张图</span>
+          </button>
+          <button type="button" class="door29 lg" id="hpGoBackup">
+            <b>导入网盘备份 / AI JSON</b>
+            <span>拖入或粘贴 .lifeline.json 直接出图，支持三档隐私导出</span>
+          </button>
+        </div>
+
+        <section>
+          <h2>给谁用 · 在哪用</h2>
+          <div class="list29 lg">
+            <div class="row29"><span class="n29">1</span><div class="row29-b"><b>电脑浏览器（主画布）</b><span>看清四层拓扑、单点红线与多米诺演练，做拖拽连线与网盘备份。</span></div></div>
+            <div class="row29"><span class="n29">2</span><div class="row29-b"><b>手机 PWA（应急口袋版）</b><span>浏览器地址栏点「安装应用」放桌面，断网也能随时查号靠谁登、绑哪张卡。</span></div></div>
+            <div class="row29"><span class="n29">3</span><div class="row29-b"><b>AI Skill（电脑 & 手机通用）</b><span>把乱笔记洗成标准 JSON、按 20 平台 948 条带出处规则排雷，不靠模型猜。</span></div></div>
+            <div class="row29"><span class="n29">4</span><div class="row29-b"><b>个人网盘（跨设备同步）</b><span>导出 <code>.lifeline.json</code> 存进自己的 Google Drive / iCloud / 网盘，换设备 1 秒还原。</span></div></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>3 分钟上手：怎么拥有自己的数据（作者绝不收集）</h2>
+          <div class="list29 lg">
+            <div class="row29"><span class="n29">A</span><div class="row29-b"><b>数据只存在你自己的浏览器本地</b><span>本站没有后端服务器或数据库，你的修改只保存在当前设备 localStorage；换设备用 <code>.lifeline.json</code> 接力。</span></div></div>
+            <div class="row29"><span class="n29">B</span><div class="row29-b"><b>本地 Agent 双向实时联动（电脑有终端时）</b><span>在仓库目录跑 <code>node engine/serve.mjs</code>：AI 改完本地文件网页自动刷新，网页改完自动写回。</span></div><button type="button" class="btn29" id="hpCopyCmd">复制命令</button></div>
+            <div class="row29"><span class="n29">C</span><div class="row29-b"><b>手机 / 网页纯聊天 AI 零文件互通</b><span>点左下角 <code>⇅</code> 复制脱敏 JSON 给 AI，再把 AI 回复的代码块直接粘贴回弹窗出图。</span></div></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>三档隐私协议（lifeline-profile/0.1）</h2>
+          <div class="list29 lg">
+            <div class="row29"><div class="row29-b"><b>full · 全量备份</b><span>保留完整备注，仅存在你自己的设备或个人网盘。</span></div><span class="st29 green">仅本地</span></div>
+            <div class="row29"><div class="row29-b"><b>masked · 脱敏给 AI</b><span>邮箱自动掩码、手机/卡号只留后 4 位、清空备注，放心喂给 AI 分析。</span></div><span class="st29">推荐 AI 用</span></div>
+            <div class="row29"><div class="row29-b"><b>structure · 纯拓扑</b><span>隐藏账号标签与尾号，只留平台与连线结构，适合发帖求助或反馈问题。</span></div><span class="st29 gray">零身份</span></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>反馈错误与开源仓库</h2>
+          <div class="list29 lg">
+            <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>反馈页面 Bug 或体验建议</b><span>直接前往 GitHub Issues 提交问题或功能想法</span></div><i class="chev29">›</i></a>
+            <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5B%E8%A7%84%E5%88%99%E7%BA%A0%E9%94%99%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>纠错平台风控规则</b><span>发现某平台规则已变化？欢迎附出处链接一起完善知识库</span></div><i class="chev29">›</i></a>
+            <a class="row29 tap" href="https://github.com/RenEleanore/lifeline" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>查看开源仓库 & 获取 AI Skill</b><span>GitHub：RenEleanore/lifeline（含 20 平台事实库、引擎与 SKILL.md）</span></div><i class="chev29">›</i></a>
+          </div>
+        </section>
+
+        <details class="more29d">
+          <summary>名词解释</summary>
+          <div class="list29 lg">
+            ${Object.entries(GLOSS).map(([w, d]) => `<div class="row29"><div class="row29-b"><b>${esc(w)}</b><span>${esc(d)}</span></div></div>`).join('')}
+          </div>
+        </details>
+      </div>`;
+
+      document.getElementById('hpGoAdd').onclick = () => {
+        if (typeof openAddDialog === 'function') openAddDialog();
+      };
+      document.getElementById('hpGoBackup').onclick = () => openBackupDialog();
+      document.getElementById('hpCopyCmd').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText('node engine/serve.mjs');
+          showToast('✓ 已复制命令：node engine/serve.mjs');
+        } catch {
+          showToast('命令：node engine/serve.mjs');
+        }
+      };
+    }
+
+    const _origSwitchMainTabIo = switchMainTab;
+    switchMainTab = function (tabId) {
+      if (tabId === 'help') {
+        APP.tab = 'help';
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
+        document.getElementById('vHelp')?.classList.add('on');
+        document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === 'help'));
+        renderHelpView();
+        return;
+      }
+      document.getElementById('vHelp')?.classList.remove('on');
+      document.getElementById('navHelpBtn')?.classList.remove('on');
+      _origSwitchMainTabIo(tabId);
+    };
+
+    openAboutDialog = () => switchMainTab('help');
+    const abBtn = document.getElementById('aboutBtn');
+    if (abBtn) abBtn.onclick = () => switchMainTab('help');
   }
 
   setupGlobalDropImport();
   injectPrivacyBadge();
-  injectHelpNavAndDialog();
+  injectHelpNavAndView();
   registerPwaSw();
 
   const loadedFromHash = checkUrlHashProfile();
