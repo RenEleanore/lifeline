@@ -28,11 +28,13 @@ test('conflict-demo.json 准确命中 impossible（复用已封邮箱）', () =>
   assert.ok(hit, '应命中 anthropic 复用被封邮箱的 impossible 冲突');
 });
 
-test('simulate(a_google_main) 通过宿主边连带标出 4 个失联账号', () => {
+test('simulate(a_google_main) 准确区分彻底失联与有退路可救回账号', () => {
   const report = analyze(example, kb);
   const sim = report.simulate('a_google_main');
   const lostIds = sim.lost.map((x) => x.id).sort();
-  assert.deepEqual(lostIds, ['a_claude_pro', 'a_cursor', 'a_github', 'a_openai_plus']);
+  const recoverableIds = sim.recoverable.map((x) => x.id).sort();
+  assert.deepEqual(lostIds, ['a_claude_pro', 'a_cursor', 'a_openai_plus']);
+  assert.deepEqual(recoverableIds, ['a_github']);
 });
 
 test('simulate(c_hk) 通过 Google Play 中介传递付款中断到 Claude Pro', () => {
@@ -65,7 +67,8 @@ test('CLI 支持 simulate、migrate 与两种旧式调用', () => {
   const profile = path.join(ROOT, 'schema', 'lifeline-profile.example.json');
   const run = (...args) => execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
   const legacy = run(profile, 'a_google_main');
-  assert.match(legacy, /直接失联账号 \(4\)/);
+  assert.match(legacy, /彻底失联（无备用找回\/设备） \(3\)/);
+  assert.match(legacy, /登录断开但可救回 \(1\): GitHub 主力/);
   assert.equal(run('simulate', profile, 'a_google_main'), legacy);
   assert.match(run(profile), /假如「.+」出事推演/);
   const migration = run('migrate', profile, 'ph_cn_main');

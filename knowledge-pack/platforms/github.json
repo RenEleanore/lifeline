@@ -3,7 +3,7 @@
   "name": "GitHub",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 3,
     "why": "可以无通知停用，两步验证全丢官方不恢复，申诉靠人工。",

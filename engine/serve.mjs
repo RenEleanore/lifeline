@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -101,6 +101,15 @@ function createServer() {
             return;
           }
           const text = JSON.stringify(body, null, 2) + '\n';
+          if (existsSync(profilePath)) {
+            const histDir = path.join(path.dirname(profilePath), '.lifeline-history');
+            mkdirSync(histDir, { recursive: true });
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const base = path.basename(profilePath, '.json');
+            copyFileSync(profilePath, path.join(histDir, `${base}.${stamp}.json`));
+            const snaps = readdirSync(histDir).filter((f) => f.startsWith(`${base}.`) && f.endsWith('.json')).sort();
+            while (snaps.length > 10) unlinkSync(path.join(histDir, snaps.shift()));
+          }
           writeFileSync(profilePath, text, 'utf8');
           const stat = statSync(profilePath);
           sendJson(res, 200, { ok: true, mtimeMs: stat.mtimeMs, signature: profileSignature(text), file: profilePath });

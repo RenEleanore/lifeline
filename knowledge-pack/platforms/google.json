@@ -3,7 +3,7 @@
   "name": "Google",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 3,
     "why": "账号全球可注册，违规可停整个账号，删掉的邮箱永不能再用。",

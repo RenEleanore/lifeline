@@ -349,10 +349,21 @@ function simulateNode(startId, nodes, outgoingBySource, incomingByTarget, backed
   }
 
   const lost = [];
+  const recoverable = [];
   for (const id of downNodes) {
     if (id === startId) continue;
     const node = nodes.get(id);
-    if (node?.nodeType === 'account') lost.push({ id, title: node.title });
+    if (node?.nodeType === 'account') {
+      const incoming = incomingByTarget.get(id) ?? [];
+      const via = incoming
+        .filter((l) => (l.rel === 'recover' || l.rel === 'twofa' || l.rel === 'device') && !downNodes.has(l.from))
+        .map((l) => nodes.get(l.from)?.title ?? l.from);
+      if (via.length > 0) {
+        recoverable.push({ id, title: node.title, via: [...new Set(via)] });
+      } else {
+        lost.push({ id, title: node.title });
+      }
+    }
     degradedMap.delete(id);
   }
 
@@ -362,11 +373,16 @@ function simulateNode(startId, nodes, outgoingBySource, incomingByTarget, backed
     .map(([id, reason]) => ({ id, reason }));
 
   const activeAccountTotal = Array.from(nodes.values()).filter((n) => n.nodeType === 'account' && n.id !== startId).length;
-  const affectedAccounts = new Set([...lost.map((x) => x.id), ...degraded.filter((x) => nodes.get(x.id)?.nodeType === 'account').map((x) => x.id)]);
+  const affectedAccounts = new Set([
+    ...lost.map((x) => x.id),
+    ...recoverable.map((x) => x.id),
+    ...degraded.filter((x) => nodes.get(x.id)?.nodeType === 'account').map((x) => x.id),
+  ]);
 
   return {
     target: nodes.get(startId)?.title ?? startId,
     lost,
+    recoverable,
     degraded,
     paymentDisrupted,
     safeCount: Math.max(0, activeAccountTotal - affectedAccounts.size),
@@ -431,8 +447,10 @@ if (isMain) {
   const kb = loadKnowledgePack(kbDir);
   const report = analyze(profile, kb);
 
+  const dates = Array.from(kb.values()).map((c) => c.verifiedAt).filter(Boolean).sort();
+  const oldestDate = dates[0] || '未知';
   console.log(`=== Lifeline 确定性图谱推演报告 ===`);
-  console.log(`已加载知识包：${kb.size} 个平台`);
+  console.log(`已加载知识包：${kb.size} 个平台（规则核对日期：${oldestDate}，仅作排雷参考，请以官网最新条款为准）`);
   console.log(`档案概览：账号 ${report.summary.accountCount} 个（活跃 ${report.summary.activeAccountCount}）｜ 底子 ${report.summary.assetCount} 个 ｜ 关系线 ${report.summary.linkCount} 条`);
   console.log(`\n[命门节点 TOP]`);
   for (const h of report.hubs) {
@@ -451,7 +469,8 @@ if (isMain) {
   } else if (targetId) {
     const sim = report.simulate(targetId);
     console.log(`\n[假如「${sim.target}」出事推演]`);
-    console.log(`- 直接失联账号 (${sim.lost.length}): ${sim.lost.map((x) => x.title).join('、') || '无'}`);
+    console.log(`- 彻底失联（无备用找回/设备） (${sim.lost.length}): ${sim.lost.map((x) => x.title).join('、') || '无'}`);
+    console.log(`- 登录断开但可救回 (${sim.recoverable.length}): ${sim.recoverable.map((x) => `${x.title}（靠 ${x.via.join('、')}）`).join('；') || '无'}`);
     console.log(`- 降级/风控受影响 (${sim.degraded.length}): ${sim.degraded.map((x) => x.reason).join('；') || '无'}`);
     console.log(`- 付款中断 (${sim.paymentDisrupted.length}): ${sim.paymentDisrupted.map((x) => x.reason).join('；') || '无'}`);
   }
