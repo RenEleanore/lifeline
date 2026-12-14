@@ -3,7 +3,7 @@
   "name": "DeepSeek",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "登录方式按地区分得很死，设备环境异常会直接停用或拦登录，停用后只能走表单申诉。",
@@ -212,10 +212,7 @@
           "date": "2026-11-29"
         }
       ],
-      "conflict": null,
-      "machine": {
-        "forbidReuseBannedEmail": false
-      }
+      "conflict": null
     },
     {
       "id": "deepseek.B1.phone_limit",
@@ -692,7 +689,10 @@
           "date": "2026-11-29"
         }
       ],
-      "conflict": null
+      "conflict": null,
+      "machine": {
+        "forbidReuseBannedEmail": true
+      }
     },
     {
       "id": "deepseek.F6.after_ban",

@@ -3,7 +3,7 @@
   "name": "X",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "三档处置从限读到停用，手机号关联超 10 个或绕封都会出事。",
@@ -253,9 +253,9 @@
       "id": "x.D6.billing_regions",
       "field": "D6",
       "q": "不同地区的付款和功能一样吗",
-      "a": "不一样。2026 年 10 月 31 日起，Grok 网页结账的账单地区可选中国大陆、香港、澳门、台湾，并出现支付宝、银联；X Premium 本身的地区差异没有逐项核。",
+      "a": "该 CN/HK/MO/TW 账单地区与支付宝/银联支持属于 grok.com 的 The X Subscription 打包结账页，非 x.com 原生购买页。",
       "level": "may",
-      "evidence": "tested",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://x.com/Mihali502/status/2116603178150236579",

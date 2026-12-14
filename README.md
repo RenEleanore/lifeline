@@ -62,27 +62,40 @@
 
 ## 快速体验（无需安装任何依赖）
 
-1. **看离线关系图 / PWA 安装**：直接用浏览器打开 [demo/index.html](demo/index.html)（或 GitHub Pages 在线地址）。纯前端本地运行，支持浏览器地址栏一键「安装应用」离线使用；把 `.lifeline.json` 拖进页面任意位置即可出图。
-2. **三档隐私无痛导入导出**：点击左下角「网盘备份 / 协议导入」按钮（`⇅`），支持导出 `full`（全量存个人网盘）、`masked`（脱敏版喂给 AI）、`structure`（纯拓扑）三种 `.lifeline.json`，也支持把 AI Skill 生成的档案直接拖回网页还原整张图。
-3. **跑一遍确定性图谱推演**（需 Node.js >= 18）：
+1. **看离线关系图 / PWA 安装**：直接用浏览器打开 [demo/index.html](demo/index.html)（或 GitHub Pages 在线地址）。纯前端本地运行，支持浏览器地址栏一键「安装应用」离线使用；内含「指南」页签新手引导，把 `.lifeline.json` 拖进页面任意位置即可出图。
+2. **三档隐私无痛导入导出 & 增量补丁**：点击左下角「网盘备份 / 协议导入」按钮（`⇅`），支持导出 `full`（全量存个人网盘）、`masked`（脱敏版喂 AI）、`structure`（纯拓扑）和压缩直达链接（`#pz=`），也支持粘贴 AI 回复的 `lifeline-patch/0.1` 局部增量补丁直接预览合并。
+3. **本地双向自动同步（推荐电脑端配合 AI 使用）**（需 Node.js >= 18）：
+   ```bash
+   node engine/serve.mjs
+   ```
+   自动初始化档案并打开 `http://127.0.0.1:18790/`：你在网页里修改会自动写回磁盘，AI 改完本地 JSON 后网页 2.5 秒内自动同步刷新。
+4. **跑一遍确定性图谱推演**：
    ```bash
    node engine/analyze.mjs schema/lifeline-profile.example.json
    ```
-   也可以指定模拟某个节点出事（例如主力 Gmail `m_gmail_main`）：
+   也可以指定模拟某个节点出事（例如 Google 主力号 `a_google_main`）：
    ```bash
-   node engine/analyze.mjs schema/lifeline-profile.example.json m_gmail_main
+   node engine/analyze.mjs schema/lifeline-profile.example.json a_google_main
    ```
-3. **作为 Agent Skill 使用**：将 `skill/SKILL.md` 及本仓库目录挂载到支持 SKILL.md 的编码/助理 Agent（如 Claude Code、Codex、Antigravity 等），即可边聊天边生成你的脱敏账号档案图并按证据查风控。
+5. **运行自动化测试与知识包同源校验**：
+   ```bash
+   npm test
+   npm run sync-pack:check
+   ```
+6. **作为 Agent Skill 使用**：将 `skill/SKILL.md` 及本仓库目录挂载到支持 SKILL.md 的编码/助理 Agent（如 Claude Code、Codex、Antigravity 等），即可边聊天边生成你的脱敏账号档案图并按证据查风控。
 
 ---
 
 ## 目录说明
 
-- `demo/index.html`：单文件离线关系图应用（v29 设计稿，零服务端依赖）。
+- `demo/index.html`：单文件离线关系图应用（PWA，零服务端依赖，含「指南」页）。
 - `knowledge-pack/`：20 个核心平台（Claude、OpenAI、Cursor、Google、Apple、GitHub、PayPal、Telegram、X 等）共 948 条结构化事实、证据等级（`official` / 社区 / `unknown`）与裁决日志 `_rulings.md`。
 - `engine/analyze.mjs`：纯函数确定性推演引擎（命门识别、`impossible` 冲突拦截、多米诺骨牌失效推演 `simulate`、安全换绑清单 `migrate`）。
-- `schema/lifeline-profile.example.json`：脱敏示例档案（`lifeline-profile/0.1`）。
-- `skill/SKILL.md`：AI 助手接入说明（聊天建图 + 强制调引擎 + 强制按 `factId` 溯源）。
+- `engine/serve.mjs`：零依赖本地双向同步服务器（自动注入本地同步标记，支持实时读写 `.lifeline.json`）。
+- `scripts/sync-pack.mjs`：零依赖同源同步与校验脚本（确保 `knowledge-pack/` 与 `demo/index.html` 内嵌 `window.DIGEST` 一致）。
+- `schema/`：`lifeline-profile.example.json`（健康基线示例）与 `lifeline-profile.conflict-demo.json`（冲突演示档案）。
+- `test/`：零依赖 `node --test` 自动化测试套件。
+- `skill/SKILL.md`：AI 助手接入说明（聊天建图 + `lifeline-patch/0.1` 增量补丁 + 强制调引擎 + 强制按 `factId` 溯源）。
 - `docs/10-档案与知识包格式.md`：完整数据协议与一致性校验规范。
 
 ---

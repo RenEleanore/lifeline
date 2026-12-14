@@ -3,7 +3,7 @@
   "name": "Cursor",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "没有自带两步验证，邮箱改不了，地区不对就少模型。",
@@ -149,19 +149,24 @@
       "id": "cursor.A7.email_fixed",
       "field": "A7",
       "q": "能不能改邮箱",
-      "a": "不能。现有账号的邮箱不能改，客服也不能手动改；换邮箱只能取消订阅、删号，再用新邮箱重建。",
-      "level": "impossible",
+      "a": "已支持自助更换邮箱：2026-11-30 起 Cursor 更名为 Grok Build；按 SpaceXSI 文档（11-23），可在 grok.com/dashboard/my-settings 经 accounts.x.ai 自助改绑邮箱，订阅与历史记录保留。",
+      "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://cursor.com/help/account-and-billing/change-email",
           "quote": "“There is no way to change the email on an existing account.”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://docs.grok.com/build/agents-window/help/account-and-billing/change-email",
+          "quote": "支持经 accounts.x.ai 自助改绑邮箱（2026-11-23）",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null,
       "machine": {
-        "canChangeEmail": false
+        "canChangeEmail": true
       }
     },
     {

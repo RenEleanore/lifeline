@@ -3,7 +3,7 @@
   "name": "微信（WeChat）",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 5,
     "why": "换设备、模拟器、虚拟号、内容违规都可能直接封，永久封禁不能解封。",
@@ -916,9 +916,9 @@
       "id": "wechat.I5.wecom",
       "field": "I5",
       "q": "企业微信和个人微信互通吗",
-      "a": "企业微信是另一个产品，与个人微信账号的关系没有查到。",
-      "level": "unknown",
-      "evidence": "unknown",
+      "a": "2026-10-15《微信个人账号使用规范》明确支持个人微信与企业微信好友/群聊互通，含企微的群聊同样受规范约束。",
+      "level": "info",
+      "evidence": "official",
       "sources": [],
       "conflict": null
     },

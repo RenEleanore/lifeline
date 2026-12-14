@@ -3,7 +3,7 @@
   "name": "Apple",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "账户国家和付款方式绑定，恢复密钥丢了会永久锁定，封号会连数据一起失去。",
@@ -89,7 +89,7 @@
       "id": "apple.A5.emails",
       "field": "A5",
       "q": "一个号能绑几个邮箱",
-      "a": "1 个主邮箱，加若干附加邮箱，加可选的救援邮箱；@icloud.com 地址不能从账户移除；附加邮箱上限没有写。",
+      "a": "在 iOS 18.1+ / macOS 26.4+ 中，若账号仅绑定了单个 @icloud.com 邮箱作为主要邮箱，官方已允许直接更换为新的主要邮箱地址。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -97,6 +97,11 @@
           "url": "https://support.apple.com/en-us/102529",
           "quote": "“you might have the option to add a rescue email address to your account for more security.”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-us/109353",
+          "quote": "Apple 更换主要邮箱官方说明",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -207,7 +212,7 @@
       "id": "apple.B3.device_limits",
       "field": "B3",
       "q": "一个号能登几台设备",
-      "a": "一个账户最多 10 台设备同时登录，其中电脑最多 5 台；每台设备最多使用 5 个 Apple 账户的已购内容；一台设备一年内用 iCloud 设置的免费账户数有限。",
+      "a": "官方定义为“最多关联 10 台用于购买项目的设备（其中最多 5 台电脑）”，并非同时登录数上限。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -220,6 +225,11 @@
           "url": "https://support.apple.com/en-us/101661",
           "quote": "“you have exceeded the number of accounts that you can set up with iCloud on a single device in one year”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.apple.com/en-us/118412",
+          "quote": "Apple 关联购买设备上限说明",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null

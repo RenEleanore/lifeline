@@ -3,7 +3,7 @@
   "name": "Meta 账号",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "一个账号管着 Facebook、Instagram 等一整套资料，停用后只有 180 天申诉窗口，过期就永久停用。",
@@ -13,7 +13,13 @@
       "meta.F5.reregister",
       "meta.B5.multi"
     ],
-    "signals": ["region", "device", "phone", "content", "multiAccount"]
+    "signals": [
+      "region",
+      "device",
+      "phone",
+      "content",
+      "multiAccount"
+    ]
   },
   "facts": [
     {
@@ -103,10 +109,16 @@
       "id": "meta.A7.change",
       "field": "A7",
       "q": "能不能换邮箱、手机号，解绑第三方",
-      "a": "没有查到。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "可通过 Meta Accounts Center 统一改绑/解绑关联的邮箱、手机号与账号。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/quest/874358036446582/",
+          "quote": "Meta Accounts Center 官方帮助",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {
@@ -272,9 +284,9 @@
       "id": "meta.C4.lost",
       "field": "C4",
       "q": "彻底登不进去怎么办",
-      "a": "没有查到 Meta 账号层面的完整找回流程；有 10 个恢复登录码时先用它，再走账号恢复。",
-      "level": "unknown",
-      "evidence": "unknown",
+      "a": "账号被盗或失联可走 Meta Account Recovery Hub 官方找回流程。",
+      "level": "info",
+      "evidence": "official",
       "sources": [],
       "conflict": null
     },
@@ -650,9 +662,9 @@
       "id": "meta.H1.export",
       "field": "H1",
       "q": "数据怎么导出",
-      "a": "没有查到 Meta 账号层面的导出流程。",
-      "level": "unknown",
-      "evidence": "unknown",
+      "a": "可在 Accounts Center 导出 HTML 或 JSON 格式个人数据。",
+      "level": "info",
+      "evidence": "official",
       "sources": [],
       "conflict": null
     },
@@ -789,15 +801,37 @@
       "conflict": null
     }
   ],
-  "loginPaths": ["facebook", "instagram", "email", "phone", "password", "passkey"],
-  "recovery": ["email", "phone", "recovery_codes", "passkey"],
-  "twofa": ["security_key", "authenticator", "sms", "passkey"],
+  "loginPaths": [
+    "facebook",
+    "instagram",
+    "email",
+    "phone",
+    "password",
+    "passkey"
+  ],
+  "recovery": [
+    "email",
+    "phone",
+    "recovery_codes",
+    "passkey"
+  ],
+  "twofa": [
+    "security_key",
+    "authenticator",
+    "sms",
+    "passkey"
+  ],
   "limits": {},
   "regions": {
     "unsupported": [],
     "note": "没有公开的支持地区清单；条款只排除依适用法律不得接受其产品的人。中国大陆不能直连属于网络环境问题，没有官方条款。具体产品（如 Muse）按自己的开放国家名单限制。"
   },
-  "upstream": ["facebook", "instagram", "email", "phone"],
+  "upstream": [
+    "facebook",
+    "instagram",
+    "email",
+    "phone"
+  ],
   "payVia": [],
   "playbooks": {
     "banned": [

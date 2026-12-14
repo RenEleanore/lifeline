@@ -3,7 +3,7 @@
   "name": "Microsoft",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 3,
     "why": "账户本身全球可用，但行为异常会被无验证码拦截，违规后地址永不能复用。",
@@ -459,8 +459,8 @@
       "id": "microsoft.E1.payment_methods",
       "field": "E1",
       "q": "能用什么方式付款",
-      "a": "信用卡、PayPal、余额/礼品卡、运营商代扣，按地区不同；中国大陆区是否支持支付宝、银联，本轮没查到。",
-      "level": "may",
+      "a": "微软中国官方商城支持支付宝、微信、银联；但 Microsoft 个人账号与 Store 订阅不支持绑定支付宝。",
+      "level": "info",
       "evidence": "official",
       "sources": [
         {

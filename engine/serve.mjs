@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +26,8 @@ const requestedPort = Number(process.argv[3] || process.env.PORT || 18790);
 
 if (!existsSync(profilePath)) {
   mkdirSync(path.dirname(profilePath), { recursive: true });
-  copyFileSync(EXAMPLE_PROFILE, profilePath);
+  const profile = JSON.parse(readFileSync(EXAMPLE_PROFILE, 'utf8'));
+  writeFileSync(profilePath, JSON.stringify({ ...profile, privacy: 'full' }, null, 2) + '\n', 'utf8');
   console.log(`已自动用示例模板初始化档案：${profilePath}`);
 }
 
@@ -36,6 +38,8 @@ function sendJson(res, status, payload) {
   });
   res.end(JSON.stringify(payload));
 }
+
+const profileSignature = (text) => createHash('sha256').update(text).digest('hex');
 
 function readJsonBody(req, limitBytes = 5 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -81,8 +85,9 @@ function createServer() {
       if (req.method === 'GET') {
         try {
           const stat = statSync(profilePath);
-          const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
-          sendJson(res, 200, { file: profilePath, mtimeMs: stat.mtimeMs, profile });
+          const text = readFileSync(profilePath, 'utf8');
+          const profile = JSON.parse(text);
+          sendJson(res, 200, { file: profilePath, mtimeMs: stat.mtimeMs, signature: profileSignature(text), profile });
         } catch (err) {
           sendJson(res, 500, { error: String(err?.message || err) });
         }
@@ -95,9 +100,10 @@ function createServer() {
             sendJson(res, 400, { error: 'Expected lifeline-profile/* JSON' });
             return;
           }
-          writeFileSync(profilePath, JSON.stringify(body, null, 2) + '\n', 'utf8');
+          const text = JSON.stringify(body, null, 2) + '\n';
+          writeFileSync(profilePath, text, 'utf8');
           const stat = statSync(profilePath);
-          sendJson(res, 200, { ok: true, mtimeMs: stat.mtimeMs, file: profilePath });
+          sendJson(res, 200, { ok: true, mtimeMs: stat.mtimeMs, signature: profileSignature(text), file: profilePath });
         } catch (err) {
           sendJson(res, 400, { error: String(err?.message || err) });
         }
@@ -121,6 +127,14 @@ function createServer() {
       });
       if (req.method === 'HEAD') {
         res.end();
+        return;
+      }
+      if (ext === '.html') {
+        const html = readFileSync(filePath, 'utf8').replace(
+          '</head>',
+          '<script>window.__LIFELINE_LOCAL_SYNC__=true;</script></head>'
+        );
+        res.end(html);
         return;
       }
       res.end(readFileSync(filePath));

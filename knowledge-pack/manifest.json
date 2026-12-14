@@ -1,7 +1,7 @@
 {
   "format": "lifeline-kb/0.1",
-  "version": "2026.12.11",
-  "generatedAt": "2026-12-11T13:09:51.641Z",
+  "version": "2026.12.14",
+  "generatedAt": "2026-12-14T13:39:48.514Z",
   "platformCount": 20,
   "totalFacts": 948,
   "platforms": [
@@ -10,7 +10,7 @@
       "name": "支付宝",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 53,
       "strictnessLevel": 4,
       "digested": true
@@ -20,7 +20,7 @@
       "name": "Claude",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 50,
       "strictnessLevel": 4,
       "digested": true
@@ -30,7 +30,7 @@
       "name": "Apple",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 47,
       "strictnessLevel": 4,
       "digested": true
@@ -40,7 +40,7 @@
       "name": "Cursor",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 53,
       "strictnessLevel": 4,
       "digested": true
@@ -50,7 +50,7 @@
       "name": "DeepSeek",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 55,
       "strictnessLevel": 4,
       "digested": true
@@ -60,7 +60,7 @@
       "name": "Gemini",
       "kind": "产品面",
       "parent": "google",
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 30,
       "strictnessLevel": 4,
       "digested": true
@@ -80,7 +80,7 @@
       "name": "Google Play",
       "kind": "商店付款面",
       "parent": "google",
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 29,
       "strictnessLevel": 4,
       "digested": true
@@ -100,7 +100,7 @@
       "name": "Grok",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 48,
       "strictnessLevel": 4,
       "digested": true
@@ -110,7 +110,7 @@
       "name": "Muse",
       "kind": "产品面",
       "parent": "meta",
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 55,
       "strictnessLevel": 4,
       "digested": true
@@ -120,7 +120,7 @@
       "name": "Meta 账号",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 55,
       "strictnessLevel": 4,
       "digested": true
@@ -130,7 +130,7 @@
       "name": "Microsoft",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 46,
       "strictnessLevel": 3,
       "digested": true
@@ -140,7 +140,7 @@
       "name": "ChatGPT",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 55,
       "strictnessLevel": 4,
       "digested": true
@@ -150,7 +150,7 @@
       "name": "PayPal",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 52,
       "strictnessLevel": 4,
       "digested": true
@@ -160,7 +160,7 @@
       "name": "Telegram",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 42,
       "strictnessLevel": 4,
       "digested": true
@@ -170,7 +170,7 @@
       "name": "微信（WeChat）",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 57,
       "strictnessLevel": 5,
       "digested": true
@@ -180,7 +180,7 @@
       "name": "WorkBuddy（含 CodeBuddy）",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 54,
       "strictnessLevel": 3,
       "digested": true
@@ -190,7 +190,7 @@
       "name": "X 里的 Grok",
       "kind": "产品面",
       "parent": "x",
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 44,
       "strictnessLevel": 4,
       "digested": true
@@ -200,7 +200,7 @@
       "name": "X",
       "kind": "账号",
       "parent": null,
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-14",
       "factsCount": 34,
       "strictnessLevel": 4,
       "digested": true

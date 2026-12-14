@@ -3,7 +3,7 @@
   "name": "Muse",
   "kind": "产品面",
   "parent": "meta",
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "只开放了七个国家，地区不对就进不了；Facebook 账号一有安全预警，Muse 会被直接断开，恢复只能提工单干等。",
@@ -125,10 +125,16 @@
       "id": "meta-muse.A8.team",
       "field": "A8",
       "q": "有没有团队或企业版",
-      "a": "muse.ai 有“Muse for Business”入口；个人账号与商业账号的关系没有查到。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "2026-12-10 已在澳大利亚推出 Muse for Small Business 商业版，经 Meta Business Manager 接入。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://about.fb.com/news/2026/12/muse-for-small-business-launches-in-australia/",
+          "quote": "Muse for Small Business 公告",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {
@@ -282,7 +288,7 @@
       "id": "meta-muse.C4.lost",
       "field": "C4",
       "q": "彻底登不进去怎么办",
-      "a": "Meta 账号本身走账号恢复；Muse 被断开时，页面提示“We disconnected Muse to protect your information. Submit a feedback ticket to reconnect.”，只能提反馈工单，没有单号，等数天到两周以上。",
+      "a": "需提交工单等待数天至两周；解封后界面会出现 RECONNECT 与 RESET 两个按钮，务必选 RECONNECT，误点 RESET 会永久清空虚拟机数据。",
       "level": "may",
       "evidence": "tested",
       "sources": [
@@ -335,7 +341,7 @@
       "id": "meta-muse.D1.regions",
       "field": "D1",
       "q": "哪些地区能用",
-      "a": "没有全球开放。已开放七个市场：美国、加拿大、日本、新加坡、墨西哥、澳大利亚、英国；中国大陆、香港、澳门、台湾都不在内。订阅要求身处已开放国家。",
+      "a": "截至 2026-12-10 已开放 10 个市场（美、加、日、新、墨、澳、英，及 12 月新开的巴西、欧盟、韩国）；中国大陆及港澳台仍全部不可用。",
       "level": "will",
       "evidence": "official",
       "sources": [
@@ -348,6 +354,11 @@
           "url": "https://www.meta.com/help/subscriptions/1021145227643680/",
           "quote": "“Be located in a country where Muse is available.”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://about.fb.com/news/2026/12/meet-muse-your-personal-ai-agent-now-in-the-eu/",
+          "quote": "2026-12 Muse 开放欧盟等新市场",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null,
@@ -760,10 +771,16 @@
       "id": "meta-muse.H1.export",
       "field": "H1",
       "q": "数据怎么导出",
-      "a": "没有查到 Muse 的单独导出入口。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "可在 Meta 账号内通过 Data controls -> Download 导出个人数据。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.meta.com/help/superintelligence/2225571704857152/",
+          "quote": "Meta 官方指南 Data controls 导出说明",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {

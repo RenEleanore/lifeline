@@ -1,0 +1,14 @@
+{
+  "name": "lifeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lifeline — 本地离线的账号依赖图体检、推演与变更顺序工具",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "sync-pack": "node scripts/sync-pack.mjs",
+    "sync-pack:check": "node scripts/sync-pack.mjs --check",
+    "serve": "node engine/serve.mjs",
+    "analyze": "node engine/analyze.mjs"
+  }
+}

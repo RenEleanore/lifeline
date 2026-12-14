@@ -3,7 +3,7 @@
   "name": "WorkBuddy（含 CodeBuddy）",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 3,
     "why": "平时不主动找麻烦，主要是违规接入和反代才会被处理；账号本身靠第三方登录，换错登录方式就进不去。",
@@ -427,7 +427,7 @@
       "id": "workbuddy.E5.subscription",
       "field": "E5",
       "q": "自动续费怎么关，能不能退",
-      "a": "连续包月和连续包年在到期前一天自动续费，可以随时取消；退款政策没有查到。",
+      "a": "国际站（workbuddy.ai）包月/加量包不支持退款，包年 7 天内未用可退；官方 FAQ 明确服务端模型用后即弃、不用于训练。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -435,6 +435,11 @@
           "url": "https://www.workbuddy.cn/docs/workbuddy/Pricing",
           "quote": "“连续包月和连续包年在到期日前一天自动续费，可随时取消。”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://www.workbuddy.ai/docs/zh/workbuddy/From-Beginner-to-Expert-Guide/FAQ",
+          "quote": "WorkBuddy 官方 FAQ",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -632,10 +637,16 @@
       "id": "workbuddy.H2.delete",
       "field": "H2",
       "q": "怎么注销，多久能重注册",
-      "a": "没有查到注销流程和冷静期。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "可在网页或 App 内发起注销，有 15 天冷静期；会关联注销 CodeBuddy，且 15 天内同一手机号禁止重注册。",
+      "level": "will",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.workbuddy.cn/docs/workbuddy/Account-Cancellation",
+          "quote": "WorkBuddy 官方注销文档",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {

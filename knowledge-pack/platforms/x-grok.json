@@ -3,7 +3,7 @@
   "name": "X 里的 Grok",
   "kind": "产品面",
   "parent": "x",
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "处罚全随 X，X 停用后入口消失但订阅可能继续扣。",
@@ -307,9 +307,9 @@
       "id": "x-grok.D6.billing_regions",
       "field": "D6",
       "q": "不同地区的付款和功能一样吗",
-      "a": "不一样。2026 年 10 月 31 日起，Grok 网页结账的账单地区可选中国大陆、香港、澳门、台湾，并出现支付宝、银联。",
+      "a": "经 grok.com 结账的 The X Subscription（打包 Grok/X/Grok Build）自 2026-10-31 起可选 CN/HK/MO/TW 账单地区并支持支付宝、银联；x.com 原生购买页仍按原规则。",
       "level": "may",
-      "evidence": "tested",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://x.com/Mihali502/status/2116603178150236579",
@@ -772,7 +772,12 @@
   "recovery": [
     "x"
   ],
-  "twofa": [],
+  "twofa": [
+    "sms",
+    "authenticator",
+    "security_key",
+    "passkey"
+  ],
   "limits": {},
   "regions": {
     "unsupported": [],

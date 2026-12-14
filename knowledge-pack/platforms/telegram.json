@@ -3,7 +3,7 @@
   "name": "Telegram",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "号码就是账号，虚拟号可能一注册就被限，号码没了官方帮不了。",
@@ -570,10 +570,16 @@
       "id": "telegram.H1.export",
       "field": "H1",
       "q": "数据怎么导出",
-      "a": "桌面端设置里有导出入口，但官方步骤本轮没有取到原文，未核实。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "可通过 Telegram Desktop 客户端 Settings > Advanced > Export Telegram data 导出 JSON 或 HTML。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://core.telegram.org/import-export",
+          "quote": "Telegram Desktop 导出官方说明",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {

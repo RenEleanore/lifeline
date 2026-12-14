@@ -30,7 +30,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 | 运行场景 | 判别特征 | 最顺手的闭环方式 |
 |---|---|---|
 | **场景 1：电脑本地 Agent** | 有终端、能读写本地文件（Antigravity / Codex / Claude Code / 本地 OpenClaw） | 1. 用 `node <root>/engine/analyze.mjs <file> [nodeId]` 做确定性推演；<br>2. 用 `node <root>/engine/serve.mjs <file>` 启动本地联动页 `http://127.0.0.1:18790/`——对话里改完本地 `.lifeline.json`，网页 2.5 秒内自动同步刷新；网页里改完也自动回写同一份文件。 |
-| **场景 2：手机端 / 网页端 / 纯聊天 Bot** | 无终端、跑不了 Node、找不到本地路径 | 1. **接收档案**：请用户在网页点 `⇅` →「📋 复制脱敏 JSON 给 AI」，直接把 JSON 贴到聊天框；<br>2. **返回结果**：你改好或新建后，直接把脱敏 JSON 放进 ```` ```json ```` 代码块，提示用户打开 `https://reneleanore.github.io/lifeline/` 点 `⇅` → **「粘贴 JSON 文本直接出图」**（无需保存或上传文件）；<br>3. **降级核对声明**：无终端时**必须明确告知用户“当前环境无法运行本地图谱脚本，以下为人工核对结论”**，仍严格读取知识包（若可访问）与 4 条风控底线（单点登录无备选、已封邮箱复用、不支持地区与共享代理、一机多号超限）逐条排查。 |
+| **场景 2：手机端 / 网页端 / 纯聊天 Bot** | 无终端、跑不了 Node、找不到本地路径 | 1. **接收档案**：请用户在网页点 `⇅` →「📋 复制脱敏 JSON 给 AI」，直接把 JSON 贴到聊天框；<br>2. **增量返回（推荐）**：当用户已有档案、只改几个账号或连线时，**优先输出 `lifeline-patch/0.1` 局部补丁**（见第四节第 3 条），避免上万字符全量输出被截断丢号；新建完整档案再输出 `lifeline-profile/0.1`；<br>3. **降级核对声明**：无终端时**必须明确告知用户“当前环境无法运行本地图谱脚本，以下为人工核对结论”**，仍严格读取知识包（若可访问）与 4 条风控底线（单点登录无备选、已封邮箱复用、不支持地区与共享代理、一机多号超限）逐条排查。 |
 | **场景 3：连网盘的云端助理** | 可读写 Google Drive / OneDrive / iCloud（如 `muse`） | 约定统一读写网盘固定路径的 `.lifeline.json`（推荐 `masked` 或个人加密备份），用户电脑/手机打开网页即可一键导入导出。 |
 
 ---
@@ -83,3 +83,16 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 - `accounts[].status`：`active` | `banned` | `closed` | `abandoned` | `unsure`
 - `assets[].kind`：`email` | `phone` | `card` | `payChannel` | `network` | `device` | `authenticator` | `recoveryCodes` | `id` | `person`
 - `links[].rel`：`loginVia` | `loginEmail` | `loginPhone` | `verifyPhone` | `twofa` | `recover` | `pays` | `network` | `device`（需多条件同时满足才能登录时，在同一组连线上标相同 `"group": "g1"`）
+
+### 3. 局部增量补丁 `lifeline-patch/0.1`（手机端增量更新优先使用）
+```json
+{
+  "format": "lifeline-patch/0.1",
+  "upsertAccounts": [{ "id": "a_cursor", "platform": "cursor", "label": "Cursor Pro", "status": "active" }],
+  "removeAccountIds": [],
+  "upsertAssets": [],
+  "removeAssetIds": [],
+  "addLinks": [{ "from": "c_hk", "to": "a_cursor", "rel": "pays" }],
+  "removeLinks": [{ "from": "c_old", "to": "a_cursor", "rel": "pays" }]
+}
+```

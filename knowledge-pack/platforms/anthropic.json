@@ -3,7 +3,7 @@
   "name": "Claude",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "不在支持地区使用会被封，封后邮箱永不能再注册，申诉推翻率约一成。",
@@ -78,14 +78,19 @@
       "id": "anthropic.A3.apple_login",
       "field": "A3",
       "q": "能不能用 Apple 账号登录",
-      "a": "说不准。官方帮助没有列 Apple 登录；有第三方实测称登录页另有 Continue with Apple，但官方一直没确认。不要把它当成可靠的第二条路。",
-      "level": "may",
-      "evidence": "rumor",
+      "a": "支持 Continue with Apple 登录（2026-12-09 官方帮助文档已明确列明）。",
+      "level": "info",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://coyeb.com/claude-login/",
           "quote": "“第三方核查（2026-11-17）称登录页有 Continue with Apple，并提供 Hide My Email 中继地址的登录法”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
+          "quote": "官方登录方式包含 Continue with Apple",
+          "date": "2026-12-14"
         }
       ],
       "conflict": {
@@ -173,7 +178,7 @@
       "id": "anthropic.A7.phone_locked",
       "field": "A7",
       "q": "能不能改手机号或解绑手机号",
-      "a": "不能。手机号一旦验证过，就不能改，也没有自助解绑；号码超出上限时，只能登录其中一个号联系客服解绑。",
+      "a": "注册时验证的手机号绑定后不可自助更改（canChangePhone: false）；但 2FA 短信验证手机号可在网页端自助更换。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -328,7 +333,7 @@
       "id": "anthropic.C1.sms_2fa",
       "field": "C1",
       "q": "两步验证支持哪些方式",
-      "a": "只看到短信验证码一种：开启后，登录时往验证过的手机号发码。没有看到验证器 App、Passkey、硬件密钥或备用码的官方设置说明；设置入口是否已经对所有人开放，还没查到。",
+      "a": "2026-12-09 官方 2FA 指南已上线网页端 SMS 2FA 设置与自助换号（Enterprise/SSO 账号除外）。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -336,6 +341,11 @@
           "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
           "quote": "“If you turn on two-step verification by text message, we text the number you set up for it: verification codes when you set it up and when you sign in.”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/18927075-use-two-step-verification-by-text-message",
+          "quote": "支持网页端设置与更换 SMS 2FA 手机号",
+          "date": "2026-12-14"
         }
       ],
       "conflict": {
@@ -867,9 +877,9 @@
       "id": "anthropic.C1.setup_availability_unknown",
       "field": "C1",
       "q": "两步验证的设置入口是不是所有人都能看到",
-      "a": "说不准。官方只有短信两步验证的字样，没有设置说明页。",
-      "level": "unknown",
-      "evidence": "unknown",
+      "a": "已开放：个人版可在网页端安全设置中开启和更换 SMS 2FA 手机号。",
+      "level": "info",
+      "evidence": "official",
       "sources": [],
       "conflict": null
     },
@@ -897,10 +907,16 @@
       "id": "anthropic.I3.training_unknown",
       "field": "I3",
       "q": "对话数据会不会用于训练、能不能关",
-      "a": "这一轮没有重新核到官方原文，说不准。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "消费级默认 Opt-out（可在 Privacy 设置关闭），无痕聊天不用于训练；商业版默认不用于模型训练。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training",
+          "quote": "Claude Privacy 官方模型训练政策",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {
@@ -917,7 +933,8 @@
   "loginPaths": [
     "email_link",
     "google",
-    "sso"
+    "sso",
+    "apple"
   ],
   "recovery": [
     "email_link",

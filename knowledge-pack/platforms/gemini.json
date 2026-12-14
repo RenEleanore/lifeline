@@ -3,7 +3,7 @@
   "name": "Gemini",
   "kind": "产品面",
   "parent": "google",
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "按面卡地区，网络对了账号国家不对也不行；违规会升级到整个 Google 账号。",
@@ -147,7 +147,7 @@
       "id": "gemini.D1.regions",
       "field": "D1",
       "q": "中国大陆、香港、澳门、台湾能不能用",
-      "a": "按产品面分裂：网页版名单 242 个地区，香港、澳门、台湾都在，中国大陆只对 Workspace 账号开放；移动 App 名单不同；Gemini 的编程接口和 AI Studio 230 个地区不含港澳和大陆、含台湾；Antigravity 含台湾，不含大陆、香港、澳门。",
+      "a": "2026-12-02 起 Google Antigravity 官方 FAQ 已新增支持香港、澳门（AI Studio 与 Gemini API 仍不含港澳和中国大陆）。",
       "level": "info",
       "evidence": "official",
       "sources": [
@@ -160,6 +160,11 @@
           "url": "https://antigravity.google/docs/faq",
           "quote": "“Google Antigravity is available in the following countries and territories.”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://antigravity.google/docs/faq/",
+          "quote": "Antigravity 官方支持地区已含香港、澳门",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -258,9 +263,9 @@
       "id": "gemini.D7.mainland_access",
       "field": "D7",
       "q": "中国大陆能不能直接连、应用商店有没有",
-      "a": "中国大陆个人号不受支持（只对 Workspace 账号开放），需先解决网络直连；报错常见“Gemini isn't currently supported in your country.”。港澳网页和 Android 可用，iPhone App 名单一度不含港澳，以官方移动名单为准。",
+      "a": "中国大陆 App Store 未上架且无法直连；香港 App Store 已上架 Gemini iOS App。",
       "level": "may",
-      "evidence": "tested",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://x.com/lzer2333/status/2124841915564872139",
@@ -271,6 +276,11 @@
           "url": "https://whizi.io/resources/gemini-not-available-in-your-country/",
           "quote": "“Hong Kong and Macau joined Google's web list between 23 and 30 March 2026. The iPhone list and the Gemini API list still leave both out as of October 2026”",
           "date": "2026-11-29"
+        },
+        {
+          "url": "https://apps.apple.com/hk/app/google-gemini/id6477489729",
+          "quote": "香港 App Store 已上架 Google Gemini",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -401,9 +411,9 @@
       "id": "gemini.F7.batch_bans",
       "field": "F7",
       "q": "近半年有没有成批封号",
-      "a": "有。2026 年 11 月 13 日起，用第三方命令行工具以 Antigravity 或 AI 订阅调用模型的账号被批量停用；2026 年 11 月 18 日起，用漏洞领 $0 Ultra 的账号被停用。",
-      "level": "info",
-      "evidence": "tested",
+      "a": "11-13 起曾出现 CLI 批量误封；12-10 Google 官方已对误封账号自动重置，并上线“首次复核恢复、二次违规永封”新规。",
+      "level": "will",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://x.com/LBaoheng24070/status/2125594489876349415",
@@ -419,6 +429,11 @@
           "url": "https://x.com/longyudev/status/2125881323671978459",
           "quote": "“漏洞订阅批量停用”",
           "date": "2026-11-27"
+        },
+        {
+          "url": "https://github.com/google-gemini/gemini-cli/discussions/20632",
+          "quote": "2026-12-10 官方自动重置误封并公布二次永封规则",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null

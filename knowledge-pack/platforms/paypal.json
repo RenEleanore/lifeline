@@ -3,7 +3,7 @@
   "name": "PayPal",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "风险模型不公开，账户说限就限，资金可冻 180 天。",
@@ -100,14 +100,19 @@
       "id": "paypal.A4.emails",
       "field": "A4",
       "q": "一个号最多能挂几个邮箱",
-      "a": "一个账户最多 8 个邮箱，同一邮箱不能同时属于两个账户；这是社区资深用户 2023 年的说法，可能过时。",
-      "level": "may",
-      "evidence": "rumor",
+      "a": "PayPal 官方规定个人账号最多关联 3 个邮箱、商家账号最多关联 8 个邮箱。",
+      "level": "info",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://www.paypal-community.com/t5/Managing-Account-Archives/Change-Country/td-p/3098031",
           "quote": "“一个账户最多 8 个邮箱；同一邮箱不能属于两个账户”（社区资深用户，2023）（转述）",
           "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/what-email-address-should-my-customers-use-to-send-payments-help275",
+          "quote": "PayPal 官方邮箱数量规定",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -135,14 +140,19 @@
       "id": "paypal.A7.change_country",
       "field": "A7",
       "q": "能不能改开户国家",
-      "a": "开户国家之后不能改；搬家要关掉旧号，在新国家开新号。这是 PayPal 社区版主 2023 年的回复，可能过时。",
-      "level": "may",
-      "evidence": "rumor",
+      "a": "PayPal 开户国家/地区不可更改，迁居其他国家需关闭原号并在新国家重开。",
+      "level": "impossible",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://www.paypal-community.com/t5/Managing-Account-Archives/Relocation-to-another-country/td-p/3046432",
           "quote": "“As PayPal is country specific, you cannot change your account from one country to another country.”",
           "date": "2026-11-27"
+        },
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/can-i-change-the-address-on-my-paypal-account-to-another-country-help210",
+          "quote": "PayPal 官方禁止跨国改区说明",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
@@ -354,7 +364,7 @@
       "q": "中国大陆、香港、澳门、台湾能不能开户",
       "a": "官方全球服务国家列表里有中国、中国香港、台湾；澳门没有在检索到的名单文字里出现。",
       "level": "info",
-      "evidence": "tested",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://www.paypal.com/us/webapps/mpp/country-worldwide",
@@ -858,10 +868,16 @@
       "id": "paypal.I5.venmo",
       "field": "I5",
       "q": "Venmo、Xoom 和 PayPal 账号互通吗",
-      "a": "Venmo、Xoom 是旗下的独立产品；账号是否互通没有查到。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "Xoom 可直接用 PayPal 登录；Venmo 自 2026-03-23 起支持与中国等 90+ 国家 PayPal 手机号互转。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://www.paypal.com/us/cshelp/article/sending-money-between-paypal--venmo-help1332",
+          "quote": "PayPal 与 Venmo 互转官方说明",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {

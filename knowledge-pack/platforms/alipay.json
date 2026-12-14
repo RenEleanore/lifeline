@@ -3,7 +3,7 @@
   "name": "支付宝",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "实名和交易风险判断是硬门槛，异常交易会止付或限制，申诉只能走客服和材料审核。",
@@ -14,7 +14,12 @@
       "alipay.F3.appeal",
       "alipay.F6.after_ban"
     ],
-    "signals": ["payment", "device", "ip", "multiAccount"]
+    "signals": [
+      "payment",
+      "device",
+      "ip",
+      "multiAccount"
+    ]
   },
   "facts": [
     {
@@ -435,9 +440,9 @@
       "id": "alipay.E3.fee",
       "field": "E3",
       "q": "价格和手续费怎么算",
-      "a": "从 2021-12-16 起，用港澳台和国外发行的卡支付要收服务费，金额以收银台为准。",
+      "a": "使用境外银行卡支付时，单笔交易 ≤ 200 元人民币免收 3% 手续费，超过 200 元整笔收取 3% 服务费；退款按比例退还。",
       "level": "info",
-      "evidence": "tested",
+      "evidence": "official",
       "sources": [
         {
           "url": "https://help.alipay.com/lab/help_detail.htm?help_id=201602966871",
@@ -798,16 +803,43 @@
       "conflict": null
     }
   ],
-  "loginPaths": ["phone", "email", "password", "qr", "taobao"],
-  "recovery": ["phone", "email", "identity_check", "support_call"],
-  "twofa": ["sms", "digital_certificate", "security_device", "biometric"],
+  "loginPaths": [
+    "phone",
+    "email",
+    "password",
+    "qr",
+    "taobao"
+  ],
+  "recovery": [
+    "phone",
+    "email",
+    "identity_check",
+    "support_call"
+  ],
+  "twofa": [
+    "sms",
+    "digital_certificate",
+    "security_device",
+    "biometric"
+  ],
   "limits": {},
   "regions": {
     "unsupported": [],
     "note": "大陆版与国际版支付宝并行；港澳台及海外用户走单独个人认证（通行证或护照）。大陆账户绑定国际卡单笔最高 5,000 美元、每年 50,000 美元。"
   },
-  "upstream": ["phone", "email", "id_card", "bank_card", "taobao"],
-  "payVia": ["alipay", "card_direct", "bank_transfer", "balance"],
+  "upstream": [
+    "phone",
+    "email",
+    "id_card",
+    "bank_card",
+    "taobao"
+  ],
+  "payVia": [
+    "alipay",
+    "card_direct",
+    "bank_transfer",
+    "balance"
+  ],
   "playbooks": {
     "banned": [
       "先在安全中心看限制原因，按提示做身份核验或交交易凭证。",

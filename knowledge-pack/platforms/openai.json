@@ -3,7 +3,7 @@
   "name": "ChatGPT",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "地区、付款卡和网络环境都会被查，违规停用后手机号不释放。",
@@ -993,10 +993,16 @@
       "id": "openai.I2.offline_unknown",
       "field": "I2",
       "q": "网页不登录能用到什么程度、能不能离线",
-      "a": "这一轮没有核到官方原文，说不准。",
-      "level": "unknown",
-      "evidence": "unknown",
-      "sources": [],
+      "a": "支持地区可在 chatgpt.com 免登录进行单轮/单段对话，无法保存历史或离线使用。",
+      "level": "info",
+      "evidence": "official",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/9125172-the-chatgpt-home-page",
+          "quote": "OpenAI 免登录使用说明",
+          "date": "2026-12-14"
+        }
+      ],
       "conflict": null
     },
     {

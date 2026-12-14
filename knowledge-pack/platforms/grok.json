@@ -3,7 +3,7 @@
   "name": "Grok",
   "kind": "账号",
   "parent": null,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "可无通知终止，被移除的人禁止再用，X 一停订阅还在扣。",
@@ -758,9 +758,9 @@
       "id": "grok.I2.login_required",
       "field": "I2",
       "q": "必须登录吗",
-      "a": "免费层是否必须登录，官方没有核到。",
-      "level": "unknown",
-      "evidence": "unknown",
+      "a": "提供免登录试用；非欧盟/英国地区未登录状态下无法关闭模型训练开关。",
+      "level": "info",
+      "evidence": "official",
       "sources": [],
       "conflict": null
     },

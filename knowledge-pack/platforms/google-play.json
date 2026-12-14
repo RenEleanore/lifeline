@@ -3,7 +3,7 @@
   "name": "Google Play",
   "kind": "商店付款面",
   "parent": "google",
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-14",
   "strictness": {
     "level": 4,
     "why": "Play 国家必须和居住国一致且 90 天才能改，虚拟卡不收。",
@@ -239,14 +239,19 @@
       "id": "google-play.E1.gift_card",
       "field": "E1",
       "q": "礼品卡有什么地区限制",
-      "a": "礼品卡有地区限制，只能在购买国兑换，币种必须和付款资料一致；新加坡区 2025 年 2 月 1 日起礼品卡及其余额作废。",
-      "level": "info",
+      "a": "新加坡礼品卡已于 2025-02-01 作废；Google Play 官方确认马来西亚礼品卡及预付余额自 2026-02-01 起作废。",
+      "level": "will",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.google.com/googleplay/answer/11564359?hl=en",
           "quote": "“Google Play gift cards are geo-restricted and can only be redeemed in the country of purchase.”",
           "date": "2026-11-27"
+        },
+        {
+          "url": "https://support.google.com/googleplay/answer/3422734?hl=en",
+          "quote": "Google Play 礼品卡与地区余额政策",
+          "date": "2026-12-14"
         }
       ],
       "conflict": null
