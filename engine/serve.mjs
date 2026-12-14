@@ -1,7 +1,9 @@
 import http from 'node:http';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { isLifelineProfile } from '../src/profile.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -25,7 +27,8 @@ const requestedPort = Number(process.argv[3] || process.env.PORT || 18790);
 
 if (!existsSync(profilePath)) {
   mkdirSync(path.dirname(profilePath), { recursive: true });
-  copyFileSync(EXAMPLE_PROFILE, profilePath);
+  const example = JSON.parse(readFileSync(EXAMPLE_PROFILE, 'utf8'));
+  writeFileSync(profilePath, JSON.stringify({ ...example, privacy: 'full' }, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
   console.log(`已自动用示例模板初始化档案：${profilePath}`);
 }
 
@@ -89,13 +92,26 @@ function createServer() {
         return;
       }
       if (req.method === 'POST') {
+        if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) {
+          sendJson(res, 403, { error: 'Expected same-origin request' });
+          return;
+        }
         try {
           const body = await readJsonBody(req);
-          if (!body || typeof body.format !== 'string' || !body.format.startsWith('lifeline-profile/')) {
-            sendJson(res, 400, { error: 'Expected lifeline-profile/* JSON' });
+          if (!isLifelineProfile(body)) {
+            sendJson(res, 400, { error: 'Expected valid lifeline-profile/0.1 JSON' });
             return;
           }
-          writeFileSync(profilePath, JSON.stringify(body, null, 2) + '\n', 'utf8');
+          const existing = statSync(profilePath);
+          if (req.headers['if-match'] && Number(req.headers['if-match']) !== existing.mtimeMs) {
+            sendJson(res, 409, { error: 'Profile changed on disk' });
+            return;
+          }
+          const temporary = `${profilePath}.${randomUUID()}.tmp`;
+          try {
+            writeFileSync(temporary, JSON.stringify(body, null, 2) + '\n', { encoding: 'utf8', mode: existing.mode });
+            renameSync(temporary, profilePath);
+          } finally { rmSync(temporary, { force: true }); }
           const stat = statSync(profilePath);
           sendJson(res, 200, { ok: true, mtimeMs: stat.mtimeMs, file: profilePath });
         } catch (err) {
@@ -108,7 +124,8 @@ function createServer() {
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const filePath = resolveDemoFile(reqUrl.pathname);
+      let filePath;
+      try { filePath = resolveDemoFile(reqUrl.pathname); } catch { /* Invalid URL escape. */ }
       if (!filePath) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not Found');
@@ -123,7 +140,8 @@ function createServer() {
         res.end();
         return;
       }
-      res.end(readFileSync(filePath));
+      const body = readFileSync(filePath);
+      res.end(ext === '.html' ? body.toString('utf8').replace('<head>', '<head>\n<script>window.__LIFELINE_LOCAL_SYNC__ = true;</script>') : body);
       return;
     }
 
@@ -143,9 +161,9 @@ function listenWithRetry(port, attemptsLeft = 20) {
     process.exit(1);
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Lifeline 本地联动页已启动：http://127.0.0.1:${port}/`);
+    console.log(`Lifeline 本地联动页已启动：http://127.0.0.1:${server.address().port}/`);
     console.log(`双向同步档案：${profilePath}`);
   });
 }
 
-listenWithRetry(Number.isFinite(requestedPort) && requestedPort > 0 ? requestedPort : 18790);
+listenWithRetry(Number.isFinite(requestedPort) && requestedPort >= 0 ? requestedPort : 18790);

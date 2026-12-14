@@ -11,6 +11,7 @@
       "id": "a_google_main",
       "platform": "google",
       "label": "Google 主力号",
+      "loginMethod": "password",
       "login": "demo***@gmail.com",
       "status": "active",
       "region": "US",
@@ -34,15 +35,6 @@
       "login": "bak***@outlook.com",
       "status": "banned",
       "region": "CN",
-      "note": ""
-    },
-    {
-      "id": "a_claude_retry",
-      "platform": "anthropic",
-      "label": "Claude 新试号（复用旧邮箱）",
-      "login": "bak***@outlook.com",
-      "status": "active",
-      "region": "US",
       "note": ""
     },
     {
@@ -94,7 +86,6 @@
     { "from": "ph_cn_main", "to": "a_google_main", "rel": "verifyPhone" },
     { "from": "ph_cn_main", "to": "a_claude_pro", "rel": "verifyPhone" },
     { "from": "ph_cn_main", "to": "a_claude_old", "rel": "verifyPhone" },
-    { "from": "ph_cn_main", "to": "a_claude_retry", "rel": "verifyPhone" },
     { "from": "ph_cn_main", "to": "a_openai_plus", "rel": "verifyPhone" },
     { "from": "ph_gg", "to": "a_github", "rel": "recover" },
     { "from": "c_hk", "to": "p_play", "rel": "pays" },

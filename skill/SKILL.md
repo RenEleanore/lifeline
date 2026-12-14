@@ -15,7 +15,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 ## 零、先看环境 & 零摩擦起手式（绝不逼用户打字“报菜名”）
 
 当用户第一次来、手里**还没有 `.lifeline.json`** 时，**禁止让用户在聊天框里逐个手敲几十个账号**。请先主动给这 **3 个零摩擦起手式**：
-1. **模板开局**：直接基于内置示例（重度 AI 账号包或精简日常包）起手，用户只说「把哪些换成我的、删掉哪些」即可。
+1. **模板开局**：网页首屏可选邮箱、手机号和卡各一项的轻量起手包，也可体验 40 号示例。
 2. **扔碎片清单直接清洗**：让用户把浏览器导出的**无密码站点列表**、手机备忘录或杂乱笔记直接贴过来，由你清洗成脱敏 `lifeline-profile/0.1` JSON。
 3. **直达可视化网页点一点**：
    - 有本地终端：运行 `node <root>/engine/serve.mjs` 拉起本地联动页（自动带示例模板与双向同步）；
@@ -30,7 +30,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 | 运行场景 | 判别特征 | 最顺手的闭环方式 |
 |---|---|---|
 | **场景 1：电脑本地 Agent** | 有终端、能读写本地文件（Antigravity / Codex / Claude Code / 本地 OpenClaw） | 1. 用 `node <root>/engine/analyze.mjs <file> [nodeId]` 做确定性推演；<br>2. 用 `node <root>/engine/serve.mjs <file>` 启动本地联动页 `http://127.0.0.1:18790/`——对话里改完本地 `.lifeline.json`，网页 2.5 秒内自动同步刷新；网页里改完也自动回写同一份文件。 |
-| **场景 2：手机端 / 网页端 / 纯聊天 Bot** | 无终端、跑不了 Node、找不到本地路径 | 1. **接收档案**：请用户在网页点 `⇅` →「📋 复制脱敏 JSON 给 AI」，直接把 JSON 贴到聊天框；<br>2. **返回结果**：你改好或新建后，直接把脱敏 JSON 放进 ```` ```json ```` 代码块，提示用户打开 `https://reneleanore.github.io/lifeline/` 点 `⇅` → **「粘贴 JSON 文本直接出图」**（无需保存或上传文件）；<br>3. **降级核对声明**：无终端时**必须明确告知用户“当前环境无法运行本地图谱脚本，以下为人工核对结论”**，仍严格读取知识包（若可访问）与 4 条风控底线（单点登录无备选、已封邮箱复用、不支持地区与共享代理、一机多号超限）逐条排查。 |
+| **场景 2：手机端 / 网页端 / 纯聊天 Bot** | 无终端、跑不了 Node、找不到本地路径 | 1. **接收档案**：请用户在网页点 `⇅` →「📋 复制脱敏 JSON 给 AI」，直接把 JSON 贴到聊天框；<br>2. **返回结果**：新建返回脱敏档案，修改返回下节的增量补丁。把 JSON 放进 ```` ```json ```` 代码块，提示用户打开 `https://reneleanore.github.io/lifeline/` 点 `⇅` → **「粘贴 JSON 文本直接出图」**（无需保存或上传文件）；<br>3. **降级核对声明**：无终端时**必须明确告知用户“当前环境无法运行本地图谱脚本，以下为人工核对结论”**，仍严格读取知识包（若可访问）与 4 条风控底线（单点登录无备选、已封邮箱复用、不支持地区与共享代理、一机多号超限）逐条排查。 |
 | **场景 3：连网盘的云端助理** | 可读写 Google Drive / OneDrive / iCloud（如 `muse`） | 约定统一读写网盘固定路径的 `.lifeline.json`（推荐 `masked` 或个人加密备份），用户电脑/手机打开网页即可一键导入导出。 |
 
 ---
@@ -38,7 +38,13 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 ## 二、工作流一：聊天建图与增量维护
 
 1. **建新图**：参考第四节的最小合法骨架与枚举，帮用户拆成 `accounts`、`assets`、`links`，默认生成 `privacy: "masked"`（邮箱脱敏如 `m***@gmail.com`，手机/卡号只留 `tail` 后 4 位）。
-2. **增量改旧图**：当用户说“把 Claude 换成港卡付款 / 新增一个 Cursor 号”时，**先读取用户已有 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`；本地环境直接写回同步文件，随后重跑 `analyze.mjs` 复检。
+2. **增量改旧图**：当用户说“把 Claude 换成港卡付款 / 新增一个 Cursor 号”时，**先读取用户已有 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`；本地环境直接写回同步文件，随后重跑 `analyze.mjs` 复检。手机或网页聊天环境返回 `lifeline-patch/0.1`，用 `operations` 数组保留用户已有 ID，只写实际变化。例如：
+
+   ```json
+   {"format":"lifeline-patch/0.1","operations":[{"op":"updateAccount","id":"a_cursor","changes":{"plan":{"renewDay":"12-20"}}}]}
+   ```
+
+   新增或删除账号、底子用 `addAccount` / `removeAccount`、`addAsset` / `removeAsset`，修改底子用 `updateAsset`。用 `addLink` / `removeLink` 显式变更连线，带上 `from`、`to`、`rel`，有分组时带 `group`。网页备份弹窗或「指南」的「复制 AI 一键建图提示词」可用于冷启动。
 
 ---
 
@@ -49,7 +55,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
    node <root>/engine/analyze.mjs <用户的档案路径.json> [要模拟的节点id]
    ```
    根据输出的 `hubs`（命门节点）、`issues`（带 `factId` 冲突）和 `simulate` 结果，按优先级列出**今天最该先处理的 1~3 件事**并附上真实 `factId`。
-2. **查平台风控规则与急救**：
+2. **查平台风控规则与急救**：用户可从「假如出事」结果底部复制脱敏急救上下文，内含事由、受影响账号和关系图。按对应平台的急救流程帮助排序。
    - 先读 `<root>/knowledge-pack/manifest.json` 定位平台文件 `<root>/knowledge-pack/platforms/<id>.json`。
    - 优先从 `playbooks`（`banned` / `lostLogin` / `payFail`）和 `facts` 提取经过核验的步骤与证据等级。
    - 严禁把 `impossible` 规则禁止的动作（例如：拿因违规被停用的 Claude 邮箱去重注册）写进建议里。
