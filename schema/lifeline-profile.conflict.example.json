@@ -1,0 +1,110 @@
+{
+  "format": "lifeline-profile/0.1",
+  "updatedAt": "2026-12-11T12:00:00Z",
+  "owner": {
+    "home": "CN",
+    "note": "示例脱敏档案：重度 AI 工具用户"
+  },
+  "privacy": "masked",
+  "accounts": [
+    {
+      "id": "a_google_main",
+      "platform": "google",
+      "label": "Google 主力号",
+      "login": "demo***@gmail.com",
+      "status": "active",
+      "region": "US",
+      "note": ""
+    },
+    {
+      "id": "a_claude_pro",
+      "platform": "anthropic",
+      "label": "Claude Pro 大号",
+      "login": "demo***@gmail.com",
+      "status": "active",
+      "plan": { "type": "paid", "name": "Pro", "renewOn": "2026-12-20", "via": "p_play" },
+      "region": "US",
+      "services": ["claude-code"],
+      "note": ""
+    },
+    {
+      "id": "a_claude_old",
+      "platform": "anthropic",
+      "label": "Claude 旧号（曾被封）",
+      "login": "bak***@outlook.com",
+      "status": "banned",
+      "region": "CN",
+      "note": ""
+    },
+    {
+      "id": "a_claude_retry",
+      "platform": "anthropic",
+      "label": "Claude 新试号（复用旧邮箱）",
+      "login": "bak***@outlook.com",
+      "status": "active",
+      "region": "US",
+      "note": ""
+    },
+    {
+      "id": "a_openai_plus",
+      "platform": "openai",
+      "label": "ChatGPT Plus",
+      "login": "demo***@gmail.com",
+      "status": "active",
+      "plan": { "type": "paid", "name": "Plus", "renewOn": "2026-12-25", "via": "c_hk" },
+      "region": "US",
+      "note": ""
+    },
+    {
+      "id": "a_cursor",
+      "platform": "cursor",
+      "label": "Cursor Pro",
+      "login": "demo***@gmail.com",
+      "status": "active",
+      "plan": { "type": "paid", "name": "Pro", "renewOn": "2026-12-18", "via": "c_hk" },
+      "region": "US",
+      "note": ""
+    },
+    {
+      "id": "a_github",
+      "platform": "github",
+      "label": "GitHub 主力",
+      "login": "demo***@gmail.com",
+      "status": "active",
+      "region": "GLOBAL",
+      "note": ""
+    }
+  ],
+  "assets": [
+    { "id": "m_gmail_main", "kind": "email", "label": "主力 Gmail", "account": "a_google_main" },
+    { "id": "ph_cn_main", "kind": "phone", "label": "国内主号", "country": "CN", "tail": "0001" },
+    { "id": "ph_gg", "kind": "phone", "label": "giffgaff", "country": "GB", "keepalive": "2026-12-28" },
+    { "id": "c_hk", "kind": "card", "label": "港卡借记卡", "country": "HK", "tail": "4321", "type": "debit" },
+    { "id": "p_play", "kind": "payChannel", "label": "Google Play 美区", "platform": "google-play", "account": "a_google_main", "country": "US" },
+    { "id": "n_proxy_shared", "kind": "network", "label": "共享节点（US）", "country": "US", "shared": true },
+    { "id": "d_phone", "kind": "device", "label": "主力手机" },
+    { "id": "o_auth", "kind": "authenticator", "label": "Google 身份验证器", "device": "d_phone" }
+  ],
+  "links": [
+    { "from": "a_google_main", "to": "a_claude_pro", "rel": "loginVia" },
+    { "from": "m_gmail_main", "to": "a_claude_pro", "rel": "loginEmail" },
+    { "from": "a_google_main", "to": "a_openai_plus", "rel": "loginVia" },
+    { "from": "m_gmail_main", "to": "a_cursor", "rel": "loginEmail" },
+    { "from": "m_gmail_main", "to": "a_github", "rel": "loginEmail" },
+    { "from": "ph_cn_main", "to": "a_google_main", "rel": "verifyPhone" },
+    { "from": "ph_cn_main", "to": "a_claude_pro", "rel": "verifyPhone" },
+    { "from": "ph_cn_main", "to": "a_claude_old", "rel": "verifyPhone" },
+    { "from": "ph_cn_main", "to": "a_claude_retry", "rel": "verifyPhone" },
+    { "from": "ph_cn_main", "to": "a_openai_plus", "rel": "verifyPhone" },
+    { "from": "ph_gg", "to": "a_github", "rel": "recover" },
+    { "from": "c_hk", "to": "p_play", "rel": "pays" },
+    { "from": "p_play", "to": "a_claude_pro", "rel": "pays" },
+    { "from": "c_hk", "to": "a_openai_plus", "rel": "pays" },
+    { "from": "c_hk", "to": "a_cursor", "rel": "pays" },
+    { "from": "n_proxy_shared", "to": "a_claude_pro", "rel": "network" },
+    { "from": "n_proxy_shared", "to": "a_openai_plus", "rel": "network" },
+    { "from": "o_auth", "to": "a_google_main", "rel": "twofa" },
+    { "from": "o_auth", "to": "a_github", "rel": "twofa" },
+    { "from": "d_phone", "to": "o_auth", "rel": "device" }
+  ]
+}

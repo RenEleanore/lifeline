@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN" data-brand="blue" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>液态玻璃预览 · Lifeline</title>
+<style>
+:root {
+  color-scheme: light;
+  --accent: #0071E3;
+  --ink: #142745;
+  --muted: #47617d;
+  --canvas: #e9f0fa;
+  --card: #fff;
+  --detail: #edf3fa;
+  --line: #cfdaea;
+  --mist-a: #72aafa;
+  --mist-b: #bcb6f2;
+  --mist-c: #d1e5fb;
+  --glass: rgb(249 252 255 / .66);
+  --rim: rgb(255 255 255 / .91);
+  --shade: rgb(30 53 89 / .22);
+}
+:root[data-brand="mint"] {
+  --accent: #08695F;
+  --mist-a: #7bd0b3;
+  --mist-b: #a8d8ce;
+  --mist-c: #f3eac4;
+  --canvas: #e6f2ed;
+  --detail: #eaf3f0;
+  --line: #cbded7;
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --ink: #f4f8ff;
+  --muted: #b6c8e0;
+  --canvas: #071328;
+  --card: #122239;
+  --detail: #192e47;
+  --line: #3a4e69;
+  --mist-a: #153f82;
+  --mist-b: #322c69;
+  --mist-c: #2a658a;
+  --glass: rgb(19 35 60 / .68);
+  --rim: rgb(223 239 255 / .43);
+  --shade: rgb(0 8 24 / .85);
+}
+:root[data-brand="mint"][data-mode="dark"] {
+  --canvas: #081f1d;
+  --card: #122e2c;
+  --detail: #1a3a34;
+  --line: #3d5751;
+  --mist-a: #14675b;
+  --mist-b: #355f6d;
+  --mist-c: #546037;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  color: var(--ink);
+  background: var(--canvas);
+  font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ambient { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.ambient::before {
+  content: "";
+  position: absolute; inset: -22%;
+  background: radial-gradient(ellipse at 19% 70%, var(--mist-c), transparent 38%),
+    radial-gradient(ellipse at 69% 35%, var(--mist-a), transparent 41%),
+    radial-gradient(ellipse at 84% 62%, var(--mist-b), transparent 39%);
+  animation: drift 20s ease-in-out infinite alternate;
+}
+.ambient::after {
+  content: "";
+  position: absolute; inset: 0;
+  opacity: .35;
+  background: repeating-radial-gradient(ellipse 85% 60% at 92% 2%, transparent 0 39px, var(--rim) 40px, transparent 41px 61px);
+  mask-image: linear-gradient(238deg, #000, transparent 62%);
+}
+@keyframes drift { to { transform: translate3d(-5%, 7%, 0) scale(1.07); } }
+.wrap { width: min(100% - 48px, 1060px); margin-inline: auto; }
+header {
+  padding: 30px 0 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--shade); font-size: .82rem; font-weight: 680;
+}
+.wordmark { display: flex; align-items: center; gap: 10px; }
+.mark { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: white; }
+.mark::before { content: "✦"; font-size: 17px; }
+main {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(26px, 6vw, 96px);
+  padding: clamp(45px, 10vh, 100px) 0 200px;
+}
+h1, h2, p { margin: 0; }
+h1 { margin: 9px 0 15px; font-size: clamp(3.3rem, 8vw, 6.5rem); line-height: 1.04; letter-spacing: -.025em; }
+.kicker { color: var(--muted); font-size: .85rem; font-weight: 700; letter-spacing: .14em; }
+.intro { color: var(--muted); max-width: 31ch; }
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  backdrop-filter: blur(24px) saturate(1.22);
+  box-shadow: 0 0 0 1px var(--shade), 0 14px 36px -12px var(--shade),
+    inset 0 1px var(--rim), inset 0 -1px var(--rim);
+}
+@supports not (backdrop-filter: blur(1px)) { .glass { background: var(--card); } }
+.segment {
+  position: relative; isolation: isolate; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column;
+  width: min(100%, 340px); margin-top: 24px; padding: 4px; border-radius: 26px;
+}
+.segment button, .capsule { border: 0; background: transparent; min-height: 44px; border-radius: 22px; font-size: .87rem; font-weight: 700; }
+.segment button[aria-pressed="true"] { color: white; }
+.thumb {
+  position: absolute; z-index: -1; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3);
+  border-radius: 22px; background: var(--accent); pointer-events: none;
+  box-shadow: inset 0 1px rgb(255 255 255 / .65), 0 3px 10px var(--shade);
+  transform: translateX(calc(var(--selected, 0) * 100%));
+}
+.card {
+  min-width: 0; padding: clamp(18px, 3.5vw, 38px); border-radius: 30px; background: var(--card);
+  border: 1px solid var(--line); box-shadow: 0 24px 60px -42px var(--shade);
+}
+.card h2 { font-size: 1rem; font-weight: 700; }
+.value { display: flex; align-items: baseline; gap: 7px; margin-block: 12px 20px; }
+.value strong { font-size: clamp(3.2rem, 7vw, 5.8rem); line-height: 1; letter-spacing: -.08em; font-variant-numeric: tabular-nums; }
+.value span { color: var(--muted); font-size: .9rem; }
+.rows { list-style: none; padding: 0; margin: 0; }
+.rows li { display: flex; align-items: center; gap: 9px; padding: 11px 0; font-size: .86rem; border-top: 1px solid var(--line); }
+.rows li span:last-child { margin-left: auto; color: var(--muted); text-align: right; }
+.dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); }
+.dock {
+  position: fixed; inset: auto 0 max(24px, env(safe-area-inset-bottom)); margin-inline: auto; isolation: isolate;
+  width: max-content; max-width: min(calc(100% - 32px), 740px); display: flex; justify-content: center;
+  flex-wrap: wrap; align-items: center; gap: 5px; padding: 7px; border-radius: 32px;
+}
+.dock::before, .dock::after { content: ""; position: absolute; pointer-events: none; border-radius: inherit; }
+.dock::before { inset: 2px; border: 1px solid color-mix(in srgb, var(--rim) 58%, transparent); z-index: -1; }
+.dock::after { inset: 0; box-shadow: inset 0 8px 12px -11px var(--rim), inset 0 -8px 12px -11px var(--rim); }
+@supports (backdrop-filter: url(#edge-lens)) {
+  @media (min-width: 800px) and (pointer: fine) {
+    .dock.refract::before {
+      inset: 0; padding: 9px; border: 0; backdrop-filter: url(#edge-lens);
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    }
+  }
+}
+.controls { display: flex; gap: 3px; align-items: center; padding: 0 3px; }
+.controls + .controls { border-left: 1px solid var(--shade); }
+.capsule {
+  padding-inline: 13px; position: relative; isolation: isolate;
+  transition: transform 240ms cubic-bezier(.18, 1.65, .42, 1), background-color 180ms;
+}
+.capsule[aria-pressed="true"] { background: var(--card); box-shadow: inset 0 1px var(--rim), 0 2px 7px var(--shade); }
+.capsule::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0;
+  background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%),
+    var(--rim) 0, color-mix(in srgb, var(--accent) 42%, transparent) 26%, transparent 75%);
+  transition: opacity 360ms ease-out;
+}
+.capsule.pressed { transform: scale(.943, .95); }
+.capsule.pressed::before { opacity: 1; transition-duration: 120ms; }
+.capsule.give-left { transform: translateX(-2px); }
+.capsule.give-right { transform: translateX(2px); }
+.primary { background: var(--accent); color: white; box-shadow: inset 0 1px rgb(255 255 255 / .55); }
+.sheet {
+  --inset: 14px; --inner-radius: 24px; --drag: 0px;
+  position: fixed; inset: auto 0 max(12px, env(safe-area-inset-bottom)); margin: 0 auto;
+  width: min(100% - 24px, 540px); max-height: calc(100svh - 24px); color: var(--ink);
+  padding: var(--inset); border-radius: calc(var(--inner-radius) + var(--inset));
+  transform: translateY(var(--drag)); transition: transform 280ms cubic-bezier(.18, .85, .28, 1.2);
+}
+.sheet[open] { animation: arrive 280ms cubic-bezier(.22, .72, .28, 1); }
+.sheet.dragging { transition: none; }
+.sheet::backdrop { background: rgb(5 14 31 / .35); }
+@keyframes arrive { from { transform: translateY(38px); opacity: 0; } }
+.sheet .card { border-radius: var(--inner-radius); padding: 17px; }
+.sheet .card p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+.sheet .card label { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .88rem; }
+#lens-option[hidden] { display: none; }
+.grab { position: relative; height: 30px; margin: -8px -8px 5px; touch-action: none; cursor: grab; }
+.grab::before { content: ""; position: absolute; left: calc(50% - 19px); top: 12px; width: 38px; height: 4px; border-radius: 4px; background: var(--muted); opacity: .5; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sheet-head button { background: var(--detail); border: 0; border-radius: 22px; padding: 8px 13px; font-size: .85rem; min-height: 44px; }
+.svg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 36px); }
+  header { padding-block: 19px; }
+  main { grid-template-columns: 1fr; align-content: start; padding-top: 40px; }
+}
+@media (max-width: 570px) {
+  .dock { inset-block-end: max(14px, env(safe-area-inset-bottom)); }
+  .dock .controls { border-left: 0; }
+  .capsule { padding-inline: 10px; font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<header class="wrap">
+  <div class="wordmark"><span class="mark" aria-hidden="true"></span><span id="brand-name">生命线</span></div>
+  <span>交互样板</span>
+</header>
+<main class="wrap">
+  <section aria-labelledby="title">
+    <p class="kicker">悬浮控件</p>
+    <h1 id="title">液态玻璃</h1>
+    <p class="intro">用底栏切换品牌和明暗，按住胶囊看高光，打开面板后向下拖动手柄关闭。</p>
+    <div class="segment glass" role="group" aria-label="数据卡片视图">
+      <span class="thumb" aria-hidden="true"></span>
+      <button type="button" aria-pressed="true" data-view="paths">登录路径</button>
+      <button type="button" aria-pressed="false" data-view="checks">待核实</button>
+      <button type="button" aria-pressed="false" data-view="backup">备份</button>
+    </div>
+  </section>
+  <article class="card" aria-live="polite" aria-atomic="true">
+    <h2 id="card-title">已知可用入口</h2>
+    <p class="value"><strong id="card-value">02</strong><span id="card-unit">组登录条件</span></p>
+    <ul class="rows" id="card-rows">
+      <li><i class="dot"></i><span>主邮箱 + 验证器</span><span>同组</span></li>
+      <li><i class="dot"></i><span>备用设备</span><span>独立入口</span></li>
+    </ul>
+  </article>
+</main>
+<nav class="dock glass" aria-label="样板设置">
+  <div class="controls" role="group" aria-label="品牌">
+    <button type="button" class="capsule" data-brand="blue" aria-pressed="true">生命线 · 苹果蓝</button>
+    <button type="button" class="capsule" data-brand="mint" aria-pressed="false">盐有数 · 薄荷青</button>
+  </div>
+  <div class="controls" role="group" aria-label="外观">
+    <button type="button" class="capsule" data-mode="light" aria-pressed="true">浅色</button>
+    <button type="button" class="capsule" data-mode="dark" aria-pressed="false">深色</button>
+  </div>
+  <button type="button" class="capsule primary" id="open-sheet">打开面板</button>
+</nav>
+<dialog class="sheet glass" aria-labelledby="sheet-title">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="card">
+    <div class="sheet-head">
+      <h2 id="sheet-title">玻璃面板</h2>
+      <form method="dialog"><button type="submit" autofocus>关闭</button></form>
+    </div>
+    <p>拖动顶部手柄，短拖回弹，向下拖过一段距离即可合上。</p>
+    <label id="lens-option" hidden><input type="checkbox" id="lens">底栏边缘折射</label>
+  </div>
+</dialog>
+<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <filter id="edge-lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="15" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<script>
+  const root = document.documentElement;
+  const dock = document.querySelector('.dock');
+  const sheet = document.querySelector('.sheet');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 800px) and (pointer: fine)');
+  const views = {
+    paths: ['已知可用入口', '02', '组登录条件', [['主邮箱 + 验证器', '同组'], ['备用设备', '独立入口']]],
+    checks: ['待核实条件', '01', '项需要确认', [['旧手机号码', '是否仍可收短信']]],
+    backup: ['本地备份', '02', '个历史快照', [['本周档案', '最近一次'], ['上周档案', '历史快照']]],
+  };
+
+  function select(group, button) {
+    for (const sibling of group.querySelectorAll('button')) sibling.setAttribute('aria-pressed', sibling === button);
+  }
+
+  const segment = document.querySelector('.segment');
+  const thumb = document.querySelector('.thumb');
+  let selected = 0;
+  let slide;
+  [...segment.querySelectorAll('button')].forEach((button, index) => {
+    button.addEventListener('click', () => {
+      if (selected === index) return;
+      const width = thumb.offsetWidth;
+      const from = thumb.getBoundingClientRect().left - segment.getBoundingClientRect().left - thumb.offsetLeft;
+      segment.style.setProperty('--selected', index);
+      slide?.cancel();
+      if (!reduceMotion.matches) {
+        const to = width * index;
+        slide = thumb.animate([
+          { transform: 'translateX(' + from + 'px) scaleX(1)' },
+          { transform: 'translateX(' + (from + (to - from) * .66) + 'px) scaleX(1.15)', offset: .56 },
+          { transform: 'translateX(' + (to + Math.sign(to - from) * 4) + 'px) scaleX(.98)', offset: .85 },
+          { transform: 'translateX(' + to + 'px) scaleX(1)' },
+        ], { duration: 390, easing: 'cubic-bezier(.24,.72,.2,1)' });
+      }
+      selected = index;
+      select(segment, button);
+      const [title, value, unit, rows] = views[button.dataset.view];
+      document.querySelector('#card-title').textContent = title;
+      document.querySelector('#card-value').textContent = value;
+      document.querySelector('#card-unit').textContent = unit;
+      document.querySelector('#card-rows').replaceChildren(...rows.map(([name, status]) => {
+        const row = document.createElement('li');
+        const dot = Object.assign(document.createElement('i'), { className: 'dot' });
+        row.append(dot, Object.assign(document.createElement('span'), { textContent: name }),
+          Object.assign(document.createElement('span'), { textContent: status }));
+        return row;
+      }));
+    });
+  });
+  reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) slide?.cancel(); });
+
+  for (const button of dock.querySelectorAll('.capsule')) {
+    const light = event => {
+      const bounds = button.getBoundingClientRect();
+      button.style.setProperty('--light-x', (event.clientX - bounds.left) + 'px');
+      button.style.setProperty('--light-y', (event.clientY - bounds.top) + 'px');
+    };
+    const release = () => {
+      button.classList.remove('pressed');
+      button.previousElementSibling?.classList.remove('give-left');
+      button.nextElementSibling?.classList.remove('give-right');
+    };
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      light(event);
+      button.classList.add('pressed');
+      button.previousElementSibling?.classList.add('give-left');
+      button.nextElementSibling?.classList.add('give-right');
+    });
+    button.addEventListener('pointermove', light);
+    for (const event of ['pointerup', 'pointercancel', 'pointerleave', 'blur', 'keyup']) button.addEventListener(event, release);
+    button.addEventListener('keydown', event => {
+      if (event.key === ' ' || event.key === 'Enter') button.classList.add('pressed');
+    });
+
+    button.addEventListener('click', () => {
+      if (button.id === 'open-sheet') {
+        sheet.showModal();
+      } else if (button.dataset.brand) {
+        root.dataset.brand = button.dataset.brand;
+        document.querySelector('#brand-name').textContent = button.dataset.brand === 'blue' ? '生命线' : '盐有数';
+        select(button.parentNode, button);
+      } else {
+        root.dataset.mode = button.dataset.mode;
+        select(button.parentNode, button);
+      }
+    });
+  }
+
+  const grab = document.querySelector('.grab');
+  let drag;
+  grab.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, y: event.clientY };
+    sheet.classList.add('dragging');
+  });
+  addEventListener('pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const delta = Math.max(0, event.clientY - drag.y);
+    if (!reduceMotion.matches) sheet.style.setProperty('--drag', (delta / (1 + delta / 420)) + 'px');
+  });
+  addEventListener('pointerup', event => {
+    if (event.pointerId !== drag?.id) return;
+    if (event.clientY - drag.y >= 105) sheet.close();
+    resetDrag();
+  });
+  function resetDrag() {
+    drag = undefined;
+    sheet.classList.remove('dragging');
+    sheet.style.removeProperty('--drag');
+  }
+  addEventListener('pointercancel', event => { if (event.pointerId === drag?.id) resetDrag(); });
+  addEventListener('blur', resetDrag);
+  sheet.addEventListener('close', resetDrag);
+  sheet.addEventListener('click', event => {
+    if (event.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) sheet.close();
+  });
+
+  const lens = document.querySelector('#lens');
+  const lensOption = document.querySelector('#lens-option');
+  const supportsLens = CSS.supports('backdrop-filter', 'url(#edge-lens)');
+  function updateLens() {
+    const canRefract = supportsLens && desktop.matches;
+    lensOption.hidden = !canRefract;
+    dock.classList.toggle('refract', canRefract && lens.checked);
+    if (!canRefract || !lens.checked) return;
+    // Signed distance to the rounded rim. Neutral displacement fills the center.
+    const width = dock.offsetWidth;
+    const height = dock.offsetHeight;
+    const radius = Math.min(32, height / 2);
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    const context = canvas.getContext('2d');
+    const map = context.createImageData(width, height);
+    function distance(x, y) {
+      const dx = Math.abs(x - width / 2) - width / 2 + radius;
+      const dy = Math.abs(y - height / 2) - height / 2 + radius;
+      return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - radius;
+    }
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = (y * width + x) * 4;
+        const strength = 105 * Math.max(0, 1 - Math.abs(distance(x, y)) / 10);
+        map.data[index] = 128 - strength * (distance(x + .5, y) - distance(x - .5, y));
+        map.data[index + 1] = 128 - strength * (distance(x, y + .5) - distance(x, y - .5));
+        map.data[index + 3] = 255;
+      }
+    }
+    context.putImageData(map, 0, 0);
+    document.querySelector('#lens-map').setAttribute('href', canvas.toDataURL());
+  }
+  lens.addEventListener('change', updateLens);
+  desktop.addEventListener('change', updateLens);
+  new ResizeObserver(updateLens).observe(dock);
+</script>
+</body>
+</html>

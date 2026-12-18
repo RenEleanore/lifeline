@@ -1,0 +1,88 @@
+# V3 合拢与液态玻璃验收
+
+- 目标：统一组合登录判定，保住主线知识包、历史快照和时效提示，并交付独立双主题样板。
+- 顺序：从 b07007f 建隔离工作区，对照 6b4806b；先测基线，再合拢、复现、修复、做样板及验收。
+- 最大风险：分支同改推演、知识摘要和本地联动，容易在换用生成页面时丢失行为。
+- 主线实测：npm test 11/11，0 跳过；sync-pack:check 20 个平台通过。
+- Node 原生覆盖率（行 / 分支 / 函数）：91.82% / 73.68% / 89.29%。
+
+## 实跑结果
+
+| 验收 | 主线基线 `b07007f` | 合拢后 |
+|---|---:|---:|
+| `npm test` | 11 通过，0 失败，0 跳过 | 23 通过，0 失败，0 跳过 |
+| Node 原生覆盖率（行） | 91.82% | 95.59% |
+| Node 原生覆盖率（分支） | 73.68% | 86.27% |
+| Node 原生覆盖率（函数） | 89.29% | 95.77% |
+| `npm run sync-pack:check` | 20 个平台通过 | 20 个平台通过，948 条事实 |
+| 连续两次 `npm run build` | — | 两次退出码 0，`demo/index.html` SHA256 一致 |
+
+覆盖率命令为 `node --experimental-test-coverage --test test/*.test.mjs`。两次构建的 SHA256 均为 `D19FB9F3EB0F1528BF233D83A0666801FF7BB5A347D8E91B169DCA4711B5C080`。与 `b07007f` 对照，`knowledge-pack/` 无差异。构建和同步检查使用同一份知识卡和摘要输入。
+
+### T36 与 T37
+
+- 反向验证。在接入修复前运行 `node --test --test-name-pattern='T3[67]' test/analyze.test.mjs`，两项均失败。T36 停共同上游 D 后漏判目标账号登录组中断。T37 缺证据时给出 `blocked`，预期为 `review`。修复后同一命令两项均通过。
+- T36。X 和 Y 同组，Z 独立。仅停 X 时，唯一已知可用组是 Z。同时停 X 和 Z，或停二者共同上游 D，所有已登记组中断。Y 单独存活无法登录或找回目标账号。字符串分组 `"0"`、数字分组 `0` 和待核实标记通过完整导出与重开。空字符串分组和无独立入口的循环也有回归断言。
+- T37。合成规则分别验证缺证据、仅传言、过期且有未解冲突。引擎与网页摘要保留待核实提示，换绑须先保留旧入口并复核。新规则结论需要有出处和近期核对日期，180 天为当前时效门槛。
+- 兼容性。旧 CLI 调用和 `simulate`、`migrate` 子命令均实跑。GitHub 的登录断开和备用找回分别记录。旧版联动接口仍支持时间戳校验，网页使用内容签名。服务端测试确认同一时间戳下的外部编辑能被识别，过期签名返回 409，成功写入前会保留上一版档案快照。
+
+### Edge 159.0.4402.55
+
+`node test/verify-v3-browser.mjs` 退出码 0。脚本用实际填写档案的生成网页和 CLI 对照，也从浏览器直接打开独立样板。
+
+```text
+Glass 1440px: 4 themes, 0px overflow, solid data card, segment + sheet OK
+Glass 360px: 4 themes, 0px overflow, solid data card, segment + sheet OK
+Glass 390px: 4 themes, 0px overflow, solid data card, segment + sheet OK
+Glass: reduced motion, dock refraction and fallback, magnetic press, damped drag; 0 console errors
+T36: CLI and actual webpage after export/reopen match for x
+T36: CLI and actual webpage after export/reopen match for x + z
+T36: CLI and actual webpage after export/reopen match for d
+T37: actual webpage summary shows review; 0 console errors
+```
+
+样板含四套组合、双层镜面边缘的悬浮底栏、桌面可选 SVG 折射、拉伸分段滑块、120 ms 亮起和 360 ms 淡出的磁吸胶囊，以及同心圆角 Sheet。实测短拖回弹、长拖关闭、点击外侧关闭和实底卡片。样板的效果由原生 HTML、CSS、JS 和 SVG 实现。本轮采用自动化浏览器验收，未进行真机触感评估。
+
+### 改动文件
+
+- 推演和联动在 `engine/core.mjs`、`engine/analyze.mjs`、`engine/serve.mjs`、`src/profile.mjs`、`src/app.js` 和 `src/profile-ui.js`。
+- 构建和知识同源在 `package.json`、`scripts/build.mjs`、`scripts/sync-pack.mjs`、`src/template.html`、`src/digest-summaries.json` 和生成的 `demo/index.html`，一并合入原打磨分支的样式、引用、示例和补丁模块。
+- 独立样板在 `demo/glass-preview.html`。回归与验收在 `test/analyze.test.mjs`、`test/lifeline.test.mjs`、`test/masked.test.mjs`、`test/serve.test.mjs`、`test/v3-cases.mjs` 和 `test/verify-v3-browser.mjs`。
+- `README.md`、档案格式文档和仓库内 Agent Skill 补充入口与分组语义，保留原打磨分支的示例档案和既有功能截图。
+
+## 原打磨分支交接记录
+
+# Lifeline 1.0 打磨进度
+
+- [x] 一、同源架构、零依赖幂等构建
+- [x] 二、宿主与付款传播、账号和迁移规则
+- [x] 三、重度档案往返、删线与联动提交
+- [x] 四、干净与冲突示例、格式文档
+- [x] 五、脱敏文本与只读快照
+- [x] 六、首屏引导、增量补丁、AI 上下文与压缩链接
+- [x] 七、窄屏、指南、静态联动边界与备份提醒
+- [x] 八、自动化测试、README、Edge 截图与验证
+- [x] 删除任务书并在 `feat/polish-v1` 提交
+
+## 实跑输出
+
+```text
+node scripts/build.mjs                         退出码 0
+node --check engine/core.mjs                   退出码 0
+node engine/analyze.mjs schema/lifeline-profile.example.json c_hk
+- 直接失联账号 (0): 无
+- 付款中断 (3): ChatGPT Plus、Cursor Pro、Claude Pro（经 Google Play）
+```
+
+```text
+npm run build × 2
+Build SHA256 8445C6A943E9FA0D1DE1DFC7F8A2B938723E87440855DFED14887AFB24F76C2A
+node --test
+ℹ tests 10
+ℹ pass 10
+ℹ fail 0
+ℹ skipped 0
+Edge 1440×900 / 390×844：6 张截图，重度问题数 55 → 55，压缩链接 5250 字符，静态 API 请求 0，横向溢出 0，胶囊与缩放重叠 0
+Edge + serve.mjs：付款链 payfail，网页删线落盘，磁盘改动刷新；控制台错误 0，HTTP 4xx/5xx 0
+Edge：旧 #p 链接有效，轻量起手包保留邮箱、手机和卡
+```

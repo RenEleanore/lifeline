@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A84FF">
+<title>生命线 Lifeline · 懂平台风控的个人账号家底图</title>
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<!-- STYLE -->
+</head>
+<body>
+<div class="app-shell">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        </span>
+        <span>生命线</span>
+      </div>
+      <div class="rail-head-acts">
+        <button type="button" class="btn sm ghost hist-btn" id="undoBtn" data-undo title="撤销 (Ctrl/Cmd + Z)" aria-label="撤销" disabled>↩</button>
+        <button type="button" class="btn sm ghost hist-btn" id="redoBtn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)" aria-label="恢复" disabled>↪</button>
+        <button type="button" class="btn sm ghost" id="cmdKBtn" title="全站 1 秒快查 (Ctrl/Cmd + K)" aria-label="全站快查"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="navTabs">
+      <button type="button" class="nav-tab on" data-tab="kb"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/></svg></i><span>查平台</span></button>
+      <button type="button" class="nav-tab" data-tab="me"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span>我的账号</span><span class="nav-badge hidden" id="railBadge">0</span></button>
+      <button type="button" class="nav-tab" data-tab="graph"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.8M7.3 13l9.4 4.8"/></svg></i><span>关系图</span></button>
+      <button type="button" class="nav-tab" data-tab="drill"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/></svg></i><span>假如出事</span></button>
+    </nav>
+
+    <button type="button" class="btn blue rail-add" id="addBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
+
+    <div class="rail-sep"></div>
+
+    <div class="rail-foot">
+      <select class="dsw-sel" id="dswSel" aria-label="切换档案"></select>
+      <div class="rail-utils">
+        <button type="button" class="btn sm" id="themeBtn" aria-label="切换深浅外观">☾</button>
+        <button type="button" class="btn sm" id="backupBtn" title="备份、恢复与撤销记录" aria-label="备份与恢复">⇅</button>
+        <button type="button" class="btn sm" id="aboutBtn" title="说明与名词解释" aria-label="说明与名词解释">?</button>
+      </div>
+      <button type="button" class="btn sm mob-more" id="mobMoreBtn" aria-label="更多工具">⋯</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="profileStatus" class="glass-box profile-status" hidden></div>
+    <section class="view on" id="vKb" aria-label="查平台"></section>
+    <section class="view" id="vMe" aria-label="我的账号"></section>
+    <section class="view" id="vGraph" aria-label="关系图"></section>
+    <section class="view" id="vDrill" aria-label="假如出事"></section>
+  </main>
+</div>
+
+<dialog id="accDrawer" class="drawer" closedby="any" aria-labelledby="accDrawerTitle"></dialog>
+<dialog id="dlgAdd" class="sheet" closedby="any" aria-labelledby="dlgAddTitle"></dialog>
+<dialog id="dlgCmd" class="sheet narrow" closedby="any" aria-labelledby="dlgCmdTitle"></dialog>
+<dialog id="dlgFix" class="sheet narrow" closedby="any" aria-labelledby="dlgFixTitle"></dialog>
+<dialog id="dlgOnboarding" class="sheet narrow" aria-labelledby="onboardingTitle">
+  <div class="sh-in onboarding">
+    <h2 id="onboardingTitle">开始画你的生命线</h2>
+    <button type="button" class="btn blue" id="onboardStarter">轻量起手包 · 邮箱、手机号、卡各一项</button>
+    <button type="button" class="btn" id="onboardHeavy">体验 40 号重度示例 · 阿杰</button>
+    <div><button type="button" class="btn" id="onboardNotes">粘贴备忘录</button> <button type="button" class="btn" id="onboardImport">导入 JSON</button></div>
+  </div>
+</dialog>
+<dialog id="dlgBackup" class="sheet narrow" closedby="any" aria-labelledby="dlgBkTitle"></dialog>
+<dialog id="dlgAbout" class="sheet narrow" closedby="any" aria-labelledby="dlgAbTitle"></dialog>
+<dialog id="dlgLifecycle" class="sheet narrow" closedby="any" aria-labelledby="dlgLcTitle"></dialog>
+<dialog id="dlgPw" class="sheet narrow" closedby="any" aria-labelledby="dlgPwTitle"></dialog>
+<dialog id="dlgGuard" class="sheet narrow" closedby="any" aria-labelledby="dlgGuardTitle"></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- SCRIPTS -->
+</body>
+</html>

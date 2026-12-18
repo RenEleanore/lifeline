@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +55,10 @@ test('engine/serve.mjs 初始化档案、注入本地同步标记并支持读写
 
     const saved = JSON.parse(readFileSync(profileFile, 'utf8'));
     assert.equal(saved.owner.note, 'serve-test-ok');
+    const history = path.join(tmpDir, '.lifeline-history');
+    const snapshots = readdirSync(history);
+    assert.equal(snapshots.length, 1);
+    assert.deepEqual(JSON.parse(readFileSync(path.join(history, snapshots[0]), 'utf8')), data.profile);
 
     const fixedTime = 1_700_000_000;
     utimesSync(profileFile, fixedTime, fixedTime);
@@ -67,6 +71,14 @@ test('engine/serve.mjs 初始化档案、注入本地同步标记并支持读写
     const after = await (await fetch(`http://127.0.0.1:${port}/api/profile`)).json();
     assert.equal(after.mtimeMs, before.mtimeMs);
     assert.notEqual(after.signature, before.signature);
+    const stale = await fetch(`http://127.0.0.1:${port}/api/profile`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'If-Match': before.signature },
+      body: JSON.stringify(updated),
+    });
+    assert.equal(stale.status, 409);
+    assert.deepEqual(readdirSync(history), snapshots);
+    assert.equal(JSON.parse(readFileSync(profileFile, 'utf8')).owner.note, 'disk-edit-new');
     assert.equal(after.profile.owner.note, 'disk-edit-new');
   } finally {
     proc.kill();

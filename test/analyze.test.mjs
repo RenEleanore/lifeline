@@ -75,3 +75,58 @@ test('CLI 支持 simulate、migrate 与两种旧式调用', () => {
   assert.match(migration, /换绑清单/);
   assert.match(migration, /\[blocked\].*Claude.*不支持直接换绑手机号/);
 });
+
+import { groupedProfile, sharedUpstream, oldRuleCard } from './v3-cases.mjs';
+import { internalDSToProfile, profileToInternalDS } from '../src/profile.mjs';
+
+test('T36 组合登录、密码附加条件、共同上游与导出重开', () => {
+  assert.ok(analyze(sharedUpstream, new Map()).simulate('d').lost.some(({ id }) => id === 'a'), '共同上游 D 停用后，Y 不能单独登录');
+  const keys = (paths, status) => paths.filter(path => path.status === status).map(path => path.group);
+  const roundTrip = JSON.parse(JSON.stringify(internalDSToProfile(profileToInternalDS(groupedProfile), 'full')));
+  for (const profile of [groupedProfile, roundTrip]) {
+    const report = analyze(profile, new Map());
+    const onlyX = report.simulate('x');
+    assert.deepEqual(keys(onlyX.loginPaths.a, 'available'), ['Z']);
+    assert.deepEqual(keys(onlyX.loginPaths.a, 'down'), ['0']);
+    const both = report.simulate(['x', 'z']);
+    assert.ok(both.lost.some(({ id }) => id === 'a'));
+    assert.ok(!both.recoverable.some(({ id }) => id === 'a'), '同组 Y 仍在，不能单独作为登录或找回方式');
+    assert.deepEqual(keys(both.loginPaths.a, 'down'), ['0', 'Z']);
+    assert.deepEqual(keys(report.simulate('d').loginPaths.c, 'unverified'), [null]);
+    assert.deepEqual(keys(report.simulate('d').loginPaths.b, 'down'), [0]);
+    assert.deepEqual(keys(report.simulate('z').loginPaths.b, 'unverified'), [0]);
+    assert.ok(both.unverified.some(({ id }) => id === 'c'));
+  }
+  const grouped = links => links.filter(link => link.group !== undefined).map(link => JSON.stringify(link)).sort();
+  assert.deepEqual(grouped(roundTrip.links), grouped(groupedProfile.links));
+  const cycle = structuredClone(groupedProfile);
+  cycle.links.push(
+    { from: 'b', to: 'c', rel: 'loginVia', group: '' },
+    { from: 'c', to: 'b', rel: 'loginVia', group: '' },
+  );
+  assert.deepEqual(keys(analyze(cycle, new Map()).simulate('z').loginPaths.c, 'unverified'), ['']);
+  assert.ok(!analyze(cycle, new Map()).simulate('z').loginPaths.b.some(path => path.status === 'available'));
+  const shared = analyze(sharedUpstream, new Map()).simulate('d');
+  assert.ok(shared.lost.some(({ id }) => id === 'a'));
+  assert.deepEqual(keys(shared.loginPaths.a, 'down'), ['0', 'Z']);
+});
+
+test('T37 旧规则缺证据、传言或过期冲突只保留待核实提示', () => {
+  for (const evidence of [undefined, 'rumor', 'official']) {
+    const card = structuredClone(oldRuleCard);
+    Object.assign(card.facts[0], { evidence, ...(evidence === 'official' && {
+      conflict: { status: 'open' }, sources: [{ url: 'https://example.invalid/old-policy' }],
+    }) });
+    const report = analyze(groupedProfile, new Map([[card.id, card]]));
+    const migration = report.migrate('x').steps.find(({ targetId }) => targetId === 'a');
+    assert.equal(migration.priority, 'review');
+    assert.equal(migration.blocked, false);
+    assert.equal(migration.evidence, evidence === 'rumor' ? 'rumor' : 'unknown');
+    assert.match(migration.action, /待核实/);
+    const region = report.issues.find(({ rule }) => rule === 'graph.region');
+    assert.equal(region.evidence, 'rumor');
+    assert.equal(region.level, 'may');
+    assert.match(region.text, /待核实/);
+    assert.ok(report.simulate(['x', 'z']).lost.some(({ id }) => id === 'a'));
+  }
+});

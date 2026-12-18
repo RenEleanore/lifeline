@@ -9,6 +9,10 @@
     "sync-pack": "node scripts/sync-pack.mjs",
     "sync-pack:check": "node scripts/sync-pack.mjs --check",
     "serve": "node engine/serve.mjs",
-    "analyze": "node engine/analyze.mjs"
+    "analyze": "node engine/analyze.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

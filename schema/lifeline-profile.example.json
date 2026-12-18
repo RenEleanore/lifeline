@@ -11,6 +11,7 @@
       "id": "a_google_main",
       "platform": "google",
       "label": "Google 主力号",
+      "loginMethod": "password",
       "login": "demo***@gmail.com",
       "status": "active",
       "region": "US",

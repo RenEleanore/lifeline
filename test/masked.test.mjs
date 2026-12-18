@@ -1,11 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
-
-const html = readFileSync(new URL('../demo/index.html', import.meta.url), 'utf8');
-const adapter = html.slice(html.indexOf('  function maskEmail('), html.indexOf('  function guideGet('));
-const exportProfile = runInNewContext(`${adapter}\ninternalDSToProfile`, { clone: structuredClone, inferBaseKind: b => b.kind });
+import { internalDSToProfile as exportProfile } from '../src/profile.mjs';
 
 test('masked 导出掩码账号标签、登录名及档案备注中的邮箱和长数字', () => {
   const data = {
