@@ -1183,21 +1183,149 @@ const clip = (s, max, fs = 15) => {
 const T_GLOSS = s => esc(s).replace(/\{([^}]+)\}/g, (_, w) => esc(w));
 
 const THEME_KEY = 'lf27.theme';
-function getInitialTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
-  if (saved === 'dark' || saved === 'light') return saved;
+const PALETTE_KEY = 'lf27.palette';
+const APPEARANCE_KEY = 'lf27.appearance';
+const PALETTES = [
+  { id: 'glacial-blue', name: '晴空冰蓝', code: '01', light: '#007AFF', light2: '#38BDF8', dark: '#3B9EFF', dark2: '#60D0FF', metaLight: '#F3F7FD', metaDark: '#0B0C10' },
+  { id: 'apple-mint', name: '苹果青柠', code: '00', light: '#00B8A9', light2: '#34C759', dark: '#12D6C5', dark2: '#30D158', metaLight: '#EFFAF7', metaDark: '#0B0C10' },
+  { id: 'berry-rose', name: '树莓玫瑰', code: '05', light: '#E11D48', light2: '#FB7185', dark: '#FF456D', dark2: '#FF859F', metaLight: '#FDF3F5', metaDark: '#0B0C10' },
+  { id: 'lilac-mist', name: '丁香冰雾', code: '08', light: '#7C5CFA', light2: '#B794F4', dark: '#A78BFA', dark2: '#DDD6FE', metaLight: '#F7F5FB', metaDark: '#0B0C10' },
+  { id: 'titanium-pro', name: '极简钛灰', code: '10', light: '#18181B', light2: '#71717A', dark: '#F4F4F5', dark2: '#A1A1AA', metaLight: '#F4F4F5', metaDark: '#0B0C10' },
+  { id: 'blush-quartz', name: '樱花石英', code: '15', light: '#C94B6D', light2: '#EE8AA4', dark: '#F06E92', dark2: '#F9B4C7', metaLight: '#FAF6F7', metaDark: '#0B0C10' },
+  { id: 'apricot-glow', name: '暖杏蜜柚', code: '18', light: '#DF6449', light2: '#F4A288', dark: '#F28B72', dark2: '#F8B9A8', metaLight: '#FBF7F5', metaDark: '#0B0C10' },
+];
+const VALID_PALETTE_IDS = new Set(PALETTES.map(p => p.id));
+const DEFAULT_PALETTE = 'glacial-blue';
+
+function getUrlAppearanceParams() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const t = q.get('theme');
+    const p = q.get('palette');
+    return {
+      theme: (t === 'light' || t === 'dark' || t === 'system') ? t : null,
+      palette: p && VALID_PALETTE_IDS.has(p) ? p : null,
+    };
+  } catch { return { theme: null, palette: null }; }
+}
+function getSystemTheme() {
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
-function applyTheme(t, redraw = true) {
-  document.documentElement.dataset.theme = t;
-  localStorage.setItem(THEME_KEY, t);
+function getInitialPalette() {
+  const qp = getUrlAppearanceParams().palette;
+  if (qp) return qp;
+  const saved = localStorage.getItem(PALETTE_KEY);
+  return saved && VALID_PALETTE_IDS.has(saved) ? saved : DEFAULT_PALETTE;
+}
+function getInitialAppearanceMode() {
+  const qt = getUrlAppearanceParams().theme;
+  if (qt) return qt;
+  const savedMode = localStorage.getItem(APPEARANCE_KEY);
+  if (savedMode === 'light' || savedMode === 'dark' || savedMode === 'system') return savedMode;
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return 'light';
+}
+function getInitialTheme() {
+  const mode = getInitialAppearanceMode();
+  return mode === 'system' ? getSystemTheme() : mode;
+}
+function getAppearance() {
+  return {
+    mode: localStorage.getItem(APPEARANCE_KEY) || document.documentElement.dataset.theme || 'light',
+    theme: document.documentElement.dataset.theme || 'light',
+    palette: document.documentElement.dataset.palette || DEFAULT_PALETTE,
+  };
+}
+function syncMetaThemeColor() {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const palId = document.documentElement.dataset.palette || DEFAULT_PALETTE;
+  const pal = PALETTES.find(p => p.id === palId) || PALETTES[0];
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? pal.metaDark : pal.metaLight);
+}
+function applyPalette(paletteId, redraw = false, persist = true) {
+  const id = VALID_PALETTE_IDS.has(paletteId) ? paletteId : DEFAULT_PALETTE;
+  document.documentElement.dataset.palette = id;
+  if (persist) localStorage.setItem(PALETTE_KEY, id);
+  const pal = PALETTES.find(p => p.id === id) || PALETTES[0];
+  const pb = document.getElementById('paletteBtn');
+  if (pb) pb.title = `外观与色卡（当前：${pal.name}）`;
+  syncMetaThemeColor();
+  if (redraw && typeof renderAll === 'function') renderAll();
+}
+function setAppearanceMode(mode, redraw = true, persist = true) {
+  const m = (mode === 'dark' || mode === 'system') ? mode : 'light';
+  if (persist) localStorage.setItem(APPEARANCE_KEY, m);
+  const resolved = m === 'system' ? getSystemTheme() : m;
+  applyTheme(resolved, redraw, persist);
+}
+function applyTheme(t, redraw = true, persist = true) {
+  const resolved = t === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = resolved;
+  if (persist) {
+    localStorage.setItem(THEME_KEY, resolved);
+    if (localStorage.getItem(APPEARANCE_KEY) !== 'system') {
+      localStorage.setItem(APPEARANCE_KEY, resolved);
+    }
+  }
   const tb = document.getElementById('themeBtn');
   if (tb) {
-    tb.textContent = t === 'dark' ? '☀' : '☾';
-    tb.title = t === 'dark' ? '切换到浅色' : '切换到深色';
-    tb.setAttribute('aria-pressed', String(t === 'dark'));
+    tb.textContent = resolved === 'dark' ? '☀' : '☾';
+    tb.title = resolved === 'dark' ? '切换到浅色' : '切换到深色';
+    tb.setAttribute('aria-pressed', String(resolved === 'dark'));
   }
+  syncMetaThemeColor();
   if (redraw && typeof renderAll === 'function') renderAll();
+}
+function openAppearancePopover(anchorBtn) {
+  const render = () => {
+    const cur = getAppearance();
+    const isDark = cur.theme === 'dark';
+    const mode = cur.mode;
+    return `
+      <div class="pop-sec">外观模式</div>
+      <div class="mode-seg" role="group" aria-label="外观模式">
+        <button type="button" data-amode="light" class="${mode === 'light' ? 'on' : ''}">浅色</button>
+        <button type="button" data-amode="dark" class="${mode === 'dark' ? 'on' : ''}">纯黑深色</button>
+        <button type="button" data-amode="system" class="${mode === 'system' ? 'on' : ''}">跟随系统</button>
+      </div>
+      <div class="pop-sec" style="margin-top:4px">7 套定稿色卡</div>
+      <div class="pal-grid" role="group" aria-label="选择色卡">
+        ${PALETTES.map(p => {
+          const c1 = isDark ? p.dark : p.light;
+          const c2 = isDark ? p.dark2 : p.light2;
+          const on = cur.palette === p.id;
+          return `<button type="button" class="pal-item ${on ? 'on' : ''}" data-pal="${p.id}" aria-pressed="${on}">
+            <span class="pal-swatch" style="background:linear-gradient(135deg,${c1} 0 55%,${c2} 55% 100%)"></span>
+            <span class="pal-meta"><span>${p.name}</span><small>${p.code} · ${p.id}</small></span>
+            ${on ? '<span class="pal-check">✓</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+  };
+  togglePop27('palPop', anchorBtn, render(), (pop) => {
+    pop.classList.add('pal-pop');
+    const bind = () => {
+      pop.querySelectorAll('[data-amode]').forEach(b => b.onclick = () => {
+        setAppearanceMode(b.dataset.amode, false, true);
+        pop.innerHTML = render();
+        bind();
+      });
+      pop.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
+        applyPalette(b.dataset.pal, false, true);
+        pop.innerHTML = render();
+        bind();
+      });
+    };
+    bind();
+  });
+}
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onMq = () => { if (localStorage.getItem(APPEARANCE_KEY) === 'system') applyTheme(getSystemTheme(), false, false); };
+  if (mq.addEventListener) mq.addEventListener('change', onMq);
 }
 
 let _toastT = null;
@@ -6089,7 +6217,7 @@ function renderAll() {
 /* 启动初始化 */
 DATA = hasMineAny() ? 'mine' : 'heavy';
 CUR = loadDS(DATA);
-applyTheme(getInitialTheme(), false);
+applyTheme(getInitialTheme(), false, !getUrlAppearanceParams().theme);
 buildGraph(CUR);
 resetGraphSelection();
 
@@ -6106,21 +6234,30 @@ document.getElementById('addBtn').onclick = () => openAddDialog();
 document.getElementById('cmdKBtn').onclick = openCmdDialog;
 document.getElementById('backupBtn').onclick = openBackupDialog;
 document.getElementById('aboutBtn').onclick = openAboutDialog;
-document.getElementById('themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+document.getElementById('themeBtn').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(APPEARANCE_KEY, next);
+  applyTheme(next, true, true);
+};
+const _palBtn = document.getElementById('paletteBtn');
+if (_palBtn) _palBtn.onclick = e => { e.stopPropagation(); openAppearancePopover(_palBtn); };
 document.getElementById('mobMoreBtn').onclick = e => {
   e.stopPropagation();
   const btn = document.getElementById('mobMoreBtn');
   const isD = document.documentElement.dataset.theme === 'dark';
+  const pal = PALETTES.find(p => p.id === (document.documentElement.dataset.palette || DEFAULT_PALETTE)) || PALETTES[0];
   togglePop27('mobMorePop', btn, `
     <button type="button" class="pop-item" data-mm="cmd"><span>🔍 全站 1 秒快查</span></button>
-    <button type="button" class="pop-item" data-mm="theme"><span>${isD ? '☀ 切到浅色' : '☾ 切到深色'}</span></button>
+    <button type="button" class="pop-item" data-mm="pal"><span><span class="pal-dot" style="margin-right:6px;vertical-align:-2px"></span>外观与色卡（${esc(pal.name)}）</span></button>
+    <button type="button" class="pop-item" data-mm="theme"><span>${isD ? '☀ 切到浅色' : '☾ 切到纯黑深色'}</span></button>
     <button type="button" class="pop-item" data-mm="bk"><span>⇅ 备份 / 恢复与撤销记录</span></button>
     <button type="button" class="pop-item" data-mm="ab"><span>? 说明与名词解释</span></button>
   `, (pop, close) => pop.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => {
     close();
     const m = b.dataset.mm;
     if (m === 'cmd') openCmdDialog();
-    else if (m === 'theme') applyTheme(isD ? 'light' : 'dark', true);
+    else if (m === 'pal') setTimeout(() => openAppearancePopover(btn), 0);
+    else if (m === 'theme') { const next = isD ? 'light' : 'dark'; localStorage.setItem(APPEARANCE_KEY, next); applyTheme(next, true, true); }
     else if (m === 'bk') openBackupDialog();
     else if (m === 'ab') openAboutDialog();
   }));
@@ -6385,27 +6522,112 @@ function drillSvg29(origin, hits, sel, okN) {
   const rows = Math.max(1, ...cols.map(c => Math.min(PER, c.arr.length)));
   const W = Math.max(700, x), H = 64 + rows * ROW + (okN ? 44 : 10);
   const oy = 52 + (rows * ROW) / 2 - 32;
-  const COL = { dead: '#ff3b30', save: '#ff9500', minor: '#e0b000' };
+  const COL = { dead: 'var(--red29)', save: 'var(--orange29)', minor: '#c9a400' };
   let s = '';
   cols.forEach(c => {
     s += `<text x="${c.x}" y="32" font-size="13" font-weight="700" fill="${COL[c.t]}">${TIER[c.t][0]} ${c.arr.length}</text>`;
     c.arr.forEach((h, i) => {
       const nx = c.x + Math.floor(i / PER) * (NW + SUBGAP), ny = 48 + (i % PER) * ROW, on = sel && sel.key === h.key;
       s += `<path d="M232,${oy + 32} C${(232 + nx) / 2},${oy + 32} ${(232 + nx) / 2},${ny + NH / 2} ${nx},${ny + NH / 2}" fill="none" stroke="${COL[c.t]}" stroke-width="${on ? 2.4 : 1.2}" stroke-opacity="${on ? 1 : 0.35}"/>`;
-      s += `<g class="dnode29" data-hk="${esc(h.key)}" style="cursor:pointer"><rect x="${nx}" y="${ny}" width="${NW}" height="${NH}" rx="12" fill="var(--svg-card)" stroke="${on ? '#0a84ff' : COL[c.t]}" stroke-width="${on ? 2.4 : 1.2}"/>${svgIcon(h.ic, nx + 8, ny + 7, 24)}<text x="${nx + 40}" y="${ny + 24}" font-size="13" font-weight="600" fill="currentColor">${esc(h.title.length > 10 ? h.title.slice(0, 10) + '…' : h.title)}</text></g>`;
+      s += `<g class="dnode29" data-hk="${esc(h.key)}" style="cursor:pointer"><rect x="${nx}" y="${ny}" width="${NW}" height="${NH}" rx="12" fill="var(--svg-card)" stroke="${on ? 'var(--accent)' : COL[c.t]}" stroke-width="${on ? 2.4 : 1.2}"/>${svgIcon(h.ic, nx + 8, ny + 7, 24)}<text x="${nx + 40}" y="${ny + 24}" font-size="13" font-weight="600" fill="currentColor">${esc(h.title.length > 10 ? h.title.slice(0, 10) + '…' : h.title)}</text></g>`;
     });
   });
-  s += `<rect x="16" y="${oy}" width="216" height="64" rx="16" fill="rgba(255,59,48,.12)" stroke="#ff3b30" stroke-width="2"/>${svgIcon(origin.ic, 30, oy + 18, 28)}<text x="68" y="${oy + 30}" font-size="14" font-weight="700" fill="currentColor">${esc(origin.name.length > 9 ? origin.name.slice(0, 9) + '…' : origin.name)}</text><text x="68" y="${oy + 49}" font-size="12" fill="#ff3b30">${esc(origin.what)}</text>`;
-  if (okN) s += `<rect x="290" y="${H - 38}" width="${Math.min(260, W - 310)}" height="28" rx="14" fill="rgba(52,199,89,.14)"/><text x="${290 + Math.min(260, W - 310) / 2}" y="${H - 19}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f8a3b">另外 ${okN} 个号没事</text>`;
+  s += `<rect x="16" y="${oy}" width="216" height="64" rx="16" fill="var(--red-bg)" stroke="var(--red29)" stroke-width="2"/>${svgIcon(origin.ic, 30, oy + 18, 28)}<text x="68" y="${oy + 30}" font-size="14" font-weight="700" fill="currentColor">${esc(origin.name.length > 9 ? origin.name.slice(0, 9) + '…' : origin.name)}</text><text x="68" y="${oy + 49}" font-size="12" fill="var(--red29)">${esc(origin.what)}</text>`;
+  if (okN) s += `<rect x="290" y="${H - 38}" width="${Math.min(260, W - 310)}" height="28" rx="14" fill="var(--green-bg)"/><text x="${290 + Math.min(260, W - 310) / 2}" y="${H - 19}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--green-ink)">另外 ${okN} 个号没事</text>`;
   return `<svg class="dsvg29" viewBox="0 0 ${W} ${H}" width="100%" style="max-height:${Math.max(320, H)}px">${s}</svg>`;
 }
 
+/* ==================== V4 Liquid Glass Sliding Indicator (Nav & Segmented) ==================== */
+function attachLiquidThumb(container, itemSelector, activeSelector) {
+  if (!container || container.dataset.lgBound) return;
+  container.dataset.lgBound = '1';
+  container.classList.add('has-lg-thumb');
+  const thumb = document.createElement('span');
+  thumb.className = 'lg-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  container.insertBefore(thumb, container.firstChild);
+
+  const items = () => [...container.querySelectorAll(itemSelector)].filter(el => el.offsetParent !== null);
+  const place = (target) => {
+    const active = target || container.querySelector(activeSelector);
+    if (!active || active.offsetParent === null) { thumb.classList.remove('ready'); return; }
+    const cr = container.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    if (!cr.width || !ar.width) return;
+    const x = ar.left - cr.left + container.scrollLeft;
+    const y = ar.top - cr.top + container.scrollTop;
+    thumb.style.width = `${ar.width}px`;
+    thumb.style.height = `${ar.height}px`;
+    thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    thumb.classList.add('ready');
+  };
+
+  let dragging = false;
+  let lastHover = null;
+  const hitItem = (cx, cy) => items().find(el => {
+    const r = el.getBoundingClientRect();
+    return cx >= r.left - 4 && cx <= r.right + 4 && cy >= r.top - 4 && cy <= r.bottom + 4;
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    thumb.classList.remove('is-dragging');
+    lastHover = null;
+    requestAnimationFrame(() => place());
+  };
+
+  container.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    const hit = hitItem(e.clientX, e.clientY);
+    if (!hit) return;
+    dragging = true;
+    lastHover = hit;
+    thumb.classList.add('is-dragging');
+    place(hit);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const hit = hitItem(e.clientX, e.clientY);
+    if (hit && hit !== lastHover) {
+      lastHover = hit;
+      place(hit);
+    }
+  });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  const mo = new MutationObserver(() => requestAnimationFrame(() => place()));
+  mo.observe(container, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => requestAnimationFrame(() => place()));
+    ro.observe(container);
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(() => place()));
+  requestAnimationFrame(() => place());
+}
+function initLiquidThumbs() {
+  attachLiquidThumb(document.getElementById('navTabs'), ':scope > .nav-tab', ':scope > .nav-tab.on');
+  document.querySelectorAll('.seg, .seg29').forEach(el => attachLiquidThumb(el, ':scope > button', ':scope > button.on'));
+}
+initLiquidThumbs();
+const _v4ThumbMo = new MutationObserver(() => {
+  document.querySelectorAll('.seg:not([data-lg-bound]), .seg29:not([data-lg-bound])').forEach(el => {
+    attachLiquidThumb(el, ':scope > button', ':scope > button.on');
+  });
+});
+_v4ThumbMo.observe(document.querySelector('main.main') || document.body, { childList: true, subtree: true });
+
+/* Apply saved or URL-specified palette on startup without overwriting localStorage when previewing via query */
+const _qp = getUrlAppearanceParams();
+applyPalette(getInitialPalette(), false, !_qp.palette);
+if (_qp.theme) setAppearanceMode(_qp.theme, false, false);
+else syncMetaThemeColor();
 
 window.__LF_V27__ = {
   APP, KB_STATE, ME_STATE, RISK_STATE, TBL_STATE, DRILL_STATE, G, DRAWER,
   switchMainTab, openAccountDrawer, commit, undoLast, redoLast, allIssuesUnified,
   findMatchingHardFix, collectReminders, simulateLoss, simulateBan,
-  smartParsePasteLines, analyzeBrowserCsv, applyTheme,
+  smartParsePasteLines, analyzeBrowserCsv, applyTheme, applyPalette, setAppearanceMode, getAppearance, PALETTES,
   evaluateActionGuardrail, guardedCommit, loadR006, counterFor, get R006() { return R006; }, WIZ, openAddDialog, renderDrillView, renderKbView, renderGraphView, getCnRestriction, getPlatformRuleCapabilities,
   applyDel, useData, DEMOS, get EDGES() { return EDGES; },
   get CUR() { return CUR; }, get ENT() { return ENT; }, get BY() { return BY; }

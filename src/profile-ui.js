@@ -344,7 +344,7 @@
         .sh-tabs,.seg,.me-sub-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
         .tbl-wrap,.me-tbl-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
         #vMe table{max-width:100%}
-        #navTabs .nav-tab{flex:1 1 0;min-width:0;padding:4px 2px;font-size:11px}
+        #navTabs .nav-tab{flex:1 1 0;min-width:0;padding:4px 2px;font-size:12px}
         #navTabs .nav-tab span{white-space:nowrap}
       }
       @media (max-width:520px){

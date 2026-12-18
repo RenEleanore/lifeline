@@ -1,3 +1,20 @@
+# V4 液态玻璃与 7 套定稿色卡融合验收
+
+- 分支：`feat/v4-theme-and-glass`（基于 `feat/v3-merge-and-glass` `8faeffe`）。
+- 范围：将 V4 纯 OLED 深色规范（`#0B0C10` 画布 / `#161618` 卡片 / `#1E1E22` 抬升层 / 中性灰字阶）、7 套定稿色卡（Light + Dark 双态，默认 `light` + `glacial-blue`）、外观切换器（`localStorage` 持久化 + 浅色/纯黑深色/跟随系统 + URL `?theme=&palette=` 预览）、动态 `<meta name="theme-color">`、去焦点黑框（`:focus { outline: none; }` + `:focus-visible` 主色微光环）、以及桌面左栏/窄屏悬浮底栏/分段切换器的液态玻璃滑块交互融合进 `src/template.html`、`src/styles.css`、`src/app.js`、`src/profile-ui.js`。
+- 红线核对：保留零依赖原生 ESM + 单文件离线构建；未改动 `engine/core.mjs`、`engine/analyze.mjs`、`engine/serve.mjs`、`knowledge-pack/` 与 `demo/glass-preview.html`；未合并 `main`、未 `git push`。
+
+## 实跑结果
+
+- `npm run sync-pack:check`：20 个平台完全一致。
+- `npm test`：23 通过，0 失败，0 跳过。
+- 连续两次 `npm run build`：`demo/index.html` SHA256 完全一致（`121DFE4C33A80999DF6840D68320DBB26B965064BFAE9B57DAC48C8DCDECA4A9`）。
+- `node test/verify-v3-browser.mjs`：全部通过（Glass 1440/360/390、reduced motion、T36/T37 实测逻辑、0 console errors）。
+- `node test/verify-v4-glass.mjs`：全部通过（桌面 1440×900 7 套色卡 × 浅色/纯黑深色校验、`titanium-pro` 深色主按钮 `#0B0C10` 文字对比度、去焦点黑框、液态玻璃滑块、URL 参数预览、手机 390×844 0 横向溢出与固定悬浮底栏、弹窗打开时底栏隐藏不穿帮、0 console/page errors）。
+- 实拍截图：`.scratch/v4-glass-check/`（`desktop-light-glacial-blue.png`、`desktop-dark-apricot-glow.png`、`mobile-light-glacial-blue.png`、`mobile-dark-berry-rose.png`），已逐张读图核验。
+
+---
+
 # V3 合拢与液态玻璃验收
 
 - 目标：统一组合登录判定，保住主线知识包、历史快照和时效提示，并交付独立双主题样板。
