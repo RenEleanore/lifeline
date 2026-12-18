@@ -72,6 +72,12 @@ try {
 
   await send('Runtime.enable');
   await send('Log.enable');
+  await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.addEventListener('DOMContentLoaded', () => {
+      window.lensHiddenAtStartup = document.querySelector('#lens-option')?.hidden;
+    }, { once: true });`,
+  });
   async function screenshot(label) {
     if (!process.env.LIFELINE_SCREENSHOTS) return;
     const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
@@ -86,20 +92,40 @@ try {
     await open('glass-preview.html', width, height, width < 720);
     for (const brand of ['blue', 'mint']) {
       for (const mode of ['light', 'dark']) {
-        const actual = await evaluate((brand, mode) => {
+        const { layout, colors, primary, radius, innerWithPadding } = await evaluate((brand, mode) => {
+          const dock = document.querySelector('.dock');
+          dock.getBoundingClientRect();
           document.querySelector('button[data-brand=' + brand + ']').click();
           document.querySelector('button[data-mode=' + mode + ']').click();
           const root = document.documentElement;
           const card = getComputedStyle(document.querySelector('main .card'));
-          const dock = document.querySelector('.dock').getBoundingClientRect();
-          return [root.dataset.brand, root.dataset.mode, getComputedStyle(root).getPropertyValue('--accent').trim(),
-            root.scrollWidth - root.clientWidth, card.backdropFilter, dock.left >= 0 && dock.right <= root.clientWidth];
+          const bounds = dock.getBoundingClientRect();
+          const dockStyle = getComputedStyle(dock);
+          const capsules = [...dock.querySelectorAll('.capsule[aria-pressed]')];
+          return {
+            layout: [root.dataset.brand, root.dataset.mode, getComputedStyle(root).getPropertyValue('--accent').trim(),
+              root.scrollWidth - root.clientWidth, card.backdropFilter, bounds.left >= 0 && bounds.right <= root.clientWidth],
+            colors: capsules.map(button => [button.getAttribute('aria-pressed'), getComputedStyle(button).backgroundColor]),
+            primary: getComputedStyle(dock.querySelector('.primary')).backgroundColor,
+            radius: parseFloat(dockStyle.borderTopLeftRadius),
+            innerWithPadding: parseFloat(getComputedStyle(capsules[0]).borderTopLeftRadius) + parseFloat(dockStyle.paddingTop),
+          };
         }, brand, mode);
-        assert.deepEqual(actual, [brand, mode, brand === 'blue' ? '#0071E3' : '#08695F', 0, 'none', true]);
+        assert.deepEqual(layout, [brand, mode, brand === 'blue' ? '#0071E3' : '#08695F', 0, 'none', true]);
+        const card = mode === 'light' ? 'rgb(255, 255, 255)' : brand === 'blue' ? 'rgb(18, 34, 57)' : 'rgb(18, 46, 44)';
+        assert.deepEqual(colors, ['blue', 'mint', 'light', 'dark'].map(key => key === brand || key === mode
+          ? ['true', card] : ['false', 'rgba(0, 0, 0, 0)']), `${width}px ${brand}/${mode} capsule colors must update immediately`);
+        assert.equal(primary, brand === 'blue' ? 'rgb(0, 113, 227)' : 'rgb(8, 105, 95)', 'primary color must update immediately');
+        if (width === 1440) assert.equal(radius, 32);
+        else {
+          assert.ok(radius < 32, `${width}px dock radius must be smaller than on desktop`);
+          assert.equal(radius, innerWithPadding, 'mobile dock and capsules must have concentric corners');
+        }
         if ((width === 1440 && brand === 'blue' && mode === 'light') ||
             (width === 390 && brand === 'mint' && mode === 'dark')) await screenshot(String(width));
       }
     }
+    assert.equal(await evaluate(() => window.lensHiddenAtStartup), width !== 1440, 'lens visibility at DOMContentLoaded');
     const interaction = await evaluate(() => {
       document.querySelector('[data-view=checks]').click();
       document.querySelector('#open-sheet').click();
@@ -111,6 +137,11 @@ try {
         document.querySelector('#lens-option').hidden, document.activeElement.textContent];
     });
     assert.deepEqual(interaction, ['待核实条件', true, true, width !== 1440, '关闭']);
+    assert.deepEqual(await evaluate(() => {
+      const dock = getComputedStyle(document.querySelector('.dock'));
+      const sheet = getComputedStyle(document.querySelector('.sheet'));
+      return [dock.opacity, dock.pointerEvents, sheet.opacity];
+    }), ['0', 'none', '1'], 'the open sheet must immediately hide the dock and keep the sheet opaque');
     if (width === 1440) {
       assert.equal(await evaluate(() => {
         document.querySelector('#lens').click();
@@ -155,6 +186,7 @@ try {
       await evaluate(() => document.querySelector('form[method=dialog] button').click());
       assert.equal(await evaluate(() => document.querySelector('dialog').open), false);
     }
+    assert.equal(await evaluate(() => getComputedStyle(document.querySelector('.dock')).opacity), '1', 'closing the sheet restores the dock');
     console.log('Glass ' + width + 'px: 4 themes, 0px overflow, solid data card, segment + sheet OK');
   }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
