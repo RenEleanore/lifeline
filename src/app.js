@@ -1226,13 +1226,9 @@ function getInitialAppearanceMode() {
   if (saved === 'dark' || saved === 'light') return saved;
   return 'light';
 }
-function getInitialTheme() {
-  const mode = getInitialAppearanceMode();
-  return mode === 'system' ? getSystemTheme() : mode;
-}
 function getAppearance() {
   return {
-    mode: localStorage.getItem(APPEARANCE_KEY) || document.documentElement.dataset.theme || 'light',
+    mode: document.documentElement.dataset.appearance || getInitialAppearanceMode(),
     theme: document.documentElement.dataset.theme || 'light',
     palette: document.documentElement.dataset.palette || DEFAULT_PALETTE,
   };
@@ -1256,18 +1252,21 @@ function applyPalette(paletteId, redraw = false, persist = true) {
 }
 function setAppearanceMode(mode, redraw = true, persist = true) {
   const m = (mode === 'dark' || mode === 'system') ? mode : 'light';
-  if (persist) localStorage.setItem(APPEARANCE_KEY, m);
+  document.documentElement.dataset.appearance = m;
   const resolved = m === 'system' ? getSystemTheme() : m;
-  applyTheme(resolved, redraw, persist);
+  applyTheme(resolved, redraw, false);
+  if (persist) {
+    localStorage.setItem(APPEARANCE_KEY, m);
+    localStorage.setItem(THEME_KEY, resolved);
+  }
 }
 function applyTheme(t, redraw = true, persist = true) {
   const resolved = t === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = resolved;
   if (persist) {
     localStorage.setItem(THEME_KEY, resolved);
-    if (localStorage.getItem(APPEARANCE_KEY) !== 'system') {
-      localStorage.setItem(APPEARANCE_KEY, resolved);
-    }
+    localStorage.setItem(APPEARANCE_KEY, resolved);
+    document.documentElement.dataset.appearance = resolved;
   }
   const tb = document.getElementById('themeBtn');
   if (tb) {
@@ -1286,11 +1285,10 @@ function openAppearancePopover(anchorBtn) {
     return `
       <div class="pop-sec">外观模式</div>
       <div class="mode-seg" role="group" aria-label="外观模式">
-        <button type="button" data-amode="light" class="${mode === 'light' ? 'on' : ''}">浅色</button>
-        <button type="button" data-amode="dark" class="${mode === 'dark' ? 'on' : ''}">纯黑深色</button>
-        <button type="button" data-amode="system" class="${mode === 'system' ? 'on' : ''}">跟随系统</button>
+        ${[['light', '浅色'], ['dark', '深色'], ['system', '跟随系统']].map(([value, label]) =>
+          `<button type="button" data-amode="${value}" class="${mode === value ? 'on' : ''}" aria-pressed="${mode === value}">${label}</button>`).join('')}
       </div>
-      <div class="pop-sec" style="margin-top:4px">7 套定稿色卡</div>
+      <div class="pop-sec">色卡</div>
       <div class="pal-grid" role="group" aria-label="选择色卡">
         ${PALETTES.map(p => {
           const c1 = isDark ? p.dark : p.light;
@@ -1298,33 +1296,28 @@ function openAppearancePopover(anchorBtn) {
           const on = cur.palette === p.id;
           return `<button type="button" class="pal-item ${on ? 'on' : ''}" data-pal="${p.id}" aria-pressed="${on}">
             <span class="pal-swatch" style="background:linear-gradient(135deg,${c1} 0 55%,${c2} 55% 100%)"></span>
-            <span class="pal-meta"><span>${p.name}</span><small>${p.code} · ${p.id}</small></span>
+            <span class="pal-meta">${p.id === 'apple-mint' ? '' : p.code + ' '}${p.name}</span>
             ${on ? '<span class="pal-check">✓</span>' : ''}
           </button>`;
         }).join('')}
       </div>
     `;
   };
-  togglePop27('palPop', anchorBtn, render(), (pop) => {
-    pop.classList.add('pal-pop');
-    const bind = () => {
-      pop.querySelectorAll('[data-amode]').forEach(b => b.onclick = () => {
-        setAppearanceMode(b.dataset.amode, false, true);
-        pop.innerHTML = render();
-        bind();
-      });
-      pop.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
-        applyPalette(b.dataset.pal, false, true);
-        pop.innerHTML = render();
-        bind();
-      });
+  togglePop27('palPop', anchorBtn, render(), content => {
+    content.onclick = e => {
+      const button = e.target.closest('[data-amode], [data-pal]');
+      if (!button) return;
+      if (button.dataset.amode) setAppearanceMode(button.dataset.amode, false, true);
+      else applyPalette(button.dataset.pal);
+      const attr = button.dataset.amode ? 'data-amode' : 'data-pal';
+      content.innerHTML = render();
+      content.querySelector(`[${attr}="${button.getAttribute(attr)}"]`).focus({ preventScroll: true });
     };
-    bind();
-  });
+  }, 'end', 'pal-pop');
 }
 if (window.matchMedia) {
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
-  const onMq = () => { if (localStorage.getItem(APPEARANCE_KEY) === 'system') applyTheme(getSystemTheme(), false, false); };
+  const onMq = () => { if (getAppearance().mode === 'system') applyTheme(getSystemTheme(), false, false); };
   if (mq.addEventListener) mq.addEventListener('change', onMq);
 }
 
@@ -3147,7 +3140,14 @@ setTimeout(() => swapEmoji29(document.body), 0);
 function setRail29(mini) {
   document.body.classList.toggle('rail-mini', mini);
   try { localStorage.setItem('lf27.railMini', mini ? '1' : ''); } catch (e) { }
-  const b = document.getElementById('railFold'); if (b) { b.innerHTML = ic29(mini ? 'chevR' : 'chevL', 16); b.title = mini ? '展开导航' : '收起导航'; }
+  const b = document.getElementById('railFold');
+  if (b) {
+    const label = mini ? '展开导航' : '收起导航';
+    b.innerHTML = ic29(mini ? 'chevR' : 'chevL', 16);
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-expanded', String(!mini));
+  }
   setTimeout(() => { if (typeof renderGraphView === 'function' && APP.tab === 'graph') { G.view = null; renderGraphView(); } }, 260);
 }
 setTimeout(() => {
@@ -3206,20 +3206,25 @@ function ruleTiles(d) {
 function sheet29(html, onBind) {
   let host = document.getElementById('sheet29');
   if (!host) {
-    host = document.createElement('div');
+    host = document.createElement('dialog');
     host.id = 'sheet29';
-    host.innerHTML = '<div class="s29-scrim"></div><div class="s29-panel lg" role="dialog" aria-modal="true"><div class="s29-grab"></div><button type="button" class="s29-x" aria-label="关闭">✕</button><div class="s29-body"></div></div>';
+    host.className = 'sheet narrow';
+    host.setAttribute('closedby', 'any');
+    host.setAttribute('aria-labelledby', 'sheet29Title');
+    host.innerHTML = '<div class="s29-panel"><button type="button" class="s29-x" aria-label="关闭">✕</button><div class="s29-body"></div></div>';
     document.body.appendChild(host);
-    host.querySelector('.s29-scrim').onclick = () => host.classList.remove('on');
-    host.querySelector('.s29-x').onclick = () => host.classList.remove('on');
-    addEventListener('keydown', e => { if (e.key === 'Escape') host.classList.remove('on'); });
+    host.querySelector('.s29-x').onclick = closeSheet29;
   }
-  host.querySelector('.s29-body').innerHTML = html;
-  host.querySelector('.s29-panel').scrollTop = 0;
-  requestAnimationFrame(() => host.classList.add('on'));
-  if (onBind) onBind(host.querySelector('.s29-body'));
+  const body = host.querySelector('.s29-body');
+  const restoreInside = body.contains(document.activeElement);
+  body.innerHTML = html;
+  body.querySelector('h3').id = 'sheet29Title';
+  host.scrollTop = 0;
+  if (!host.open) host.showModal();
+  else if (restoreInside) host.querySelector('.s29-x').focus({ preventScroll: true });
+  onBind?.(body);
 }
-function closeSheet29() { document.getElementById('sheet29')?.classList.remove('on'); }
+function closeSheet29() { document.getElementById('sheet29')?.close(); }
 
 const EV_TXT = { official: '官方写明', tested: '多人遇到过', rumor: '个别说法', unknown: '说不准' };
 function factHtml(x) {
@@ -3904,7 +3909,7 @@ function renderMeView() {
   const { upcoming, hardFixes, archivedAccs } = collectReminders(ds);
   const due30 = upcoming.filter(u => u.days <= 30);
 
-  const demoTag = DATA !== 'mine'
+  const demoTag = ['heavy', 'light'].includes(DATA)
     ? `<span class="demo-pill"><span>示例：${DATA === 'heavy' ? '阿杰（号多）' : '小林（号少）'}</span><button type="button" class="lk" id="meToMineBtn">切到我的档案</button></span>`
     : '';
 
@@ -3913,7 +3918,7 @@ function renderMeView() {
   if (APP.meSub === 'accs') {
     if (!activeAccs.length && !(ds.accs || []).length) {
       bodyHtml = `<div class="glass-box" style="padding:26px;text-align:center">
-        <h3 style="font-size:20px;margin-bottom:16px">还没有录入账号，选一种方式 3 分钟搞定</h3>
+        <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
         <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
           <button type="button" class="mode-tile" id="emptyCsvBtn"><b>📄 导入浏览器密码表</b><span class="why">自动丢弃密码列，只识别网站和邮箱</span></button>
           <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
@@ -4087,13 +4092,14 @@ function renderMeView() {
               : `<button type="button" class="btn sm" data-openacc="${esc(it.id)}" data-drtab="rel">处理</button>`;
       return `<div class="risk-row ${isOpen ? 'open' : ''}" data-rkey="${esc(rKey)}">
         <div class="risk-main">
-          ${hIcon(iconKey(ent), 24)}
-          <div class="risk-txt">
-            <b>${esc(shortName(ent))}</b>
-            <span class="tag-lv ${it.lv === 'red' ? 'red' : 'orange'}">${it.lv === 'red' ? '高危' : '留意'}</span>
+          <button type="button" class="risk-toggle" aria-expanded="${isOpen}">
+            ${hIcon(iconKey(ent), 24)}
+            <span class="risk-txt"><b>${esc(shortName(ent))}</b>
             <span>${esc(it.title)}</span>
-          </div>
-          <div onclick="event.stopPropagation()">${primaryBtn}</div>
+            </span>
+            <span class="chev29" aria-hidden="true">›</span>
+          </button>
+          ${primaryBtn}
         </div>
         <div class="risk-detail">
           <div><b>原因：</b>${esc(it.why)}</div>
@@ -4124,7 +4130,7 @@ function renderMeView() {
       </div>`;
     };
 
-    bodyHtml = `<div class="filter-bar">
+    bodyHtml = `<div class="filter-bar risk-filters">
         <button type="button" class="pk ${RISK_STATE.filter === 'all' ? 'on' : ''}" data-rf="all">全部 ${issues.length} 件</button>
         <button type="button" class="pk ${RISK_STATE.filter === 'red' ? 'on' : ''}" data-rf="red">马上处理 ${redIssues.length} 件</button>
         <button type="button" class="pk ${RISK_STATE.filter === 'orange' ? 'on' : ''}" data-rf="orange">建议留意 ${orgIssues.length} 件</button>
@@ -4142,7 +4148,7 @@ function renderMeView() {
         ${shown.some(x => x.lv === 'red') ? `<div class="grp-hdr" style="color:var(--red-ink)">🔴 马上处理</div><div class="glass-box risk-group">${shown.filter(x => x.lv === 'red').map(riskRowHtml).join('')}</div>` : ''}
         ${shown.some(x => x.lv === 'orange') ? `<div class="grp-hdr" style="color:var(--orange-ink)">🟠 建议留意</div><div class="glass-box risk-group">${shown.filter(x => x.lv === 'orange').map(riskRowHtml).join('')}</div>` : ''}
       ` : '<div class="glass-box" style="padding:16px;margin-bottom:12px"><span class="why">当前筛选下没有待处理隐患。</span></div>') : ''}
-      <div class="grp-hdr"><span>⏰ 30 天内扣款与保号</span><span class="mute">${due30.length}</span></div>
+      <h2 class="grp-hdr"><span>30 天内扣款与保号</span><span class="mute">${due30.length}</span></h2>
       ${due30.length ? `<div class="due-grid">${due30.map(dueCardHtml).join('')}</div>` : '<div class="glass-box" style="padding:14px"><span class="why">未来 30 天内没有到期或保号项。</span></div>'}
       ${archivedAccs.length ? `<details class="glass-box" style="margin-top:12px;padding:12px 16px"><summary class="why" style="cursor:pointer;font-weight:700">已封 / 已注销记录（${archivedAccs.length}）</summary><div style="display:grid;gap:8px;margin-top:10px">${archivedAccs.map(a => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>${hIcon(iconKey(a), 20)} <b>${esc(shortName(a))}</b> · <span class="why">${esc(LC_LABEL[a.lifecycle] || '归档')} ${esc(a.lifecycleDate || '')}</span></span><button type="button" class="btn sm" data-openacc="${esc(a.id)}">查看</button></div>`).join('')}</div></details>` : ''}
       ${dismissedCnt ? `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px" class="why"><span>已隐藏 ${dismissedCnt} 条忽略提醒</span><button type="button" class="lk" id="restoreDismissedBtn">恢复全部提醒</button></div>` : ''}`;
@@ -4150,7 +4156,7 @@ function renderMeView() {
     // sub === 'table' (费用与手机卡 / 清单盘点)
     const qL = TBL_STATE.q.trim().toLowerCase();
     const matchEnt = e => !qL || `${labelOf(e)} ${e.loginName || ''} ${(e.svc || []).join(' ')} ${e.note || ''}`.toLowerCase().includes(qL);
-    const subNav = [['login', '账号总表'], ['spend', '订阅与花钱'], ['bases', '手机·卡·设备·梯子'], ['archived', `已封 / 已注销 (${archivedAccs.length})`]];
+    const subNav = [['login', '账号总表'], ['spend', '订阅支出'], ['bases', '底层资产'], ['archived', `归档 (${archivedAccs.length})`]];
 
     let tblHtml = '';
     if (TBL_STATE.sub === 'login') {
@@ -4211,7 +4217,7 @@ function renderMeView() {
   }
 
   root.innerHTML = `<div class="me-top">
-      <div class="seg" role="tablist">
+      <div class="seg" role="group" aria-label="档案视图">
         <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 (${activeAccs.length})</button>
         <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理 ${issues.length} 件${redIssues.length ? `<span class="pill-cnt" title="其中 ${redIssues.length} 件要马上处理">急 ${redIssues.length}</span>` : ''}</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">费用与手机卡</button>
@@ -4247,10 +4253,12 @@ function renderMeView() {
       mq.oninput = e => { ME_STATE.q = mq.value; if (!e.isComposing && !ME_STATE.ime) { renderMeView(); const n = document.getElementById('meAccQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } };
     }
   } else if (APP.meSub === 'risks') {
-    root.querySelectorAll('.risk-main').forEach(row => row.onclick = () => {
+    root.querySelectorAll('.risk-toggle').forEach(row => row.onclick = () => {
       const el = row.closest('.risk-row'), k = el.dataset.rkey;
-      if (RISK_STATE.expanded.has(k)) { RISK_STATE.expanded.delete(k); el.classList.remove('open'); }
-      else { RISK_STATE.expanded.add(k); el.classList.add('open'); }
+      const open = el.classList.toggle('open');
+      if (open) RISK_STATE.expanded.add(k);
+      else RISK_STATE.expanded.delete(k);
+      row.setAttribute('aria-expanded', String(open));
     });
     root.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { RISK_STATE.filter = b.dataset.rf; renderMeView(); });
     const hr = document.getElementById('homeRegionSel'); if (hr) hr.onchange = () => commit(`平时在哪用改为「${hr.value}」`, d => { d.home = hr.value; });
@@ -4410,7 +4418,7 @@ function renderDrillView() {
     root.innerHTML = `<div class="glass-box drill-bar">
         <div class="seg"><button type="button" data-dmode="sim">假如出事</button><button type="button" class="on" data-dmode="change">换绑清单</button></div>
         <span class="why">换掉</span>
-        <select id="migSrcSel">${cand.map(n => `<option value="${esc(n.id)}" ${n.id === DRILL_STATE.cSrc ? 'selected' : ''}>${esc(CATS[n.col])}：${esc(labelOf(n))}</option>`).join('')}</select>
+        <select id="migSrcSel" aria-label="原有项目">${cand.map(n => `<option value="${esc(n.id)}" ${n.id === DRILL_STATE.cSrc ? 'selected' : ''}>${esc(CATS[n.col])}：${esc(labelOf(n))}</option>`).join('')}</select>
         <div class="seg"><button type="button" class="${DRILL_STATE.cAct === 'replace' ? 'on' : ''}" data-cact="replace">换成新项</button><button type="button" class="${DRILL_STATE.cAct === 'stop' ? 'on' : ''}" data-cact="stop">直接停用</button></div>
         ${DRILL_STATE.cAct === 'replace' ? `<select id="migRepSel">${repCands.map(r => `<option value="${esc(r.id)}" ${r.id === DRILL_STATE.cRep ? 'selected' : ''}>${esc(labelOf(r))}</option>`).join('') || '<option value="">请点右侧新增替代项</option>'}</select><button type="button" class="btn sm ${DRILL_STATE.addOpen ? 'blue' : ''}" id="migNewRepBtn">${addLabel}</button>` : ''}
       </div>
@@ -4503,8 +4511,6 @@ function renderDrillView() {
 
   root.querySelectorAll('[data-dmode]').forEach(b => b.onclick = () => { DRILL_STATE.mode = b.dataset.dmode; renderDrillView(); });
   root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
-    const dp = document.getElementById('drillCustomPop');
-    if (dp) { try { dp.hidePopover?.(); } catch {} dp.classList.remove(':popover-open'); }
     const p = presets[+b.dataset.preset];
     if (!p) return;
     DRILL_STATE.simKind = p.kind; DRILL_STATE.selKey = null;
@@ -4542,45 +4548,95 @@ const APP = {
 };
 
 /* ---------- Popover 与现代液态玻璃选择器 ---------- */
-function ensurePop27(id, host = document.body, extraClass = '') {
-  let el = document.getElementById(id);
-  if (!el) {
-    el = document.createElement('div');
-    el.id = id;
-    el.setAttribute('popover', 'auto');
-    document.body.appendChild(el);
-  }
-  el.className = extraClass ? `pop27 ${extraClass}` : 'pop27';
-  const targetHost = host || document.body;
-  if (el.parentElement !== targetHost) targetHost.appendChild(el);
-  return el;
-}
+let currentPop27;
 function togglePop27(id, anchor, html, bindFn, align = 'end', extraClass = '') {
-  const host = anchor?.closest?.('dialog[open]') || document.body;
-  const pop = ensurePop27(id, host, extraClass);
-  pop.innerHTML = html;
-  const closeFn = () => { try { pop.hidePopover?.(); } catch {} pop.classList.remove(':popover-open'); };
-  if (bindFn) bindFn(pop, closeFn);
-  try {
-    if (typeof pop.showPopover === 'function') {
-      if (pop.matches(':popover-open')) { pop.hidePopover(); return; }
-      pop.showPopover();
-    } else {
-      pop.classList.toggle(':popover-open');
-    }
-  } catch {
-    pop.classList.toggle(':popover-open');
+  if (currentPop27?.pop.id === id && currentPop27.trigger() === anchor) {
+    const state = currentPop27;
+    if (state.pop.hasAttribute('data-open')) return state.close();
+    if (state.anchor === anchor && state.html === html) return state.open();
   }
-  requestAnimationFrame(() => {
-    const br = anchor.getBoundingClientRect(), pr = pop.getBoundingClientRect();
-    let left = align === 'end' ? br.right - pr.width : br.left;
-    let top = br.bottom + 6;
-    if (left + pr.width > window.innerWidth - 10) left = window.innerWidth - pr.width - 10;
-    if (left < 10) left = 10;
-    if (top + pr.height > window.innerHeight - 10) top = Math.max(10, br.top - pr.height - 6);
-    pop.style.left = `${Math.round(left)}px`;
-    pop.style.top = `${Math.round(top)}px`;
-  });
+  currentPop27?.remove();
+  const host = anchor.closest('dialog[open]') || document.body;
+  const pop = document.createElement('div');
+  pop.id = id;
+  pop.className = `pop27 ${extraClass}`;
+  pop.setAttribute('popover', 'manual');
+  pop.innerHTML = `<div class="pop-content">${html}</div>`;
+  const events = new AbortController();
+  const { signal } = events;
+  const trigger = () => anchor.isConnected ? anchor : document.getElementById(anchor.id);
+  let watcher;
+  function remove() {
+    if (currentPop27?.pop !== pop) return;
+    watcher?.destroy();
+    events.abort();
+    trigger()?.setAttribute('aria-expanded', 'false');
+    trigger()?.removeAttribute('aria-controls');
+    pop.remove();
+    currentPop27 = null;
+  }
+  function close(restoreFocus = true) {
+    if (!pop.hasAttribute('data-open')) return;
+    pop.removeAttribute('data-open');
+    trigger()?.setAttribute('aria-expanded', 'false');
+    pop.inert = true;
+    watcher?.destroy();
+    watcher = null;
+    if (restoreFocus) trigger()?.focus({ preventScroll: true });
+    getComputedStyle(pop).getPropertyValue('--pop-progress');
+    const motion = pop.getAnimations().find(animation => animation.transitionProperty === '--pop-progress');
+    if (motion) motion.addEventListener('finish', remove, { once: true });
+    else remove();
+  }
+  function open() {
+    pop.inert = false;
+    pop.setAttribute('data-open', '');
+    trigger()?.setAttribute('aria-expanded', 'true');
+    if (typeof CloseWatcher === 'function') {
+      watcher = new CloseWatcher();
+      watcher.onclose = () => close();
+    }
+  }
+  currentPop27 = { pop, anchor, trigger, html, close, open, remove };
+  host.appendChild(pop);
+  anchor.setAttribute('aria-controls', id);
+  bindFn?.(pop.firstElementChild, close);
+  if (typeof pop.showPopover === 'function') pop.showPopover({ source: anchor });
+  else pop.classList.add('pop-fallback');
+  const br = anchor.getBoundingClientRect();
+  const width = pop.offsetWidth;
+  const viewport = document.documentElement.clientWidth;
+  const left = Math.max(10, Math.min(viewport - width - 10, align === 'end' ? br.right - width : br.left));
+  const above = br.top - 16;
+  const below = innerHeight - br.bottom - 16;
+  const up = pop.offsetHeight > below && above > below;
+  pop.style.maxHeight = `${Math.min(innerHeight * .76, up ? above : below)}px`;
+  const height = pop.offsetHeight;
+  const top = up ? br.top - height - 6 : br.bottom + 6;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+  pop.style.setProperty('--pop-x', `${br.left - left}px`);
+  pop.style.setProperty('--pop-y', `${br.top - top}px`);
+  pop.style.setProperty('--pop-sx', br.width / width);
+  pop.style.setProperty('--pop-sy', br.height / height);
+  getComputedStyle(pop).getPropertyValue('--pop-progress');
+  open();
+  document.addEventListener('pointerdown', e => {
+    if (!pop.contains(e.target) && !trigger()?.contains(e.target)) close(false);
+  }, { capture: true, signal });
+  if (typeof CloseWatcher !== 'function') document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pop.hasAttribute('data-open')) {
+      e.preventDefault();
+      close();
+    }
+  }, { capture: true, signal });
+  document.addEventListener('scroll', e => {
+    if (!pop.contains(e.target)) close(false);
+  }, { capture: true, passive: true, signal });
+  window.addEventListener('resize', () => close(false), { signal });
+  if (host !== document.body) host.addEventListener('close', () => {
+    if (currentPop27?.pop === pop) remove();
+  }, { signal });
 }
 
 function openRelationPickerPopover(anchor, cfg) {
@@ -5100,7 +5156,7 @@ function renderGraphView() {
   const fCnt = (G.region !== 'all' ? 1 : 0) + (G.deepChain ? 1 : 0) + (!G.fold ? 1 : 0) + (G.showBaseLinks ? 1 : 0) + (SHOW_ARCHIVED_ON_GRAPH ? 1 : 0);
 
   root.innerHTML = `<div class="g-bar">
-      <div class="seg"><button type="button" class="${G.mode === 'full' ? 'on' : ''}" data-gm="full">全局全景</button><button type="button" class="${G.mode === 'mm' ? 'on' : ''}" data-gm="mm">聚焦导图</button></div>
+      <div class="seg" role="group" aria-label="关系图范围"><button type="button" class="${G.mode === 'full' ? 'on' : ''}" data-gm="full">全局全景</button><button type="button" class="${G.mode === 'mm' ? 'on' : ''}" data-gm="mm">聚焦导图</button></div>
       ${G.mode === 'mm' ? `<select id="gCenterSel" class="compact">${accs.map(a => `<option value="${esc(a.id)}" ${a.id === G.center ? 'selected' : ''}>${esc(shortName(a))}</option>`).join('')}</select>` : ''}
       <div class="seg">${[['all', '全部'], ['login', '只看登录'], ['sole', '没退路'], ['paynet', '钱与梯子']].map(([k, t]) => `<button type="button" class="${G.lens === k ? 'on' : ''}" data-gl="${k}">${t}</button>`).join('')}</div>
       <div class="right">
@@ -5117,7 +5173,7 @@ function renderGraphView() {
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，请点击目标账号连线` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g"></svg>
         <div class="legend-bar"><span class="leg"><i style="border-top-color:#ff3b30"></i>没退路</span><span class="leg"><i style="border-top-color:#0071e3"></i>登录</span><span class="leg"><i style="border-top-color:#5856d6"></i>用主号</span><span class="leg"><i style="border-top-color:#64748b;border-top-style:dashed"></i>找回</span><span class="leg"><i style="border-top-color:#0e7490"></i>扣款</span><span class="leg"><i style="border-top-color:#15803d"></i>梯子</span></div>
-        <div class="zbar"><span id="zpct">100%</span><button type="button" id="zin">+</button><button type="button" id="zout">−</button><button type="button" id="z100">100%</button><button type="button" id="zfit">适合</button></div>
+        <div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div>
       </div>
       ${G.inspOpen ? '<div class="split-handle" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整关系图和右侧栏的比例，双击恢复"></div>' : ''}
       <aside class="glass-box inspector">${renderInspectorHtml()}</aside>
@@ -5171,6 +5227,10 @@ function renderGraphView() {
   root.querySelectorAll('[data-crumb]').forEach(b => b.onclick = () => { G.center = b.dataset.crumb; G.sel = G.center; G.view = null; G.boxKey = ''; renderGraphView(); });
 
   const fb = document.getElementById('gFilterBtn');
+  if (currentPop27?.pop.id === 'gFilterPop' && currentPop27.pop.hasAttribute('data-open')) {
+    fb.setAttribute('aria-expanded', 'true');
+    fb.setAttribute('aria-controls', 'gFilterPop');
+  }
   fb.onclick = e => {
     e.stopPropagation();
     togglePop27('gFilterPop', fb, `
@@ -5474,7 +5534,7 @@ function renderAccountDrawer() {
         ${hIcon(iconKey(n), 36)}
         <div style="min-width:0;flex:1"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><h2 id="accDrawerTitle" style="font-size:18px">${esc(labelOf(n))}</h2>${drRst ? `<span class="tag-lv ${drRst.cls}">${esc(drRst.label.split(' · ')[0])}</span>` : ''}</div><div class="mute">${esc(CATS[n.col] || '')}${n.loginName ? ' · ' + esc(n.loginName) : ''}</div></div>
         <button type="button" class="btn sm danger" id="drStateBtn">${n.isAcc ? '状态/删' : '删'}</button>
-        <button type="button" class="btn sm ghost" id="drCloseBtn" autofocus>✕</button>
+        <button type="button" class="btn sm ghost" id="drCloseBtn" aria-label="关闭账号详情" autofocus>✕</button>
       </div>
       ${n.isAcc ? `<div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rel' ? 'on' : ''}" data-drt="rel">关系与退路</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'info' ? 'on' : ''}" data-drt="info">资料与备份</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rules' ? 'on' : ''}" data-drt="rules">风险与规则</button></div>` : ''}
     </div>
@@ -6217,7 +6277,9 @@ function renderAll() {
 /* 启动初始化 */
 DATA = hasMineAny() ? 'mine' : 'heavy';
 CUR = loadDS(DATA);
-applyTheme(getInitialTheme(), false, !getUrlAppearanceParams().theme);
+const appearancePreview = getUrlAppearanceParams();
+applyPalette(getInitialPalette(), false, !appearancePreview.palette);
+setAppearanceMode(getInitialAppearanceMode(), false, !appearancePreview.theme);
 buildGraph(CUR);
 resetGraphSelection();
 
@@ -6236,8 +6298,7 @@ document.getElementById('backupBtn').onclick = openBackupDialog;
 document.getElementById('aboutBtn').onclick = openAboutDialog;
 document.getElementById('themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  localStorage.setItem(APPEARANCE_KEY, next);
-  applyTheme(next, true, true);
+  setAppearanceMode(next, false);
 };
 const _palBtn = document.getElementById('paletteBtn');
 if (_palBtn) _palBtn.onclick = e => { e.stopPropagation(); openAppearancePopover(_palBtn); };
@@ -6257,20 +6318,14 @@ document.getElementById('mobMoreBtn').onclick = e => {
     const m = b.dataset.mm;
     if (m === 'cmd') openCmdDialog();
     else if (m === 'pal') setTimeout(() => openAppearancePopover(btn), 0);
-    else if (m === 'theme') { const next = isD ? 'light' : 'dark'; localStorage.setItem(APPEARANCE_KEY, next); applyTheme(next, true, true); }
+    else if (m === 'theme') setAppearanceMode(isD ? 'light' : 'dark', false);
     else if (m === 'bk') openBackupDialog();
     else if (m === 'ab') openAboutDialog();
   }));
 };
 
-const syncAddTxt = () => {
-  const b = document.getElementById('addBtn');
-  if (b) b.textContent = window.innerWidth < 900 ? '＋' : '＋ 录入';
-};
-syncAddTxt();
 let _rszT = null;
 window.addEventListener('resize', () => {
-  syncAddTxt();
   clearTimeout(_rszT);
   _rszT = setTimeout(() => { if (APP.tab === 'graph') { G.view = null; G.boxKey = ''; renderGraphView(); } }, 120);
 });
@@ -6303,7 +6358,8 @@ renderMeView = function () {
   if (APP.meSub !== 'accs') return;
   const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
   if (!accs.length) return;
-  root.querySelector('.me-top')?.insertAdjacentHTML('afterend', meStats29(accs));
+  root.querySelector('.me-top')?.insertAdjacentHTML('afterend',
+    `<details class="me-overview"><summary>档案统计</summary>${meStats29(accs)}</details>`);
   root.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
 };
 
@@ -6538,90 +6594,177 @@ function drillSvg29(origin, hits, sel, okN) {
 }
 
 /* ==================== V4 Liquid Glass Sliding Indicator (Nav & Segmented) ==================== */
-function attachLiquidThumb(container, itemSelector, activeSelector) {
-  if (!container || container.dataset.lgBound) return;
-  container.dataset.lgBound = '1';
-  container.classList.add('has-lg-thumb');
+const liquidGroups = '#navTabs, .seg, .seg29, .mode-seg';
+const liquidThumbs = new WeakMap();
+const lensMap = document.getElementById('lf-lens-map');
+let lensSize;
+function updateLiquidLens(width, height) {
+  const key = `${width}x${height}`;
+  if (key === lensSize) return;
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const map = context.createImageData(width, height);
+  const radius = Math.min(width, height) / 2;
+  const distance = (x, y) => {
+    const dx = Math.abs(x - width / 2) - width / 2 + radius;
+    const dy = Math.abs(y - height / 2) - height / 2 + radius;
+    return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - radius;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const strength = 102 * Math.max(0, 1 - Math.abs(distance(x, y)) / 9);
+      map.data[i] = 128 - strength * (distance(x + .5, y) - distance(x - .5, y));
+      map.data[i + 1] = 128 - strength * (distance(x, y + .5) - distance(x, y - .5));
+      map.data[i + 3] = 255;
+    }
+  }
+  context.putImageData(map, 0, 0);
+  lensMap.setAttribute('href', canvas.toDataURL());
+  lensSize = key;
+}
+
+function attachLiquidThumb(container) {
   const thumb = document.createElement('span');
   thumb.className = 'lg-thumb';
   thumb.setAttribute('aria-hidden', 'true');
-  container.insertBefore(thumb, container.firstChild);
-
-  const items = () => [...container.querySelectorAll(itemSelector)].filter(el => el.offsetParent !== null);
-  const place = (target) => {
-    const active = target || container.querySelector(activeSelector);
-    if (!active || active.offsetParent === null) { thumb.classList.remove('ready'); return; }
-    const cr = container.getBoundingClientRect();
-    const ar = active.getBoundingClientRect();
-    if (!cr.width || !ar.width) return;
-    const x = ar.left - cr.left + container.scrollLeft;
-    const y = ar.top - cr.top + container.scrollTop;
-    thumb.style.width = `${ar.width}px`;
-    thumb.style.height = `${ar.height}px`;
-    thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  container.classList.add('has-lg-thumb');
+  container.prepend(thumb);
+  const isNav = container.id === 'navTabs';
+  let press;
+  let suppressClick = false;
+  const place = (item, axis, center) => {
+    thumb.style.width = `${item.offsetWidth}px`;
+    thumb.style.height = `${item.offsetHeight}px`;
+    const x = axis === 'x' ? center - item.offsetWidth / 2 : item.offsetLeft;
+    const y = axis === 'y' ? center - item.offsetHeight / 2 : item.offsetTop;
+    thumb.style.transform = `translate3d(${x}px, ${y}px, 0) scale(var(--lg-scale, 1))`;
     thumb.classList.add('ready');
   };
-
-  let dragging = false;
-  let lastHover = null;
-  const hitItem = (cx, cy) => items().find(el => {
-    const r = el.getBoundingClientRect();
-    return cx >= r.left - 4 && cx <= r.right + 4 && cy >= r.top - 4 && cy <= r.bottom + 4;
-  });
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    thumb.classList.remove('is-dragging');
-    lastHover = null;
-    requestAnimationFrame(() => place());
-  };
-
-  container.addEventListener('pointerdown', (e) => {
-    if (e.button && e.button !== 0) return;
-    const hit = hitItem(e.clientX, e.clientY);
-    if (!hit) return;
-    dragging = true;
-    lastHover = hit;
-    thumb.classList.add('is-dragging');
-    place(hit);
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const hit = hitItem(e.clientX, e.clientY);
-    if (hit && hit !== lastHover) {
-      lastHover = hit;
-      place(hit);
+  const buttons = () => [...container.querySelectorAll(':scope > button')];
+  const sync = () => {
+    if (press) return;
+    const items = buttons();
+    for (const item of items) {
+      const selected = item.classList.contains('on');
+      if (isNav) {
+        if (selected) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+        if (!item.hasAttribute('aria-label')) item.setAttribute('aria-label', item.querySelector('span').textContent);
+      } else item.setAttribute('aria-pressed', String(selected));
     }
+    const selected = items.find(item => item.classList.contains('on') && item.offsetWidth);
+    if (selected) place(selected);
+    else thumb.classList.remove('ready');
+  };
+  liquidThumbs.set(container, sync);
+  container.addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('button');
+    if (!e.isPrimary || e.button !== 0 || item?.parentElement !== container || item.disabled) return;
+    suppressClick = false;
+    const axis = isNav && matchMedia('(min-width: 900px)').matches ? 'y' : 'x';
+    const coordinate = axis === 'y' ? e.clientY : e.clientX;
+    press = { id: e.pointerId, axis, coordinate, item, over: item, moved: false,
+      items: buttons().filter(button => !button.disabled && button.offsetWidth) };
+    updateLiquidLens(item.offsetWidth, item.offsetHeight);
+    thumb.classList.add('is-dragging');
+    item.classList.add('lg-over');
+    place(item);
   });
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
-
-  const mo = new MutationObserver(() => requestAnimationFrame(() => place()));
-  mo.observe(container, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
-  if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => requestAnimationFrame(() => place()));
-    ro.observe(container);
+  container.addEventListener('pointermove', (e) => {
+    if (press?.id !== e.pointerId) return;
+    const { axis, coordinate, items } = press;
+    const vertical = axis === 'y';
+    const point = vertical ? e.clientY : e.clientX;
+    if (!press.moved) {
+      if (Math.abs(point - coordinate) < 5) return;
+      press.moved = true;
+      container.setPointerCapture(e.pointerId);
+      container.classList.add('lg-follow');
+    }
+    const rect = container.getBoundingClientRect();
+    const local = vertical ? point - rect.top - container.clientTop + container.scrollTop
+      : point - rect.left - container.clientLeft + container.scrollLeft;
+    const center = item => vertical ? item.offsetTop + item.offsetHeight / 2 : item.offsetLeft + item.offsetWidth / 2;
+    const nearest = items.reduce((best, item) => Math.abs(center(item) - local) < Math.abs(center(best) - local) ? item : best);
+    if (nearest !== press.over) {
+      press.over.classList.remove('lg-over');
+      press.over = nearest;
+      nearest.classList.add('lg-over');
+    }
+    place(nearest, axis, Math.max(center(items[0]), Math.min(center(items.at(-1)), local)));
+  });
+  function endPress(e) {
+    if (press?.id !== e.pointerId) return;
+    if (e.type === 'lostpointercapture' && e.target !== container) return;
+    const { moved, over } = press;
+    if (e.type === 'pointerleave' && moved) return;
+    press = null;
+    thumb.classList.remove('is-dragging');
+    container.classList.remove('lg-follow');
+    over.classList.remove('lg-over');
+    suppressClick = moved;
+    if (moved && e.type === 'pointerup') {
+      const from = thumb.getBoundingClientRect();
+      const scope = container.closest('.view, dialog, .pop27');
+      const option = [...over.attributes].find(attr => attr.name.startsWith('data-'));
+      over.focus({ preventScroll: true });
+      over.click();
+      if (!over.isConnected && scope && option) {
+        const replacement = scope.querySelector(`button[${option.name}="${CSS.escape(option.value)}"]`);
+        const group = replacement?.parentElement;
+        if (group?.matches(liquidGroups)) {
+          (liquidThumbs.get(group) || attachLiquidThumb(group))();
+          replacement.focus({ preventScroll: true });
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const nextThumb = group.querySelector('.lg-thumb');
+            const to = nextThumb.getBoundingClientRect();
+            if (to.width) nextThumb.animate([
+              { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) ${nextThumb.style.transform}` },
+              { transform: nextThumb.style.transform },
+            ], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+          }
+        }
+      }
+    }
+    sync();
   }
-  window.addEventListener('resize', () => requestAnimationFrame(() => place()));
-  requestAnimationFrame(() => place());
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+    container.addEventListener(event, endPress);
+  }
+  container.addEventListener('click', e => {
+    if (suppressClick && e.detail) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  return sync;
 }
-function initLiquidThumbs() {
-  attachLiquidThumb(document.getElementById('navTabs'), ':scope > .nav-tab', ':scope > .nav-tab.on');
-  document.querySelectorAll('.seg, .seg29').forEach(el => attachLiquidThumb(el, ':scope > button', ':scope > button.on'));
-}
-initLiquidThumbs();
-const _v4ThumbMo = new MutationObserver(() => {
-  document.querySelectorAll('.seg:not([data-lg-bound]), .seg29:not([data-lg-bound])').forEach(el => {
-    attachLiquidThumb(el, ':scope > button', ':scope > button.on');
+function syncLiquidThumbs() {
+  document.querySelectorAll(liquidGroups).forEach(el => {
+    (liquidThumbs.get(el) || attachLiquidThumb(el))();
   });
+}
+syncLiquidThumbs();
+let liquidFrame = 0;
+function scheduleLiquidThumbs() {
+  if (liquidFrame) return;
+  liquidFrame = requestAnimationFrame(() => {
+    liquidFrame = 0;
+    syncLiquidThumbs();
+  });
+}
+const _v4ThumbMo = new MutationObserver(records => {
+  if (records.some(({ type, target, addedNodes }) => type === 'attributes'
+    ? target.matches('.view, dialog, body') || (target.tagName === 'BUTTON' && target.parentElement?.matches(liquidGroups))
+    : [...addedNodes].some(node => node.nodeType === 1 && !node.matches('.lg-thumb')))) scheduleLiquidThumbs();
 });
-_v4ThumbMo.observe(document.querySelector('main.main') || document.body, { childList: true, subtree: true });
-
-/* Apply saved or URL-specified palette on startup without overwriting localStorage when previewing via query */
-const _qp = getUrlAppearanceParams();
-applyPalette(getInitialPalette(), false, !_qp.palette);
-if (_qp.theme) setAppearanceMode(_qp.theme, false, false);
-else syncMetaThemeColor();
+_v4ThumbMo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });
+window.addEventListener('resize', scheduleLiquidThumbs);
+if (typeof ResizeObserver === 'function') new ResizeObserver(scheduleLiquidThumbs).observe(document.getElementById('navTabs'));
+document.fonts.ready.then(scheduleLiquidThumbs);
 
 window.__LF_V27__ = {
   APP, KB_STATE, ME_STATE, RISK_STATE, TBL_STATE, DRILL_STATE, G, DRAWER,

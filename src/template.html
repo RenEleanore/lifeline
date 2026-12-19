@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7FD">
 <title>生命线 Lifeline · 懂平台风控的个人账号家底图</title>
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007aff'/%3E%3Cpath d='M5 16h6l3-7 4 14 3-7h6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- STYLE -->
 </head>
 <body>
@@ -25,14 +25,14 @@
       </div>
     </div>
 
-    <nav class="nav-tabs" id="navTabs">
+    <nav class="nav-tabs" id="navTabs" aria-label="主导航">
       <button type="button" class="nav-tab on" data-tab="kb"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/></svg></i><span>查平台</span></button>
       <button type="button" class="nav-tab" data-tab="me"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span>我的账号</span><span class="nav-badge hidden" id="railBadge">0</span></button>
       <button type="button" class="nav-tab" data-tab="graph"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.8M7.3 13l9.4 4.8"/></svg></i><span>关系图</span></button>
       <button type="button" class="nav-tab" data-tab="drill"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/></svg></i><span>假如出事</span></button>
     </nav>
 
-    <button type="button" class="btn blue rail-add" id="addBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
+    <button type="button" class="btn blue rail-add" id="addBtn" aria-label="录入"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
 
     <div class="rail-sep"></div>
 
@@ -76,6 +76,12 @@
 <dialog id="dlgGuard" class="sheet narrow" closedby="any" aria-labelledby="dlgGuardTitle"></dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<svg class="lens-defs" aria-hidden="true" width="0" height="0">
+  <filter id="lf-lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lf-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
 <!-- SCRIPTS -->
 </body>

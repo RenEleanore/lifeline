@@ -153,26 +153,27 @@
   openBackupDialog = function () {
     const dlg = document.getElementById('dlgBackup');
     const hist = lget('hist', []);
-    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgBkTitle">网盘备份、协议导入与撤销</h2><button type="button" class="btn sm ghost" id="bkX">✕</button></div></div>
+    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgBkTitle">导入、导出与历史</h2><button type="button" class="btn sm ghost" id="bkX" aria-label="关闭">✕</button></div></div>
       <div class="sh-body" style="display:grid;gap:12px">
         <div class="field-blk">
-          <div class="field-hdr"><span>导出标准档案（lifeline-profile/0.1）</span><span class="mute">三档隐私</span></div>
+          <div class="field-hdr">导出档案</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn sm blue" id="bkExpFull">导出全量 (.lifeline.json 存网盘)</button>
-            <button type="button" class="btn sm" id="bkExpMasked">导出脱敏版 (masked 喂 AI)</button>
-            <button type="button" class="btn sm" id="bkExpStruct">导出纯拓扑 (structure)</button>
+            <button type="button" class="btn sm blue" id="bkExpFull">完整档案</button>
+            <button type="button" class="btn sm" id="bkExpMasked">脱敏档案</button>
+            <button type="button" class="btn sm" id="bkExpStruct">仅关系结构</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
             <button type="button" class="btn sm" id="bkCopyMasked">📋 复制脱敏 JSON 给 AI</button>
             <button type="button" class="btn sm" id="bkCopyLink">🔗 复制脱敏直达链接</button>
             <button type="button" class="btn sm" id="bkCopyPrompt">复制 AI 一键建图提示词</button>
           </div>
-          <span class="why">全量版含完整备注适合存个人网盘；脱敏版自动掩码邮箱与尾号、清空备注，可直接复制给手机/网页 AI 分析。</span>
+          <span class="why">完整档案包含原始备注。分享前可导出脱敏档案或仅导出关系结构。</span>
         </div>
         <div class="field-blk">
-          <div class="field-hdr"><span>导入档案（接网盘备份 / AI 聊天回复）</span></div>
+          <div class="field-hdr">导入档案</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <label class="btn sm blue" style="cursor:pointer">导入 .lifeline.json / 备份文件<input type="file" id="bkImportInp" accept=".json,.lifeline.json" hidden></label>
+            <button type="button" class="btn sm blue" id="bkChooseFile">选择 JSON 文件</button>
+            <input type="file" id="bkImportInp" accept=".json,.lifeline.json" hidden>
             <button type="button" class="btn sm" id="bkLoadExample">体验标准协议示例（${window.LIFELINE_EXAMPLE_PROFILE.accounts.length} 个号）</button>
             ${DATA !== 'mine' ? '<button type="button" class="btn sm" id="bkResetDemo">重置当前示例</button>' : ''}
           </div>
@@ -192,6 +193,7 @@
       </div>`;
 
     document.getElementById('bkX').onclick = () => dlg.close();
+    document.getElementById('bkChooseFile').onclick = () => document.getElementById('bkImportInp').click();
     const fullExport = document.getElementById('bkExpFull');
     fullExport.disabled = DATA === 'snapshot';
     fullExport.onclick = () => {
@@ -334,22 +336,10 @@
       .lf-drop-box span{font-size:13px;opacity:.75}
       .lf-priv-pill{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,rgba(15,23,42,.1));background:rgba(22,163,74,.08);color:var(--green-ink,#15803d);font-size:11.5px;font-weight:600;cursor:pointer;margin-bottom:6px}
       .lf-priv-pill:hover{background:rgba(22,163,74,.14)}
-      body.rail-mini .lf-priv-pill{display:none!important}
       @media (max-width:899px){
-        .rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-        .rail::before{-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important}
         .lf-priv-pill{display:none!important}
-        .dsw-sel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .field-hdr>.mute{white-space:nowrap;flex:none}
-        .sh-tabs,.seg,.me-sub-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-        .tbl-wrap,.me-tbl-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-        #vMe table{max-width:100%}
-        #navTabs .nav-tab{flex:1 1 0;min-width:0;padding:4px 2px;font-size:12px}
-        #navTabs .nav-tab span{white-space:nowrap}
       }
-      @media (max-width:520px){
-        .stats29{grid-template-columns:1fr!important}
-      }
+      body.rail-mini .lf-priv-pill{display:none!important}
     `;
     document.head.appendChild(style);
 
@@ -648,13 +638,10 @@
       const st = document.createElement('style');
       st.id = 'lfGuideCss';
       st.textContent = `
-        .gd{max-width:760px;margin:0 auto;padding:8px 4px 90px;color:var(--ink29)}
-        .gd h2{font-size:13px;font-weight:600;color:var(--sub29);margin:32px 0 10px 6px;letter-spacing:.02em}
-        .gd-eyebrow{display:inline-block;font-size:12px;font-weight:600;color:var(--blue29);background:rgba(10,132,255,.12);border-radius:999px;padding:3px 10px}
-        .gd h1{font-size:32px;line-height:38px;font-weight:700;letter-spacing:-.02em;margin:10px 0}
+        .gd{max-width:800px;margin:0 auto;padding:8px 0 24px;color:var(--ink29)}
+        .gd h2{font-size:18px;font-weight:700;color:var(--ink);margin:28px 0 12px}
+        .gd h1{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
         .gd-lead{font-size:16px;line-height:26px;color:var(--sub29);margin:0 0 14px}
-        .gd-trust{display:flex;gap:8px;flex-wrap:wrap}
-        .gd-trust span{font-size:12.5px;font-weight:600;color:#1f8a3b;background:rgba(52,199,89,.14);border-radius:999px;padding:4px 10px}
         .gd-toc{display:flex;gap:8px;overflow-x:auto;margin:16px 0 0;padding-bottom:4px;scrollbar-width:none}
         .gd-toc button{flex:none;border:0;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;color:var(--ink29);background:rgba(120,120,128,.12);cursor:pointer}
         .gd-prog{display:flex;align-items:center;gap:10px;margin:26px 6px 10px;font-size:13px;font-weight:600;color:var(--sub29)}
@@ -730,11 +717,9 @@
       const faq = (q, a) => `<details class="gd-rcp lg"><summary><b>${q}</b><i class="chev29">›</i></summary><div class="gd-rcp-b"><p style="margin:0;font-size:14px;line-height:23px;color:var(--sub29)">${a}</p></div></details>`;
 
       root.innerHTML = `<div class="gd">
-        <span class="gd-eyebrow">新手指南 · 全程约 3 分钟</span>
-        <h1>先搞清楚：谁绑着谁</h1>
-        <p class="gd-lead">手机号停用、主邮箱被封、换银行卡之前，你知道会连带挂掉几个号吗？生命线把你的账号、手机号、邮箱、银行卡画成一张图，<b>提前标出「断了就进不去」的死穴</b>，并告诉你出事该怎么救。</p>
-        <div class="gd-trust"><span>不存密码</span><span>不用注册登录</span><span>数据只在你自己的设备上</span></div>
-        <nav class="gd-toc">
+        <h1>生命线使用指南</h1>
+        <p class="gd-lead">记录账号和它依赖的邮箱、手机号、支付方式。换绑或停用之前，先用关系图和推演查看会影响哪些账号。</p>
+        <nav class="gd-toc" aria-label="指南目录">
           <button type="button" data-toc="gd-steps">新手 3 步</button>
           <button type="button" data-toc="gd-read">读懂这张图</button>
           <button type="button" data-toc="gd-how">遇到情况怎么办</button>
@@ -902,6 +887,7 @@
 
   if (window.__LF_V27__) {
     Object.assign(window.__LF_V27__, {
+      switchMainTab,
       isLifelineProfile,
       profileToInternalDS,
       internalDSToProfile,

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const shotDir = join(root, '.scratch', 'v4-glass-check');
+const shotDir = process.env.LIFELINE_V4_SHOTS || join(root, '.scratch', 'v4-lifeline-refresh');
 mkdirSync(shotDir, { recursive: true });
 
 const edge = process.env.LIFELINE_EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -19,13 +19,13 @@ const child = spawn(edge, [
 const exited = once(child, 'exit');
 
 const EXPECTED_PALETTES = {
-  'apple-mint':   { lightBg: 'rgb(239, 250, 247)', lightAccent: '#00b8a9', darkAccent: '#12d6c5' },
-  'glacial-blue': { lightBg: 'rgb(243, 247, 253)', lightAccent: '#007aff', darkAccent: '#3b9eff' },
-  'berry-rose':   { lightBg: 'rgb(253, 243, 245)', lightAccent: '#e11d48', darkAccent: '#ff456d' },
-  'lilac-mist':   { lightBg: 'rgb(247, 245, 251)', lightAccent: '#7c5cfa', darkAccent: '#a78bfa' },
-  'titanium-pro': { lightBg: 'rgb(244, 244, 245)', lightAccent: '#18181b', darkAccent: '#f4f4f5' },
-  'blush-quartz': { lightBg: 'rgb(250, 246, 247)', lightAccent: '#c94b6d', darkAccent: '#f06e92' },
-  'apricot-glow': { lightBg: 'rgb(251, 247, 245)', lightAccent: '#df6449', darkAccent: '#f28b72' },
+  'apple-mint':   { lightBg: 'rgb(239, 250, 247)', lightAccent: '#00b8a9', darkAccent: '#12d6c5', lightAlt: '#34c759', darkAlt: '#30d158' },
+  'glacial-blue': { lightBg: 'rgb(243, 247, 253)', lightAccent: '#007aff', darkAccent: '#3b9eff', lightAlt: '#38bdf8', darkAlt: '#60d0ff' },
+  'berry-rose':   { lightBg: 'rgb(253, 243, 245)', lightAccent: '#e11d48', darkAccent: '#ff456d', lightAlt: '#fb7185', darkAlt: '#ff859f' },
+  'lilac-mist':   { lightBg: 'rgb(247, 245, 251)', lightAccent: '#7c5cfa', darkAccent: '#a78bfa', lightAlt: '#b794f4', darkAlt: '#ddd6fe' },
+  'titanium-pro': { lightBg: 'rgb(244, 244, 245)', lightAccent: '#18181b', darkAccent: '#f4f4f5', lightAlt: '#71717a', darkAlt: '#a1a1aa' },
+  'blush-quartz': { lightBg: 'rgb(250, 246, 247)', lightAccent: '#c94b6d', darkAccent: '#f06e92', lightAlt: '#ee8aa4', darkAlt: '#f9b4c7' },
+  'apricot-glow': { lightBg: 'rgb(251, 247, 245)', lightAccent: '#df6449', darkAccent: '#f28b72', lightAlt: '#f4a288', darkAlt: '#f8b9a8' },
 };
 
 let socket;
@@ -73,7 +73,7 @@ try {
   async function open(file, width, height, mobile = false, query = '') {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
-    const url = pathToFileURL(join(root, 'demo', file)).href + query;
+    const url = (/^(?:file|http):/.test(file) ? file : pathToFileURL(join(root, 'demo', file)).href) + query;
     await send('Page.navigate', { url });
     for (let i = 0; i < 120; i++) {
       const ok = await evaluate(() => document.readyState === 'complete' && !!window.__LF_V27__);
@@ -82,8 +82,8 @@ try {
     }
     throw new Error('Timeout loading ' + url);
   }
-  async function screenshot(name) {
-    await delay(350);
+  async function screenshot(name, settle = 350) {
+    if (settle) await delay(settle);
     const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
     const out = join(shotDir, name);
     writeFileSync(out, Buffer.from(data, 'base64'));
@@ -120,6 +120,8 @@ try {
           theme: root.dataset.theme,
           palette: root.dataset.palette,
           accent: getComputedStyle(root).getPropertyValue('--accent').trim().toLowerCase(),
+          alt: getComputedStyle(root).getPropertyValue('--accent-2').trim().toLowerCase(),
+          raised: getComputedStyle(root).getPropertyValue('--card-elevated').trim().toLowerCase(),
           bodyBg: bodyStyle.backgroundColor,
           cardBg,
           btnColor,
@@ -131,10 +133,12 @@ try {
       assert.equal(res.theme, mode, `${pal}/${mode} theme`);
       assert.equal(res.palette, pal, `${pal}/${mode} palette`);
       assert.equal(res.accent, mode === 'light' ? exp.lightAccent : exp.darkAccent, `${pal}/${mode} accent`);
+      assert.equal(res.alt, mode === 'light' ? exp.lightAlt : exp.darkAlt, `${pal}/${mode} secondary accent`);
       assert.equal(res.overflow, 0, `${pal}/${mode} desktop overflow`);
       if (mode === 'dark') {
         assert.equal(res.bodyBg, 'rgb(11, 12, 16)', `${pal}/dark body must be pure OLED #0B0C10`);
         assert.equal(res.cardBg, 'rgb(22, 22, 24)', `${pal}/dark card must be neutral #161618`);
+        assert.equal(res.raised, '#1e1e22', `${pal}/dark elevated surface`);
         assert.equal(res.meta, '#0B0C10', `${pal}/dark meta theme-color`);
         if (pal === 'titanium-pro') {
           assert.equal(res.btnColor, 'rgb(11, 12, 16)', 'titanium-pro dark primary button text must be dark #0B0C10');
@@ -238,6 +242,356 @@ try {
   const mobDarkOverflow = await evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.equal(mobDarkOverflow, 0, 'Mobile 390px dark overflow must be 0');
   await screenshot('mobile-dark-berry-rose.png');
+
+  const point = selector => evaluate(selector => {
+    const rect = document.querySelector(selector).getBoundingClientRect();
+    return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+  }, selector);
+  const click = selector => evaluate(selector => document.querySelector(selector).click(), selector);
+  const touch = (type, position) => send('Input.dispatchTouchEvent', {
+    type, touchPoints: position ? [position] : [],
+  });
+  const mouse = (type, position) => send('Input.dispatchMouseEvent', {
+    type, ...position, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1,
+  });
+  async function assertLens(group) {
+    const state = await evaluate(group => {
+      const root = document.querySelector(group);
+      const thumb = root.querySelector('.lg-thumb');
+      const label = root.querySelector('.lg-over');
+      const lens = getComputedStyle(thumb);
+      const ink = label && getComputedStyle(label);
+      return {
+        held: thumb.classList.contains('is-dragging'),
+        filter: lens.backdropFilter,
+        map: document.querySelector('#lf-lens-map').getAttribute('href')?.startsWith('data:image/png'),
+        readable: ink?.color === 'rgb(245, 245, 247)' && ink.filter === 'none' && Number(ink.zIndex) > Number(lens.zIndex),
+      };
+    }, group);
+    assert.equal(state.held, true, 'Lens activates on pointerdown');
+    assert.match(state.filter, /url\(.*lf-lens/, 'Held thumb must use the local refraction filter');
+    assert.equal(state.map, true, 'Offline displacement map must be present');
+    assert.equal(state.readable, true, 'Dark label stays opaque, unfiltered and above refraction');
+  }
+
+  await open('index.html', 390, 844, true, '?theme=dark&palette=berry-rose');
+  await delay(250);
+  const from = await point('#navTabs [data-tab="graph"]');
+  const to = await point('#navTabs [data-tab="me"]');
+  await touch('touchStart', from);
+  await assertLens('#navTabs');
+  await screenshot('390-dock-1-press.png', 0);
+  const between = { x: Math.round((from.x + to.x) / 2), y: from.y };
+  await touch('touchMove', between);
+  const track = await evaluate(() => {
+    const rect = document.querySelector('#navTabs .lg-thumb').getBoundingClientRect();
+    return rect.x + rect.width / 2;
+  });
+  assert.ok(Math.abs(track - between.x) < 4, `Mobile lens follows finger: ${track} vs ${between.x}`);
+  console.log(`Dark mobile refraction: pressed label readable, lens center ${track.toFixed(2)} px, finger ${between.x} px`);
+  await screenshot('390-dock-2-drag.png', 0);
+  await touch('touchMove', to);
+  await assertLens('#navTabs');
+  await touch('touchEnd');
+  assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Release commits the nearest tab');
+  await screenshot('390-dock-3-release.png');
+
+  await open('index.html', 1440, 900, false, '?theme=dark&palette=apricot-glow#tab=graph');
+  await delay(250);
+  const glob = '#vGraph [data-gm="full"]';
+  const focus = '#vGraph [data-gm="mm"]';
+  await mouse('mousePressed', await point(glob));
+  await assertLens('#vGraph .g-bar > .seg');
+  await mouse('mouseMoved', await point(focus));
+  await screenshot('1440-segment-drag.png', 0);
+  await mouse('mouseReleased', await point(focus));
+  assert.equal(await evaluate(() => window.__LF_V27__.G.mode), 'mm', 'Dragging a segment selects the focused graph');
+  await screenshot('1440-graph-focus-dark.png');
+  await mouse('mousePressed', await point('#navTabs [data-tab="graph"]'));
+  await mouse('mouseMoved', await point('#navTabs [data-tab="me"]'));
+  await mouse('mouseReleased', await point('#navTabs [data-tab="me"]'));
+  assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Side rail follows a vertical drag');
+  await click('#railFold');
+  await delay(360);
+  assert.equal(await evaluate(() => document.querySelector('#railFold').getAttribute('aria-expanded')), 'false');
+  assert.ok(await evaluate(() => {
+    const rail = document.querySelector('.rail').getBoundingClientRect();
+    return [...document.querySelectorAll('.rail-utils button')].every(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.left >= rail.left && rect.right <= rail.right;
+    });
+  }), 'Dark collapsed rail keeps utility buttons inside the sidebar');
+
+  await open('index.html', 390, 844, true, '?theme=dark&palette=berry-rose#tab=kb');
+  await delay(180);
+  await click('#mobMoreBtn');
+  await screenshot('390-menu-1-opening.png', 0);
+  await delay(410);
+  await click('#mobMoreBtn');
+  await delay(340);
+  const reversal = await evaluate(() => {
+    const button = document.querySelector('#mobMoreBtn');
+    button.click();
+    const pop = document.querySelector('#mobMorePop');
+    const sample = () => ({
+      progress: Number(getComputedStyle(pop).getPropertyValue('--pop-progress')),
+      opacity: Number(getComputedStyle(pop.firstElementChild).opacity),
+      filter: getComputedStyle(pop.firstElementChild).filter,
+    });
+    // Seek the real CSS transitions so a slow screenshot or dropped frame cannot skip the reversal window.
+    function seek(progressMs) {
+      const motion = pop.getAnimations().find(animation => animation.transitionProperty === '--pop-progress');
+      if (!motion) return;
+      motion.pause();
+      if (progressMs !== undefined) motion.currentTime = progressMs;
+    }
+    sample();
+    seek(105);
+    const beforeClose = sample();
+    button.click();
+    const afterClose = sample();
+    seek(20);
+    const beforeReopen = sample();
+    button.click();
+    const afterReopen = sample();
+    seek();
+    return { beforeClose, afterClose, beforeReopen, afterReopen };
+  });
+  assert.ok(reversal.beforeClose.progress > .4 && reversal.beforeClose.progress < 1, JSON.stringify(reversal));
+  assert.ok(reversal.beforeReopen.progress < reversal.beforeClose.progress && reversal.beforeReopen.opacity > 0, JSON.stringify(reversal));
+  for (const [before, after] of [[reversal.beforeClose, reversal.afterClose], [reversal.beforeReopen, reversal.afterReopen]]) {
+    assert.ok(Math.abs(after.progress - before.progress) < .02, 'Menu reverses from the current shape');
+    assert.ok(Math.abs(after.opacity - before.opacity) < .04, 'Menu text tracks the same continuous progress');
+    assert.equal(after.filter, 'none', 'Menu text is never blurred');
+  }
+  console.log('Menu reversal samples:', JSON.stringify(reversal));
+  await screenshot('390-menu-2-reversed.png', 0);
+  await evaluate(() => document.querySelector('#mobMorePop').getAnimations().forEach(animation => animation.play()));
+  await screenshot('390-menu-3-open.png', 430);
+  assert.equal(await evaluate(() => document.querySelector('#mobMorePop').getAnimations().length), 0, 'Menu stops at rest');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await delay(380);
+  assert.equal(await evaluate(() => document.querySelector('#mobMorePop')), null);
+  assert.equal(await evaluate(() => document.activeElement.id), 'mobMoreBtn', 'Escape restores trigger focus');
+  await click('#mobMoreBtn');
+  await click('[data-mm="pal"]');
+  await delay(460);
+  assert.deepEqual(await evaluate(() => [...document.querySelectorAll('.pal-meta')].map(el => el.textContent.trim())),
+    ['01 晴空冰蓝', '苹果青柠', '05 树莓玫瑰', '08 丁香冰雾', '10 极简钛灰', '15 樱花石英', '18 暖杏蜜柚']);
+  await screenshot('390-appearance-dark.png', 0);
+  await click('[data-amode="light"]');
+  await screenshot('390-appearance-light.png', 0);
+  await click('[data-amode="system"]');
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await delay(80);
+  assert.deepEqual(await evaluate(() => [window.__LF_V27__.getAppearance().mode, document.documentElement.dataset.theme]), ['system', 'dark']);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await click('#mobMoreBtn');
+  assert.equal(await evaluate(() => document.querySelector('#mobMorePop').getAnimations().length), 0, 'Reduced motion skips menu morph');
+  await send('Emulation.setEmulatedMedia', { features: [] });
+
+  for (const mode of ['light', 'dark']) {
+    await open('index.html', 360, 800, true, `?theme=${mode}&palette=lilac-mist`);
+    await delay(180);
+    for (const [tab, sub, slug] of [
+      ['graph', null, 'graph'], ['me', 'accs', 'accounts'], ['me', 'risks', 'checkup-reminders'],
+      ['me', 'table', 'inventory'], ['drill', null, 'simulation'], ['help', null, 'guide'], ['kb', null, 'knowledge'],
+    ]) {
+      await evaluate((tab, sub) => {
+        const app = window.__LF_V27__;
+        if (sub) app.APP.meSub = sub;
+        document.querySelector(`#navTabs [data-tab="${tab}"]`).click();
+        scrollTo(0, 0);
+      }, tab, sub);
+      assert.equal(await evaluate(() => document.querySelector('#navTabs .nav-tab.on')?.dataset.tab), tab);
+      assert.equal(await evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `360 ${mode} ${slug} overflow`);
+      if (slug === 'accounts') assert.ok(await evaluate(() => {
+        const filters = document.querySelector('.fb29');
+        const { left, right } = filters.getBoundingClientRect();
+        return [...filters.children].every(control => {
+          const bounds = control.getBoundingClientRect();
+          return bounds.left >= left && bounds.right <= right + 1;
+        });
+      }), 'Account controls fit the mobile grid without clipping');
+      await screenshot(`360-${slug}-${mode}.png`, 80);
+    }
+    await click('[data-tab="drill"]');
+    await click('[data-dmode="change"]');
+    assert.equal(await evaluate(() => window.__LF_V27__.DRILL_STATE.mode), 'change');
+    await screenshot(`360-migration-${mode}.png`, 100);
+  }
+  await click('#navHelpBtn');
+  await evaluate(() => scrollTo(0, 410));
+  await delay(100);
+  assert.deepEqual(await evaluate(() => [
+    document.querySelector('.rail').getBoundingClientRect().top,
+    getComputedStyle(document.documentElement).backgroundColor,
+  ]), [0, 'rgb(11, 12, 16)'], 'Dark scrolled guide keeps the native backdrop and fixed top bar');
+  await screenshot('360-guide-scrolled-dark.png', 0);
+  await click('#navTabs [data-tab="kb"]');
+  await click('#vKb [data-plat="google"]');
+  await click('#vKb [data-allfacts]');
+  assert.ok(await evaluate(() => document.querySelector('#sheet29[open] .f29 a[href^="http"]')), 'Knowledge references retain source links');
+  await screenshot('360-evidence-sheet-1-opening.png', 0);
+  await screenshot('360-evidence-sheet-2-open.png', 300);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.equal(await evaluate(() => document.querySelector('#sheet29').open), false, 'Native sheet closes by Escape');
+
+  // Use the actual legacy fixture and browser download/file input in offline file mode.
+  const standalone = pathToFileURL(join(scratch, 'standalone.html')).href;
+  writeFileSync(fileURLToPath(standalone), readFileSync(join(root, 'demo', 'index.html')));
+  await send('Network.enable');
+  await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await open(standalone, 1440, 900, false, '?theme=light&palette=glacial-blue#tab=graph');
+  await evaluate(() => {
+    document.querySelector('#dlgOnboarding')?.close();
+    window.__LF_V27__.useData('mine');
+    document.querySelector('#navTabs [data-tab="me"]').click();
+  });
+  assert.equal(await evaluate(() => window.__LF_V27__.CUR.accs.length), 0);
+  assert.equal(await evaluate(() => document.querySelector('#emptySingleBtn').getBoundingClientRect().width > 0), true);
+  await screenshot('1440-empty-accounts.png');
+  await click('#navTabs [data-tab="graph"]');
+  await delay(250);
+  const legacy = await evaluate(() => {
+    window.__LF_V27__.useData('heavy');
+    return window.__LF_V27__.CUR;
+  });
+  const legacyFile = join(scratch, 'legacy-example.json');
+  writeFileSync(legacyFile, JSON.stringify(legacy));
+  const downloads = join(scratch, 'downloads');
+  mkdirSync(downloads);
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  async function importFile(file) {
+    await click('#backupBtn');
+    const { root: doc } = await send('DOM.getDocument');
+    const { nodeId } = await send('DOM.querySelector', { nodeId: doc.nodeId, selector: '#bkImportInp' });
+    await send('DOM.setFileInputFiles', { nodeId, files: [file] });
+    for (let i = 0; i < 40 && await evaluate(() => document.querySelector('#dlgBackup').open); i++) await delay(50);
+    assert.equal(await evaluate(() => document.querySelector('#dlgBackup').open), false, 'Import closes the backup drawer');
+  }
+  await click('#backupBtn');
+  await evaluate(() => { document.querySelector('#bkPasteInp').value = '{bad json'; });
+  await click('#bkPasteGo');
+  assert.ok(await evaluate(() => document.querySelector('#bkPatchPreview').textContent.trim()));
+  await screenshot('1440-import-error.png', 120);
+  await click('#bkX');
+  await importFile(legacyFile);
+  const oldId = legacy.accs[0].id;
+  const graph = await evaluate(() => {
+    const app = window.__LF_V27__;
+    return { accounts: app.CUR.accs.length, edges: app.EDGES.length, view: document.querySelector('#g').getAttribute('viewBox') };
+  });
+  assert.equal(graph.accounts, legacy.accs.length);
+  assert.ok(graph.edges > 30, 'Heavy graph has its original relations');
+  const canvas = await point('#g');
+  await mouse('mousePressed', canvas);
+  await mouse('mouseMoved', { x: canvas.x + 40, y: canvas.y + 20 });
+  await mouse('mouseReleased', { x: canvas.x + 40, y: canvas.y + 20 });
+  assert.notEqual(await evaluate(() => document.querySelector('#g').getAttribute('viewBox')), graph.view, 'Graph pans');
+  const panned = await evaluate(() => document.querySelector('#g').getAttribute('viewBox'));
+  await click('#zin');
+  assert.notEqual(await evaluate(() => document.querySelector('#g').getAttribute('viewBox')), panned, 'Graph zooms');
+  await click('#gFilterBtn');
+  await click('#gfBase');
+  assert.equal(await evaluate(() => window.__LF_V27__.G.showBaseLinks), true);
+  await click('#gFilterBtn');
+  await evaluate(id => window.__LF_V27__.openAccountDrawer(id, 'info'), oldId);
+  await screenshot('1440-drawer-1-opening.png', 0);
+  await screenshot('1440-drawer-2-open.png', 300);
+  await evaluate(() => {
+    const input = document.querySelector('#drTagInp');
+    input.value = '离线回归示例';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await click('#drCloseBtn');
+  await click('#backupBtn');
+  await screenshot('1440-export-light.png', 280);
+  async function exportFile(selector, masked) {
+    const center = await point(selector);
+    await mouse('mousePressed', center);
+    await mouse('mouseReleased', center);
+    const expires = Date.now() + 20000;
+    do {
+      const file = readdirSync(downloads).find(name => name.endsWith('.json') && name.includes('.masked.') === masked);
+      if (file) return file;
+      await delay(100);
+    } while (Date.now() < expires);
+    assert.fail(`Download did not complete for ${selector}: ${JSON.stringify(readdirSync(downloads))}`);
+  }
+  const full = await exportFile('#bkExpFull', false);
+  const masked = await exportFile('#bkExpMasked', true);
+  const exported = JSON.parse(readFileSync(join(downloads, full), 'utf8'));
+  const redacted = JSON.parse(readFileSync(join(downloads, masked), 'utf8'));
+  assert.equal(exported.accounts.length, legacy.accs.length);
+  assert.equal(exported.accounts.find(acc => acc.id === oldId).label.includes('离线回归示例'), true);
+  assert.equal(redacted.privacy, 'masked');
+  assert.equal(redacted.links.length, exported.links.length);
+  const snapshot = await evaluate(async profile => window.__LF_V27__.encodeProfileBase64Url(profile), redacted);
+  await click('#bkX');
+  await importFile(join(downloads, full));
+  assert.equal(await evaluate(id => window.__LF_V27__.CUR.accs.find(acc => acc.id === id).tag, oldId), '离线回归示例');
+  await evaluate(() => { window.__LF_V27__.useData('mine'); });
+  await click('#addBtn');
+  await click('[data-at="single"]');
+  await evaluate(() => { document.querySelector('#sgName').value = '示例临时账号'; });
+  await click('#sgSaveBtn');
+  const added = await evaluate(() => window.__LF_V27__.CUR.accs.find(acc => acc.platform === '示例临时账号')?.id);
+  assert.ok(added, 'Account creation in the recording sheet');
+  await evaluate(id => window.__LF_V27__.openAccountDrawer(id), added);
+  await click('#drStateBtn');
+  await click('#lcDelRealBtn');
+  assert.equal(await evaluate(id => window.__LF_V27__.CUR.accs.some(acc => acc.id === id), added), false);
+  await click('#undoBtn');
+  assert.equal(await evaluate(id => window.__LF_V27__.CUR.accs.some(acc => acc.id === id), added), true);
+  await click('#redoBtn');
+  assert.equal(await evaluate(id => window.__LF_V27__.CUR.accs.some(acc => acc.id === id), added), false);
+  await open(standalone, 1440, 900, false, `?theme=dark#${snapshot}`);
+  await delay(240);
+  assert.equal(await evaluate(() => document.querySelector('#dswSel').value), 'snapshot');
+  assert.equal(await evaluate(() => location.protocol), 'file:');
+  await click('#addBtn');
+  assert.equal(await evaluate(() => document.querySelector('#dlgAdd').open), false, 'Read-only snapshot blocks recording');
+  await screenshot('1440-readonly-snapshot.png', 0);
+  console.log('Standalone file offline: legacy import, heavy graph pan/zoom/filter, account CRUD, undo/redo, export, reopen and masked snapshot passed');
+
+  await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const linkedPath = join(scratch, 'linked.lifeline.json');
+  writeFileSync(linkedPath, JSON.stringify(exported));
+  const linked = spawn(process.execPath, [join(root, 'engine', 'serve.mjs'), linkedPath, '0'], { windowsHide: true });
+  const linkedExit = once(linked, 'exit');
+  try {
+    const [chunk] = await once(linked.stdout, 'data');
+    const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+    assert.ok(url, 'Local linkage starts on loopback');
+    await open(url, 1440, 900);
+    const loaded = () => evaluate(id => window.__LF_V27__.CUR.accs.find(acc => acc.id === id)?.tag, oldId);
+    for (let i = 0; i < 60 && await loaded() !== '离线回归示例'; i++) await delay(50);
+    assert.equal(await loaded(), '离线回归示例', 'Browser loads the linked example from disk');
+    await evaluate(id => {
+      window.__LF_V27__.openAccountDrawer(id, 'info');
+      const input = document.querySelector('#drTagInp');
+      input.value = '网页联动';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('#accDrawer').close();
+    }, oldId);
+    const saved = () => JSON.parse(readFileSync(linkedPath, 'utf8'));
+    for (let i = 0; i < 60 && !saved().accounts.find(acc => acc.id === oldId).label.includes('网页联动'); i++) await delay(50);
+    const changed = saved();
+    const account = changed.accounts.find(acc => acc.id === oldId);
+    assert.ok(account.label.includes('网页联动'), 'Browser edit writes to the linked file');
+    account.label = account.label.replace('网页联动', '磁盘联动');
+    account.ui.tag = '磁盘联动';
+    writeFileSync(linkedPath, JSON.stringify(changed));
+    for (let i = 0; i < 80 && await loaded() !== '磁盘联动'; i++) await delay(50);
+    assert.equal(await loaded(), '磁盘联动', 'Disk edit refreshes the browser');
+  } finally {
+    if (linked.exitCode === null) linked.kill();
+    await linkedExit;
+  }
+  console.log('Live browser: two-way local file linkage passed');
 
   assert.deepEqual(errors, [], 'Must have 0 console/page errors: ' + JSON.stringify(errors));
   console.log('V4 Glass browser verification PASSED: 0 console/page errors!');
