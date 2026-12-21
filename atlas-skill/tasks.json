@@ -1,0 +1,97 @@
+[
+  {
+    "factId": "google.A7.recovery_phone",
+    "platform": "Google",
+    "question": "修改恢复号码能否覆盖其他用途？",
+    "scope": "恢复用途",
+    "exception": "其他服务及历史号码",
+    "url": "https://support.google.com/accounts/answer/3463280?hl=en",
+    "baseRevision": "2026.12.14/1",
+    "sourceId": "google.A7.recovery_phone:1",
+    "template": {
+      "type": "lifeline-atlas/1",
+      "factId": "google.A7.recovery_phone",
+      "baseRevision": "2026.12.14/1",
+      "sourceId": "google.A7.recovery_phone:1",
+      "observedOn": "YYYY-MM-DD",
+      "claim": "unknown",
+      "exceptionClaim": "unknown"
+    }
+  },
+  {
+    "factId": "apple.C1.two_factor",
+    "platform": "Apple",
+    "question": "更换受信任号码需要哪些前提？",
+    "scope": "仍有受信任设备",
+    "exception": "受信任设备已丢失",
+    "url": "https://support.apple.com/en-us/102606",
+    "baseRevision": "2026.12.14/1",
+    "sourceId": "apple.C1.two_factor:1",
+    "template": {
+      "type": "lifeline-atlas/1",
+      "factId": "apple.C1.two_factor",
+      "baseRevision": "2026.12.14/1",
+      "sourceId": "apple.C1.two_factor:1",
+      "observedOn": "YYYY-MM-DD",
+      "claim": "unknown",
+      "exceptionClaim": "unknown"
+    }
+  },
+  {
+    "factId": "github.C3.recovery_methods",
+    "platform": "GitHub",
+    "question": "丢失验证器后还有何种入口？",
+    "scope": "本人已配置备用入口",
+    "exception": "没有备用入口，仅求助客服",
+    "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/recovering-your-account-if-you-lose-your-2fa-credentials",
+    "baseRevision": "2026.12.14/1",
+    "sourceId": "github.C3.recovery_methods:1",
+    "template": {
+      "type": "lifeline-atlas/1",
+      "factId": "github.C3.recovery_methods",
+      "baseRevision": "2026.12.14/1",
+      "sourceId": "github.C3.recovery_methods:1",
+      "observedOn": "YYYY-MM-DD",
+      "claim": "unknown",
+      "exceptionClaim": "unknown"
+    }
+  },
+  {
+    "factId": "openai.A7.email_change",
+    "platform": "ChatGPT",
+    "question": "哪些账号可自行修改邮箱？",
+    "scope": "个人账号及不同登录方式",
+    "exception": "组织管理或 SSO",
+    "url": "https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address",
+    "baseRevision": "2026.12.14/1",
+    "sourceId": "openai.A7.email_change:1",
+    "template": {
+      "type": "lifeline-atlas/1",
+      "factId": "openai.A7.email_change",
+      "baseRevision": "2026.12.14/1",
+      "sourceId": "openai.A7.email_change:1",
+      "observedOn": "YYYY-MM-DD",
+      "claim": "unknown",
+      "exceptionClaim": "unknown"
+    }
+  },
+  {
+    "factId": "anthropic.A7.email_locked",
+    "platform": "Claude",
+    "question": "不同登录方式能否变更账号邮箱？",
+    "scope": "个人账号的登录标识",
+    "exception": "仅更改通知邮箱或组织管理",
+    "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
+    "baseRevision": "2026.12.14/1",
+    "sourceId": "anthropic.A7.email_locked:1",
+    "template": {
+      "type": "lifeline-atlas/1",
+      "factId": "anthropic.A7.email_locked",
+      "baseRevision": "2026.12.14/1",
+      "sourceId": "anthropic.A7.email_locked:1",
+      "observedOn": "YYYY-MM-DD",
+      "claim": "unknown",
+      "exceptionClaim": "unknown"
+    }
+  }
+]

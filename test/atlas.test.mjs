@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { previewProfilePatch } from '../src/patch.mjs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,15 @@ const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args
 const tasks = run('list');
 const { template } = run('task', 'openai.A7.email_change');
 const proposal = { ...template, claim: 'conditional', exceptionClaim: 'no' };
+
+test('独立任务包与 CLI 一致，个人技能示例补丁能直接预览', () => {
+  const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+  const bundle = JSON.parse(read('atlas-skill/tasks.json'));
+  assert.deepEqual(bundle.map(({ template, ...t }) => t), tasks);
+  for (const t of bundle) checkAtlas({ ...t.template, observedOn: template.observedOn }, [t], template.observedOn);
+  const [profile, patch] = [...read('skill/SKILL.md').matchAll(/```json\s+([\s\S]*?)```/g)].slice(-2).map(m => JSON.parse(m[1]));
+  assert.equal(previewProfilePatch(profile, patch).changes.length, 2);
+});
 
 test('公共任务无档案、历史答案或任意来源，严格校验身份、范围、日期', () => {
   assert.equal(tasks.length, 5);

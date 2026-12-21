@@ -54,7 +54,7 @@ else if (cmd === 'task') {
     const conflict = [...groups.values()].some(other => other !== p && other.factId === p.factId &&
       ['claim', 'exceptionClaim'].some(k => other[k] !== p[k] && ![other[k], p[k]].includes('unknown')));
     const receipt = catalog.receipts.findLast(r => r.key === atlasKey(p));
-    return { issues: issueIds.get(atlasKey(p)), factId: p.factId, key: atlasKey(p), risk: 'L3', status: conflict ? '互相矛盾，挂起' : receipt ? '已归并 · ' + receipt.status : atlasReview(p, today),
+    return { issues: issueIds.get(atlasKey(p)), factId: p.factId, key: atlasKey(p), risk: 'L3', status: conflict ? '互相矛盾，挂起' : receipt && receipt.status !== 'AI线索' ? '已归并 · ' + receipt.status : atlasReview(p, today),
       observedOn: p.observedOn, source: t.url, question: t.question, historical: fact.a,
       scope: [t.scope, atlasAnswers[p.claim]], exception: [t.exception, atlasAnswers[p.exceptionClaim]],
       machineFields: Object.keys(fact.machine || {}), impact: '仅候选，未写入推演。须独立核对原文、例外及回归测试。' };
@@ -67,12 +67,14 @@ else if (cmd === 'task') {
   if (inbox && process.env.ATLAS_DECISION) {
     const status = process.env.ATLAS_DECISION;
     const matches = r => r.key + '@' + r.observedOn === process.env.ATLAS_KEY;
-    const row = status === '撤回' ? catalog.receipts.findLast(r => r.status === '参考' && matches(r)) : queue.find(matches);
-    if (!row || !['参考', '未采纳', '有争议', '撤回'].includes(status) ||
-        (status === '参考' && !review.includes(row))) throw Error('基准或证据有变，请从最新审核清单重新选择');
+    const row = status === '撤回' ? catalog.receipts.findLast(r => ['参考', 'AI线索'].includes(r.status) && matches(r)) : queue.find(matches);
+    const contributes = ['AI线索', '参考'].includes(status);
+    if (!row || !['AI线索', '参考', '未采纳', '有争议', '撤回'].includes(status) ||
+        (contributes && !review.includes(row)) ||
+        (status === 'AI线索' && catalog.receipts.some(r => r.key === row.key && r.observedOn === row.observedOn))) throw Error('基准或证据有变，请从最新审核清单重新选择');
     const factId = row.factId;
     catalog.receipts.push({ key: row.key, factId, status, version: today + '/' + (catalog.receipts.length + 1),
-      observedOn: row.observedOn, reason: status === '参考' ? row.scope.join(' · ') + ' / ' + row.exception.join(' · ') : '维护者复核' });
+      observedOn: row.observedOn, issues: row.issues, reason: contributes ? row.scope.join(' · ') + ' / ' + row.exception.join(' · ') : '维护者复核' });
     writeFileSync(new URL('../knowledge-pack/atlas.json', import.meta.url), JSON.stringify(catalog, null, 2) + '\n');
   }
   print({ rejected: invalid, merged: items.length - invalid - groups.size,

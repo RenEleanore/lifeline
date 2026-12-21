@@ -10418,15 +10418,17 @@ function openAtlas(platform) {
     const receipts = catalog.receipts.filter(r => r.factId === t.factId);
     const choices = Object.entries(atlasAnswers).map(([v, label]) =>
       `<option value="${v}" ${v === 'unknown' ? 'selected' : ''}>${label}</option>`).join('');
-    const latest = receipts.filter(r => r.status !== '未采纳').at(-1);
+    const latest = receipts.at(-1);
     const fresh = latest && latest.key.startsWith(t.baseRevision + '|') &&
       Date.parse(today()) - Date.parse(latest.observedOn) < 30 * 86400000;
     sheet29(`<h3>${esc(t.platform)} · ${esc(t.question)}</h3>
       <div style="display:grid;gap:12px;overflow-wrap:anywhere">
       <div>① ${esc(t.scope)}<br>② ${esc(t.exception)}</div>
-      <div class="mute29">L3 · ${f.withdrawn ? '已撤回' : f.disputed || f.conflict ? '有争议' : ruleEvidence(DG()[t.factId.split('.')[0]], f) === 'unknown' ? '待核实' : '参考资料'} · ${esc(t.baseRevision)}<br>${esc(t.factId)} · 来源记录 ${esc(f.sources[0].date || '日期未知')}</div>
+      <div class="mute29">涉及账号安全 · ${f.withdrawn ? '已撤回' : f.disputed || f.conflict ? '有争议' : ruleEvidence(DG()[t.factId.split('.')[0]], f) === 'unknown' ? '待核实' : '参考资料'} · ${esc(t.baseRevision)}<br>${esc(t.factId)} · 来源记录 ${esc(f.sources[0].date || '日期未知')}</div>
       <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">查看登记原文 ↗ ${esc(new URL(t.url).hostname)}</a>
-      ${latest ? `<div class="gd-box lg"><b>${esc(latest.version)} · ${esc(latest.status)}</b><br>${latest.status === '参考' && fresh && !f.withdrawn && !f.disputed && !f.conflict ? esc(latest.reason) + '（仅供参考）' : '请重新核实，保留旧入口。'}</div>` : ''}
+      ${latest ? `<div class="gd-box lg"><b>${latest.status === 'AI线索' ? 'AI 查到的线索 · 尚未人工确认' : esc(latest.status)}</b><br>${['参考','AI线索'].includes(latest.status) && fresh && !f.withdrawn && !f.disputed && !f.conflict ? esc(latest.reason) : '请重新核实，保留旧入口。'}
+        <p class="mute29">查阅于 ${esc(latest.observedOn)} · 操作前请核对原文。此信息不会改变个人推演。</p>
+        ${Number.isSafeInteger(latest.issues?.[0]) ? `<a href="https://github.com/RenEleanore/lifeline/issues/${latest.issues[0]}" target="_blank" rel="noopener noreferrer">查看原提案 ↗</a>` : ''}</div>` : ''}
       <details><summary>历史线索与处理记录</summary><p>${f.withdrawn ? '已撤回，不再展示旧结论。' : esc(f.a)}</p>
       ${receipts.map(r => `<p>${esc(r.version)} · ${esc(r.status)} · ${esc(r.reason)}</p>`).join('') || '暂无公开处理记录'}</details>
       <button class="btn" id="atlasTask">复制公开任务给 Agent</button>

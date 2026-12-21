@@ -16,7 +16,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 
 平台级 verifiedAt 只是整理日。没有逐条 verifiedAt、过期、有争议或已撤回的资料只作为历史线索，不能据此建议停用旧入口。关键规则 30 天、一般资料 90 天。推演以 engine/core.mjs 的 ruleEvidence 为准。
 
-只有本人主动要求研究公共问题时，才引导在「查平台 → Atlas · 核实资料」复制一道任务。用独立、无个人上下文和写权限的会话按 [公共核查说明](../atlas-skill/SKILL.md) 操作。不能隔离就只提供模板和链接。不要把私人档案补丁或聊天转为公共贡献。
+只有本人主动要求研究公共问题时，才引导在「查平台 → Atlas · 核实资料」复制一道任务。用独立、无个人上下文和写权限的会话使用 lifeline-atlas 技能（仓库内 atlas-skill/SKILL.md，独立安装时位于同级 lifeline-atlas 目录）。不能隔离就只提供模板和链接。不要把私人档案补丁或聊天转为公共贡献。
 
 ## 零、先看环境 & 零摩擦起手式（绝不逼用户打字“报菜名”）
 
@@ -44,7 +44,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 ## 二、工作流一：聊天建图与增量维护
 
 1. **建新图**：参考第四节的最小合法骨架与枚举，帮用户拆成 `accounts`、`assets`、`links`，默认生成 `privacy: "masked"`（邮箱脱敏如 `m***@gmail.com`，手机/卡号只留 `tail` 后 4 位）。
-2. **增量改旧图**：当用户说“把 Claude 换成港卡付款 / 新增一个 Cursor 号”时，**先读取用户已有 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`；本地环境直接写回同步文件，随后重跑 `analyze.mjs` 复检。
+2. **增量改旧图**：当用户说“把 Claude 换成港卡付款 / 新增一个 Cursor 号”时，**先读取用户已有 `.lifeline.json`**，只做最小增量修改并更新 `updatedAt`；先列出差异并获得本人确认后再写入同步文件，随后重跑 `analyze.mjs` 复检。
 
 ---
 
@@ -52,7 +52,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 
 1. **排雷与多米诺推演**（有终端时）：
    ```bash
-   node <root>/engine/analyze.mjs <用户的档案路径.json> [要模拟的节点id]
+   node <root>/engine/analyze.mjs simulate <用户的档案路径.json> <失效节点id> [更多同时失效的节点id]
    ```
    根据输出的 `hubs`（命门节点）、`issues`（带 `factId` 冲突）和 `simulate` 结果，按优先级列出**今天最该先处理的 1~3 件事**并附上真实 `factId`。
 2. **查平台风控规则与急救**：
@@ -83,7 +83,7 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
     { "id": "a_1", "platform": "anthropic", "label": "Claude Pro", "login": "m***@gmail.com", "status": "active", "region": "US" }
   ],
   "assets": [
-    { "id": "m_1", "kind": "email", "label": "主力 Gmail", "account": "a_google_1" }
+    { "id": "m_1", "kind": "email", "label": "主力邮箱" }
   ],
   "links": [
     { "from": "m_1", "to": "a_1", "rel": "loginEmail" }
@@ -94,15 +94,17 @@ description: 帮助用户用纯文本/聊天维护个人账号关系图（lifeli
 - `assets[].kind`：`email` | `phone` | `card` | `payChannel` | `network` | `device` | `authenticator` | `recoveryCodes` | `id` | `person`
 - `links[].rel`：`loginVia` | `loginEmail` | `loginPhone` | `verifyPhone` | `twofa` | `recover` | `pays` | `network` | `device`（需多条件同时满足才能登录时，在同一组连线上标相同 `"group": "g1"`）
 
-### 3. 局部增量补丁 `lifeline-patch/0.1`（手机端增量更新优先使用）
+要判断登录是否受影响，先区分登录与找回。未说明关系时保留未知，不编造备用路径。只读任务用临时虚构档案或用户指定的文件，禁止自动搜寻私人文件。
+
+### 3. 局部增量补丁 lifeline-patch/0.1
+
+网页打开 masked 或 structure 档案后处于只读状态。请先点「另存为可编辑副本」，再粘贴补丁并核对预览。不要覆盖已有副本。使用 operations 数组。操作为 addAccount、updateAccount、removeAccount、addAsset、updateAsset、removeAsset、addLink、removeLink。修改用 id 和 changes。改连线先删再加，保留 group。下例基于上方最小档案。
 ```json
 {
   "format": "lifeline-patch/0.1",
-  "upsertAccounts": [{ "id": "a_cursor", "platform": "cursor", "label": "Cursor Pro", "status": "active" }],
-  "removeAccountIds": [],
-  "upsertAssets": [],
-  "removeAssetIds": [],
-  "addLinks": [{ "from": "c_hk", "to": "a_cursor", "rel": "pays" }],
-  "removeLinks": [{ "from": "c_old", "to": "a_cursor", "rel": "pays" }]
+  "operations": [
+    { "op": "addAccount", "account": { "id": "a_cursor", "platform": "cursor", "label": "Cursor Pro", "status": "active" } },
+    { "op": "addLink", "from": "m_1", "to": "a_cursor", "rel": "loginEmail" }
+  ]
 }
 ```

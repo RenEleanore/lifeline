@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { atlasTasks } from '../src/atlas.mjs';
+import { atlasTasks, atlasTemplate } from '../src/atlas.mjs';
 import { buildDigestFromPack } from './sync-pack.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -10,7 +10,12 @@ const inlineJson = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const manifest = json('knowledge-pack/manifest.json');
 const cards = buildDigestFromPack();
 const atlas = json('knowledge-pack/atlas.json');
-atlasTasks(atlas, cards, manifest.version);
+const tasks = atlasTasks(atlas, cards, manifest.version).map(t => ({ ...t, template: atlasTemplate(t, 'YYYY-MM-DD') }));
+const taskFile = 'atlas-skill/tasks.json';
+const taskData = JSON.stringify(tasks, null, 2) + '\n';
+if (process.argv.includes('--check')) {
+  if (read(taskFile) !== taskData) throw Error('请运行 npm run build 同步公共任务');
+} else writeFileSync(new URL(taskFile, root), taskData);
 if (manifest.platforms.length !== Object.keys(cards).length || manifest.platforms.some(({ id }) => !cards[id])) {
   throw new Error('知识包清单与平台文件不一致');
 }

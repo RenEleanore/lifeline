@@ -7,7 +7,7 @@ on:
       decision:
         description: 只收件，或为人工复核过的条目生成更新分支
         type: choice
-        options: [收件, 参考, 有争议, 未采纳, 撤回]
+        options: [收件, AI线索, 参考, 有争议, 未采纳, 撤回]
         default: 收件
       key:
         description: 更新时从审核清单复制完整编号
