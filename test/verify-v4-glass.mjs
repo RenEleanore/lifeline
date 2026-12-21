@@ -197,8 +197,10 @@ try {
     const sheet = el('sheet29');
     const prompt = sheet.querySelector('textarea').value;
     const p = JSON.parse(prompt.split('\n').at(-1));
+    if (!prompt.includes('https://help.openai.com/') || !prompt.includes('exceptionClaim 对应') ||
+        prompt.includes('查到的线索')) throw Error('Task is not self-contained or reveals a previous answer');
     const preview = obj => {
-      el('atlasInput').value = JSON.stringify(obj);
+      el('atlasInput').value = '以下是核查结果：\n```json\n' + JSON.stringify(obj) + '\n```';
       el('atlasCheck').click();
       return el('atlasResult');
     };

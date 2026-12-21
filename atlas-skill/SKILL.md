@@ -1,6 +1,6 @@
 ---
 name: lifeline-atlas
-description: 仅在明确授权后独立核查一道 Lifeline Atlas 公开问题，生成可供用户预览的候选 JSON。
+description: 帮普通用户核实平台规定，比如 ChatGPT 能否改邮箱。未授权时只整理问题。读不到技能时请用户在 https://reneleanore.github.io/lifeline/ 的「查平台 → Atlas → 复制给任意助手」取独立任务，切勿猜测。
 ---
 
 # 单题公开核查
