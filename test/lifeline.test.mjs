@@ -56,10 +56,10 @@ test('知识包有 20 平台和 948 条有效事实，machine 符合字段类型
 
 test('干净示例无 impossible，冲突示例命中 Claude 复用', () => {
   assert.deepEqual(analyze(example, kb).issues.filter(i => i.level === 'impossible'), []);
-  const impossible = analyze(conflict, kb).issues.filter(i => i.level === 'impossible');
-  assert.equal(impossible.length, 1);
-  assert.equal(impossible[0].account, 'a_claude_retry');
-  assert.equal(impossible[0].factId, kb.get('anthropic').facts.find(f => f.machine?.forbidReuseBannedEmail).id);
+  const reuse = analyze(conflict, kb).issues.find(i => i.rule === 'graph.banned_reuse' && i.account === 'a_claude_retry');
+  assert.equal(reuse.level, 'may');
+  assert.equal(reuse.evidence, 'unknown');
+  assert.match(reuse.text, /待核实/);
 });
 
 test('宿主和付款中介传播，网页转换后的协议与 CLI 推演一致', () => {
@@ -80,7 +80,7 @@ test('宿主和付款中介传播，网页转换后的协议与 CLI 推演一致
   assert.ok(!traceLoss(roundTrip, ['c_hk']).lost.has('a_claude_pro'));
 });
 
-test('统一账号规则、虚拟卡、备份日期和换绑阻塞', () => {
+test('统一账号规则、虚拟卡、备份日期和换绑复核', () => {
   const profile = structuredClone(example);
   const latest = new Date().toISOString().slice(0, 10);
   profile.accounts.find(a => a.id === 'a_google_main').backup = { exportedOn: latest };
@@ -90,13 +90,13 @@ test('统一账号规则、虚拟卡、备份日期和换绑阻塞', () => {
   assert.ok(!report.issues.some(i => i.account === 'a_google_main' && ['graph.single_point_login', 'graph.backup'].includes(i.rule)));
   assert.ok(report.issues.some(i => i.rule === 'graph.shared_network' && i.account === 'a_claude_pro'));
   assert.ok(report.issues.some(i => i.rule === 'graph.backup' && i.account === 'a_claude_pro'));
-  assert.ok(report.issues.some(i => i.rule === 'graph.virtual_card' && i.account === 'a_claude_pro' && i.level === 'impossible'));
+  assert.ok(report.issues.some(i => i.rule === 'graph.virtual_card' && i.account === 'a_claude_pro' && i.level === 'may' && i.evidence === 'unknown'));
   for (const source of ['m_gmail_main', 'ph_cn_main']) {
     const { steps } = report.migrate(source);
-    assert.equal(steps[0].targetId, 'a_claude_pro');
-    assert.equal(steps[0].priority, 'blocked');
-    assert.match(steps[0].action, /无法直接换绑.*备用登录方式或迁移数据/);
-    assert.ok(steps[0].factId);
+    const step = steps.find(s => s.targetId === 'a_claude_pro');
+    assert.equal(step.priority, 'review');
+    assert.match(step.action, /待核实，保留旧入口/);
+    assert.ok(step.factId);
   }
   const copy = structuredClone(profile);
   copy.links = copy.links.filter(l => !(l.to === 'a_google_main' && l.rel === 'twofa'));

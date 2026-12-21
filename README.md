@@ -4,6 +4,8 @@
 
 🌐 **在线立即体验（PWA，纯本地运行、绝不上传任何数据）**：[https://reneleanore.github.io/lifeline/](https://reneleanore.github.io/lifeline/)
 
+**Atlas 协作试点**　从「查平台 → Atlas · 核实资料」选择一道公开问题。可自行查原文，也可复制给独立 Agent。本机检查通过后可直接打开 GitHub 预填提案，由本人确认提交。每天自动归并，人工复核后的公共参考随应用更新。详见[贡献与审核流程](docs/14-Atlas与Agent协作.md)和[独立公共核查 Skill](atlas-skill/SKILL.md)。
+
 ![Lifeline 全局账号家底关系图](docs/images/01-graph-overview.png)
 
 ---
@@ -23,7 +25,7 @@
 
   ![假如出事多米诺推演](docs/images/04-drill-simulate.png)
 
-- **5. 查平台风控知识库（20 平台 · 948 条带出处事实）**：不靠模型猜，每条平台规则均带证据等级（官方写明 / 社区实测 / 传言）与来源链接：
+- **5. 查平台知识库（20 平台 · 948 条历史资料）**　初始盘点有 101 条缺少 HTTP(S) 出处。平台整理日期不能替代单条核验。缺证据、过期或有争议的规则仅供核实。
 
   ![查平台风控知识库](docs/images/05-kb-platform.png)
 
@@ -38,7 +40,7 @@
 | 痛点 | 传统工具的局限 | Lifeline 的解法 |
 |---|---|---|
 | **号多理不清** | 密码管理器只存账号密码，看不出“A 依赖 B”的拓扑 | **纯本地离线关系图**（`demo/index.html`），一眼看出谁是牵一发动全身的“命门” |
-| **死图不懂规矩** | XMind 只会画线，不知道“Claude 不能改邮箱” | 注入 **20 平台 / 948 条带证据等级的风控事实库**（`lifeline-kb`），自动标红矛盾和单点死穴 |
+| **平台条件随时变化** | 换绑邮箱有哪些前提？ | 查看历史资料和公开来源，在停用旧入口前核实账号类型、登录方式和例外 |
 | **号多录图太累** | 手填几十个账号表单很痛苦，出事时更没空画 | 把 **AI Skill** 当作图的“录入秘书”：聊天说两句自动生成 `.lifeline.json`，拖进网页立刻出图 |
 | **怕隐私泄露** | 把全部账号家底喂给云端 AI 极不安全 | **数据与知识彻底解耦 + 三档隐私协议**（`full` 仅本地、`masked` 脱敏给 AI、`structure` 纯拓扑） |
 
@@ -55,7 +57,7 @@
              └────────────── 按 factId 溯源（防模型幻觉） ──────────┘
                                        │
                         [ 开源平台风控知识包 (knowledge-pack/) ]
-                             20 个核心平台 · 948 条带出处事实
+                             20 个核心平台 · 948 条历史资料
 ```
 
 ---
@@ -87,7 +89,7 @@
 ## 目录说明
 
 - `demo/index.html`：单文件离线关系图应用（v29 设计稿，零服务端依赖）。
-- `knowledge-pack/`：20 个核心平台（Claude、OpenAI、Cursor、Google、Apple、GitHub、PayPal、Telegram、X 等）共 948 条结构化事实、证据等级（`official` / 社区 / `unknown`）与裁决日志 `_rulings.md`。
+- `knowledge-pack/`：20 个核心平台（Claude、OpenAI、Cursor、Google、Apple、GitHub、PayPal、Telegram、X 等）共 948 条历史资料、证据等级（`official` / 社区 / `unknown`）与裁决日志 `_rulings.md`。
 - `engine/core.mjs` 与 `src/profile.mjs`：网页和 Node 共用的推演、规则和档案转换。`engine/analyze.mjs` 是命令行入口，`engine/serve.mjs` 提供本地联动。
 - `schema/lifeline-profile.example.json`：无 `impossible` 冲突的脱敏标准档案。`schema/lifeline-profile.conflict.example.json` 演示 Claude 已封邮箱复用冲突。
 - `skill/SKILL.md`：AI 助手接入说明（聊天建图 + 强制调引擎 + 强制按 `factId` 溯源）。

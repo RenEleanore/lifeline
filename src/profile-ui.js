@@ -20,7 +20,7 @@
     const count = ['mine', 'copy'].includes(DATA) ? lget('unbacked', 0) : 0;
     bar.hidden = DATA !== 'snapshot' && !count;
     if (DATA === 'snapshot') {
-      bar.innerHTML = `<span role="status">当前为${CUR._profileMeta?.privacy === 'structure' ? '纯拓扑' : '脱敏'}／只读快照</span>
+      bar.innerHTML = `<span role="status">当前为${CUR._profileMeta?.privacy === 'structure' ? '纯拓扑' : CUR._profileMeta?.privacy === 'full' ? '备份' : '脱敏'}／只读快照</span>
         <button type="button" class="btn sm" id="snapshotCopy">另存为可编辑副本</button>
         <button type="button" class="btn sm" id="snapshotBack">${hasMineAny() ? '切回我的档案' : '切回示例'}</button>`;
       bar.querySelector('#snapshotCopy').onclick = () => {
@@ -41,7 +41,7 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     if (backup) {
-      guideMark('exported');
+      if (DATA === 'mine') guideMark('mineExported');
       lset('unbacked', 0);
       renderProfileStatus();
     }
@@ -108,8 +108,79 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
+  const BACKUP_FORMAT = 'lifeline-encrypted/1';
+  async function backupKey(passphrase, salt) {
+    const input = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+      input, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+
+  function backupBase64(bytes) {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
+
+  async function sealBackup(profile, passphrase) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = new TextEncoder().encode(JSON.stringify(profile));
+    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await backupKey(passphrase, salt), data);
+    return { format: BACKUP_FORMAT, salt: backupBase64(salt), iv: backupBase64(iv), data: backupBase64(new Uint8Array(encrypted)) };
+  }
+
+  async function unsealBackup(file, passphrase) {
+    const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+    const salt = decode(file.salt), iv = decode(file.iv);
+    if (file.format !== BACKUP_FORMAT || salt.length !== 16 || iv.length !== 12) throw new Error('备份格式不符');
+    const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await backupKey(passphrase, salt), decode(file.data));
+    const profile = JSON.parse(new TextDecoder().decode(bytes));
+    if (!isLifelineProfile(profile)) throw new Error('档案校验失败');
+    return profile;
+  }
+
+  function openProtectedBackup(file) {
+    const dlg = document.getElementById('dlgBackup');
+    if (!dlg.open) openBackupDialog();
+    const body = dlg.querySelector('.sh-body');
+    body.innerHTML = `<form id="restoreBackup" style="display:grid;gap:12px">
+      <label for="unlockKey">输入备份口令，先打开只读副本</label>
+      <input id="unlockKey" type="password" autocomplete="off" required>
+      <button class="btn blue" type="submit">解锁并校验</button>
+      <span role="status" class="why"></span></form>`;
+    const form = body.querySelector('form');
+    form.querySelector('input').focus();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const status = form.querySelector('[role=status]');
+      const button = form.querySelector('button');
+      button.disabled = true;
+      try {
+        const profile = await unsealBackup(file, form.querySelector('input').value);
+        if (!dlg.open || !form.isConnected) return;
+        const restored = profileToInternalDS(profile);
+        form.reset();
+        status.textContent = `已校验 · ${profile.accounts.length} 个账号，${profile.assets.length} 项资源，${profile.links.length} 条关系`;
+        form.querySelector('input').remove();
+        form.querySelector('label').remove();
+        button.type = 'button';
+        button.textContent = '打开只读副本';
+        button.onclick = () => {
+          dlg.close();
+          applyImportedDS(restored, '已打开备份副本，原档案保留', { slot: 'snapshot' });
+        };
+      } catch {
+        status.textContent = '解锁失败，请检查口令、文件完整性和浏览器加密支持。';
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+
   function applyImportedDS(ds, toastText, opts = {}) {
-    const snapshot = !opts.editable && ['masked', 'structure'].includes(ds._profileMeta?.privacy);
+    const snapshot = opts.slot === 'snapshot' || (!opts.editable && ['masked', 'structure'].includes(ds._profileMeta?.privacy));
     DATA = snapshot ? 'snapshot' : opts.slot || 'mine';
     CUR = ds;
     if (!snapshot) {
@@ -149,6 +220,13 @@
     throw new Error('不支持的 JSON 格式');
   }
 
+  function importFileText(text) {
+    const raw = JSON.parse(extractJsonText(text));
+    if (raw?.format === BACKUP_FORMAT) return openProtectedBackup(raw);
+    importLifelineJsonText(text);
+    document.getElementById('dlgBackup').close();
+  }
+
   // Upgrade openBackupDialog with lifeline-profile/0.1 import/export, clipboard copy & paste-to-render
   openBackupDialog = function () {
     const dlg = document.getElementById('dlgBackup');
@@ -158,7 +236,8 @@
         <div class="field-blk">
           <div class="field-hdr">导出档案</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn sm blue" id="bkExpFull">完整档案</button>
+            <button type="button" class="btn sm blue" id="bkEncrypt">加密备份</button>
+            <button type="button" class="btn sm" id="bkExpFull">明文档案</button>
             <button type="button" class="btn sm" id="bkExpMasked">脱敏档案</button>
             <button type="button" class="btn sm" id="bkExpStruct">仅关系结构</button>
           </div>
@@ -167,7 +246,15 @@
             <button type="button" class="btn sm" id="bkCopyLink">🔗 复制脱敏直达链接</button>
             <button type="button" class="btn sm" id="bkCopyPrompt">复制 AI 一键建图提示词</button>
           </div>
-          <span class="why">完整档案包含原始备注。分享前可导出脱敏档案或仅导出关系结构。</span>
+          <form id="sealForm" hidden>
+            <div style="display:grid;gap:8px;margin-top:10px">
+              <input type="password" id="sealKey" required minlength="12" autocomplete="new-password" aria-label="备份口令" placeholder="设置口令，至少 12 个字符">
+              <input type="password" id="sealRepeat" required autocomplete="new-password" aria-label="确认口令" placeholder="再次输入口令">
+              <button class="btn blue" type="submit">下载加密文件</button>
+              <span role="status" class="why">请另存口令，丢失后无法找回。恢复时选择此 JSON 文件。</span>
+            </div>
+          </form>
+          <span class="why">加密仅保护导出的备份文件。明文档案包含原始备注，浏览器本地存储仍为明文。</span>
         </div>
         <div class="field-blk">
           <div class="field-hdr">导入档案</div>
@@ -196,6 +283,43 @@
     document.getElementById('bkChooseFile').onclick = () => document.getElementById('bkImportInp').click();
     const fullExport = document.getElementById('bkExpFull');
     fullExport.disabled = DATA === 'snapshot';
+    const seal = dlg.querySelector('#sealForm');
+    const encrypt = dlg.querySelector('#bkEncrypt');
+    encrypt.disabled = fullExport.disabled || !window.crypto?.subtle;
+    dlg.onclose = () => dlg.querySelectorAll('input[type=password]').forEach(input => { input.value = ''; });
+    encrypt.onclick = () => {
+      seal.hidden = !seal.hidden;
+      seal.reset();
+      if (!seal.hidden) seal.querySelector('#sealKey').focus();
+    };
+    seal.onsubmit = async event => {
+      event.preventDefault();
+      const pass = seal.querySelector('#sealKey').value;
+      const status = seal.querySelector('[role=status]');
+      if (pass.length < 12 || pass !== seal.querySelector('#sealRepeat').value) {
+        status.textContent = '口令至少 12 个字符，两次输入须一致。';
+        return;
+      }
+      const submit = seal.querySelector('button');
+      submit.disabled = true;
+      encrypt.disabled = true;
+      try {
+        const revision = lget('unbacked', 0);
+        const current = CUR;
+        const profile = internalDSToProfile(CUR, DATA === 'copy' ? CUR._profileMeta?.privacy || 'full' : 'full');
+        const file = await sealBackup(profile, pass);
+        if (!dlg.open || !seal.isConnected) return;
+        if (current !== CUR || revision !== lget('unbacked', 0)) throw new Error('档案已变更');
+        downloadJsonFile(file, `lifeline-${today()}.encrypted.json`, true);
+        seal.reset();
+        status.textContent = '已请求下载。请在另一设备打开文件，确认能用口令解锁。';
+      } catch {
+        status.textContent = '未完成备份，请核对当前档案并重试。';
+      } finally {
+        submit.disabled = false;
+        encrypt.disabled = false;
+      }
+    };
     fullExport.onclick = () => {
       const p = internalDSToProfile(CUR, DATA === 'copy' ? CUR._profileMeta?.privacy || 'full' : 'full');
       downloadJsonFile(p, `lifeline-${DATA}-${today()}.lifeline.json`, true);
@@ -243,6 +367,7 @@
       if (!paste.value.trim()) return showToast('请先粘贴 JSON 内容');
       try {
         const raw = JSON.parse(extractJsonText(paste.value));
+        if (raw?.format === BACKUP_FORMAT) return openProtectedBackup(raw);
         if (isLifelineProfile(raw) || Array.isArray(raw?.bases)) {
           importLifelineJsonText(paste.value);
           dlg.close();
@@ -282,8 +407,7 @@
       const r = new FileReader();
       r.onload = () => {
         try {
-          importLifelineJsonText(String(r.result || '{}'));
-          dlg.close();
+          importFileText(String(r.result || '{}'));
         } catch {
           showToast('文件格式不对，请确认是 .lifeline.json 或备份 JSON');
         }
@@ -372,7 +496,7 @@
       const r = new FileReader();
       r.onload = () => {
         try {
-          importLifelineJsonText(String(r.result || '{}'));
+          importFileText(String(r.result || '{}'));
         } catch {
           showToast('拖入的文件不是有效的 .lifeline.json 档案');
         }
@@ -591,6 +715,46 @@
 
   function openOnboarding() {
     const dlg = document.getElementById('dlgOnboarding');
+    const firstKind = dlg.querySelector('#firstKind');
+    const alias = dlg.querySelector('#firstAlias');
+    firstKind.onchange = () => {
+      alias.placeholder = firstKind.value === 'phone' ? '旧号（只需别名）' : '主邮箱（只需别名）';
+    };
+    dlg.querySelector('#firstLink').onsubmit = event => {
+      event.preventDefault();
+      const service = dlg.querySelector('#firstService').value.trim();
+      if (!service) return dlg.querySelector('#firstService').focus();
+      const kind = firstKind.value;
+      const label = alias.value.trim() || (kind === 'phone' ? '旧号' : '主邮箱');
+      const role = dlg.querySelector('#firstRole').value;
+      const pending = role === 'unknown';
+      const starter = loadDS('mine');
+      if (starter.accs.length || starter.bases.length) {
+        dlg.close();
+        useData('mine');
+        return showToast('已有个人档案，请从录入继续添加');
+      }
+      const source = BS_INIT('first_source', kind, label, '', '');
+      const account = AC_INIT('first_account', inferFamByName(service), service, {
+        pwPlace: '没填', loginPaths: role === 'login' ? [[source.id]] : [],
+        recIds: role === 'recover' ? [source.id] : [], pendingCheck: pending,
+        note: pending ? '待核对「' + label + '」的用途' : ''
+      });
+      dlg.close();
+      useData('mine');
+      commit('建立第一张关系图', ds => {
+        ds.bases.push(source);
+        ds.accs.push(account);
+      });
+      G.sel = source.id;
+      G.center = account.id;
+      G.hist = [account.id];
+      G.mode = pending ? 'full' : 'mm';
+      G.view = null;
+      G.boxKey = '';
+      switchMainTab('graph');
+      showToast(pending ? '已记录待核对项，确认用途后再连线' : '已建图，点「模拟失效」检查这个入口');
+    };
     dlg.querySelector('#onboardStarter').onclick = () => {
       const starter = profileToInternalDS({ format: 'lifeline-profile/0.1', privacy: 'full', accounts: [], links: [], assets: [
         { id: 'main_email', kind: 'email', label: '主力邮箱' },
@@ -606,7 +770,7 @@
       openBackupDialog();
       document.getElementById('bkPasteInp').focus();
     };
-    dlg.querySelector('#onboardNotes').onclick = () => { dlg.close(); openAddDialog('paste'); };
+    dlg.querySelector('#onboardNotes').onclick = () => { dlg.close(); useData('mine'); openAddDialog('paste'); };
     dlg.showModal();
   }
 
@@ -642,7 +806,7 @@
         .gd h2{font-size:18px;font-weight:700;color:var(--ink);margin:28px 0 12px}
         .gd h1{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
         .gd-lead{font-size:16px;line-height:26px;color:var(--sub29);margin:0 0 14px}
-        .gd-toc{display:flex;gap:8px;overflow-x:auto;margin:16px 0 0;padding-bottom:4px;scrollbar-width:none}
+        .gd-toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding-bottom:4px;scrollbar-width:none}
         .gd-toc button{flex:none;border:0;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;color:var(--ink29);background:rgba(120,120,128,.12);cursor:pointer}
         .gd-prog{display:flex;align-items:center;gap:10px;margin:26px 6px 10px;font-size:13px;font-weight:600;color:var(--sub29)}
         .gd-prog-bar{flex:1;height:6px;border-radius:3px;background:rgba(120,120,128,.18);overflow:hidden}
@@ -698,7 +862,7 @@
       const sample = target && traceLoss(internalDSToProfile(guideDS, 'full'), [target.id]);
       const affected = sample ? new Set([...sample.lost.keys(), ...sample.payment.keys(), ...sample.degraded.keys()]).size : 0;
       const exampleName = DATA === 'light' ? '小林' : '阿杰';
-      const done = { drill: !!g.drill, build: hasMine, backup: !!g.exported };
+      const done = { drill: !!g.drill, build: hasMine, backup: hasMine && !!g.mineExported };
       const doneCnt = Object.values(done).filter(Boolean).length;
 
       const step = (n, key, title, time, body, goKey, goText) => `
@@ -717,42 +881,39 @@
       const faq = (q, a) => `<details class="gd-rcp lg"><summary><b>${q}</b><i class="chev29">›</i></summary><div class="gd-rcp-b"><p style="margin:0;font-size:14px;line-height:23px;color:var(--sub29)">${a}</p></div></details>`;
 
       root.innerHTML = `<div class="gd">
-        <h1>生命线使用指南</h1>
-        <p class="gd-lead">记录账号和它依赖的邮箱、手机号、支付方式。换绑或停用之前，先用关系图和推演查看会影响哪些账号。</p>
+        <h1>停用旧号，会影响谁？</h1>
+        <p class="gd-lead">Lifeline 帮你记住每个账号靠什么登录、找回和付款。先用示例试一次，再画自己的图。推演只在本机计算，不会真的停号。</p>
         <nav class="gd-toc" aria-label="指南目录">
-          <button type="button" data-toc="gd-steps">新手 3 步</button>
-          <button type="button" data-toc="gd-read">读懂这张图</button>
-          <button type="button" data-toc="gd-how">遇到情况怎么办</button>
-          <button type="button" data-toc="gd-safe">数据与安全</button>
-          <button type="button" data-toc="gd-fb">反馈</button>
+          <button type="button" data-toc="gd-steps">从这里开始</button>
+          <button type="button" data-toc="gd-how">换绑和应急</button>
+          <button type="button" data-toc="gd-read">读懂关系图</button>
+          <button type="button" data-toc="gd-atlas">查资料与 AI</button>
+          <button type="button" data-toc="gd-safe">备份和隐私</button>
         </nav>
+        <div class="gd-prog" id="gd-steps"><span>上手进度 · ${doneCnt}/3</span><div class="gd-prog-bar"><i style="width:${doneCnt / 3 * 100}%"></i></div></div>
+        ${step(1, 'drill', '先试一次停号', '示例档案',
+          `切换到「${exampleName}」的示例，看看停用「${esc(target?.name || '主力手机号')}」会影响哪 ${affected} 个账号。你的个人档案会保留。`, 'drill', '用示例演练')}
+        ${step(2, 'build', hasMine ? '回到自己的关系图' : '只记一条关系', '个人档案',
+          hasMine ? '点选一个号码或邮箱，模拟它失效。打开受影响的账号，核实备用登录和找回方式。' : '比如「旧手机号 → 工作邮箱」。只填别名就行。用途不确定时选不清楚，以后再补。', 'mine', hasMine ? '看我的图' : '画第一条线')}
+        ${step(3, 'backup', '留一份能恢复的备份', '个人档案',
+          '用加密备份把个人档案存到另一台设备。口令另存，丢失无法找回。重新导入时先看只读副本。', 'personalBackup', hasMine ? '备份我的图' : '先建个人档案')}
 
-        <div class="gd-prog" id="gd-steps"><span>新手 3 步 · 已完成 ${doneCnt}/3</span><div class="gd-prog-bar"><i style="width:${Math.round(doneCnt / 3 * 100)}%"></i></div></div>
-        ${step(1, 'drill', '先看一次「多米诺倒塌」', '约 30 秒',
-          `示例「${exampleName}」有 ${guideDS.accs.length} 个号。模拟「${esc(target?.name || '主力手机号')}」停用，会影响 ${affected} 个号。`,
-          'drill', '去演练 →')}
-        ${step(2, 'build', '建出你自己的第一张图', '约 1 分钟',
-          '不用从零手打。三种方式任选：<b>点选常用软件</b>（两步建档）、<b>导入浏览器密码表</b>（只读网址和用户名，密码列读取瞬间丢弃）、<b>粘贴备忘录</b>（每行一条）。使用侧栏的档案下拉框切换，手机上它在页面顶部。',
-          'add', '开始录入 →')}
-        ${step(3, 'backup', '存一份备份', '约 30 秒',
-          '你的数据只在这台设备的浏览器里，清缓存或换手机就没了。点「⇅ 备份」（手机点顶部右侧「⋯」）→ 导出全量，存一份 <code>.lifeline.json</code> 到自己的网盘，换设备时导入即可还原。',
-          'backup', '去导出 →')}
-
-        <h2>它能帮你什么 · 不会做什么</h2>
+        <h2 id="gd-how">现在要解决什么？</h2>
         <div class="gd-two">
-          <div class="gd-card lg yes"><h3>能帮你</h3><ul>
-            <li>看清谁绑着谁，找出「只有一条登录路」的号</li>
-            <li>模拟手机号 / 邮箱 / 卡 / 号被封后的连锁影响</li>
-            <li>按 20 个平台、948 条带出处的规则给建议</li>
-            <li>换绑前生成不漏项的清单</li>
-          </ul></div>
-          <div class="gd-card lg no"><h3>不会做</h3><ul>
-            <li>不存密码、完整卡号、完整手机号</li>
-            <li>不替你登录或操作任何账号</li>
-            <li>不上传、不收集任何数据</li>
-            <li>规则可能过期：每条标了证据等级，查不准的会直说「说不准」</li>
-          </ul></div>
+          <button type="button" class="door29 lg blue" data-go="change"><b>准备换号或换卡</b><span>列出要逐个核实的平台</span></button>
+          <button type="button" class="door29 lg red" data-go="loss"><b>已经登不进去了</b><span>找出仍可用的备用入口</span></button>
         </div>
+        <p class="gd-lead" style="font-size:14px;margin:10px 0">这两项使用你的个人档案。还没建图时，先记下一个账号和它的入口。</p>
+        ${rcp('换绑前后，要检查什么？', [
+          '选中要换的号码、邮箱或卡，按清单逐个打开对应平台。',
+          '保留旧入口，先绑定新入口，再在另一台设备上验证登录和找回。',
+          '确认新入口能用后再停旧号，回图中更新关系。'
+        ], 'change', '查看换绑清单')}
+        ${rcp('模拟失效以后，怎么看结果？', [
+          '先看已知登录路径全部中断的账号，核对还有没有备用码、已登录设备或找回邮箱。',
+          '有找回线索也要去平台确认。待核实表示资料不足，不能据此判断肯定能救回。',
+          '推演只覆盖已记录的关系。没有显示影响的账号也可能漏记。'
+        ], 'loss', '模拟我的账号')}
 
         <h2 id="gd-read">读懂这张图</h2>
         <div class="gd-box lg">
@@ -768,29 +929,24 @@
           <p style="margin:0"><b>怎么操作：</b>点一下节点＝选中，右侧显示「靠谁登录 / 出事找回 / 谁靠着它」；再点「聚焦」（或连点两下）＝只看这个号的上下游；两指捏合缩放、单指拖动平移。</p>
         </div>
 
-        <h2 id="gd-how">遇到这些情况怎么办（点开看步骤）</h2>
-        ${rcp('我要换手机号 / 换银行卡 / 换邮箱，怎么不漏改？', [
-          '点底部「<b>假如出事</b>」，顶部切到「<b>换绑清单</b>」',
-          '选中要换掉的那一项（手机号、卡或邮箱）',
-          '按清单从上到下，逐个去对应平台改绑；标为<b>高优先</b>的（登录入口、两步验证）先改',
-          '全部改完，回到关系图确认没有新的红线'
-        ], 'drill', '去换绑清单 →')}
-        ${rcp('某个号 / 手机号真的出事了，先做什么？', [
-          '进「<b>假如出事</b>」，选「出了什么事」（号被封了 / 手机号没了 / 卡不能用了…）再选是哪一个',
-          '看分组：<b>红＝进不去</b>、<b>橙＝能救回</b>、黄＝只受点影响、绿＝没事',
-          '点任一受影响的号，右侧「怎么办」给出下一步；有平台专属流程的会出现「登不进去怎么办」',
-          '想先查平台规矩（封后能否重注册、申诉入口）：去「<b>查平台</b>」点对应平台'
-        ], 'kb', '去查平台 →')}
         ${rcp('我已经有一堆账号，怎么批量导入、不想一个个填？', [
-          '点「录入」→ 选「<b>导入密码表</b>」：在 Chrome / Edge 的密码管理器里导出 CSV，选择该文件',
-          '页面只读取<b>网址和用户名</b>，密码列在读取瞬间丢弃，不会写入本地；勾选要导入的站点后确认',
+          '点「录入」→ 选「<b>导入站点清单</b>」，选择已去除凭据的 CSV',
+          '表头使用 <code>url,username</code>，可加 <code>name</code>。核对后勾选要导入的账号',
           '或选「<b>粘贴笔记</b>」：每行写一条，如 <code>ChatGPT demo@example.com</code>，自动识别平台和邮箱'
-        ], 'add', '去录入 →', '导出的 CSV 含明文密码：只在本机使用，导入完就删除这个文件。')}
-        ${rcp('想让 AI 帮我建图 / 排雷（手机、网页聊天或电脑 Agent）', [
-          '建新图时，复制建图提示词，再把备忘录贴给 AI。改旧图时，给 AI 脱敏档案并请它返回增量补丁。',
-          '把 AI 返回的 JSON 粘贴到备份弹窗并解析。补丁会列出新增、修改和删除条目，确认后才应用。',
-          '<b>电脑 Agent（Antigravity / Codex / Claude Code）</b>：把仓库里的 <code>skill/</code> 装成技能，对它说「用 lifeline 帮我…」；想边聊边看图，在仓库目录运行 <code>node engine/serve.mjs</code>，改完文件页面自动刷新'
-        ], 'copyprompt', '复制 AI 一键建图提示词', '给云端 AI 一律用「脱敏」档，不要贴全量档案。')}
+        ], 'add', '去录入 →', '请使用不含密码、验证码、备注的站点清单。')}
+        <h2 id="gd-atlas">查平台资料，或让 AI 帮忙</h2>
+        <div class="gd-box lg"><p><b>日常使用只需要自己的图。</b>想知道平台允许哪些操作，再查公共资料库 Atlas。AI 助理（Agent）可选，下面两种任务分开做。</p>
+          <button class="btn29" data-go="kb">查平台资料</button></div>
+        ${rcp('让 AI 帮我整理自己的图', [
+          '先删除密码、验证码和真实号码。复制建图提示词，把整理过的笔记交给你信任的助理。',
+          '已有档案时只给脱敏版，要求返回增量补丁。在备份窗口检查变更后再应用。'
+        ], 'copyprompt', '复制建图提示词', '私人档案和补丁不要发到 GitHub。')}
+        ${rcp('平台规则可能变了，我想帮忙核实', [
+          '在 Atlas 选一道题。自己查原文，或复制公开任务给没有私人资料的独立助理。',
+          '分别核对适用范围与例外，填入答案或粘贴 JSON。看完结果可以直接退出。',
+          '愿意贡献时检查公开内容，勾选后打开 GitHub，最后由你提交。维护者复核后才会随新版更新。'
+        ], 'atlas', '打开 Atlas', 'GitHub 账号及提交历史公开可见。没账号也能查资料。')}
+        <h2 id="gd-safe">备份和隐私</h2>
         ${rcp('把它装到手机桌面，断网也能应急查', [
           '<b>iPhone（Safari）</b>：点底部分享按钮 → 「添加到主屏幕」',
           '<b>安卓（Chrome）</b>：右上角菜单 → 「安装应用」或「添加到主屏幕」',
@@ -800,24 +956,17 @@
           '点「⇅ 备份」，选「<b>导出纯拓扑</b>」（标签和尾号全部抹掉，只剩平台与连线结构）',
           '或点「<b>复制脱敏直达链接</b>」，别人点开链接就能看到你的结构图（数据在链接里，不经过任何服务器）'
         ], 'backup', '去导出 →')}
-        ${rcp('换手机 / 换电脑，怎么把数据带过去？', [
-          '旧设备：「⇅ 备份」→「导出全量」，把文件存进自己的网盘',
-          '新设备：打开同一个网址 → 「⇅ 备份」弹窗里「导入 .lifeline.json」，或直接把文件拖进页面',
-          '这个网站不会自动同步，两台设备各存各的，靠这份文件接力'
-        ], 'backup', '打开导入导出 →')}
-
-        <h2 id="gd-safe">数据与安全</h2>
-        ${faq('我的数据会被上传吗？', '不会。本站是纯静态网页，没有服务器和数据库；你的数据只保存在当前浏览器本地。作者看不到、也没法收集。')}
-        ${faq('清浏览器缓存、换手机会丢数据吗？', '会。数据只在这台设备的浏览器里，所以请做完「新手第 3 步」，把备份存进自己的网盘。')}
-        ${faq('手机和电脑会自动同步吗？', '不会。两端各存各的，靠导出 / 导入 <code>.lifeline.json</code> 接力。电脑上有 AI Agent 时可用 <code>node engine/serve.mjs</code> 与本地文件自动双向同步。')}
-        ${faq('需要在里面填密码吗？', '不需要，也请不要填。工具只需要「谁绑着谁」；备注栏里也别写密码、完整卡号或验证码。备份文件和账号标识放进网盘时，请给网盘开启二次验证。')}
-        ${faq('「全量 / 脱敏 / 纯拓扑」三档导出怎么选？', '<b>全量</b>：含你的备注，只存自己的网盘。<b>脱敏</b>：邮箱打码、手机号和卡只留后 4 位、清空备注，适合给 AI。<b>纯拓扑</b>：连账号名都抹掉，只留平台与连线，适合发帖求助。')}
-        ${faq('里面的平台规则靠谱吗？', '每条规则都标了出处和证据等级（官方写明 / 社区实测 / 传言）；查不到的会如实写「说不准」。平台规矩会变，发现过期请到下方反馈。')}
+        ${rcp('换设备或重装前怎么备份？', [
+          '在原设备选择加密备份，妥善保存文件和口令。',
+          '在新设备打开备份窗口，选择 JSON 文件，解锁后核对只读副本，再另存为可编辑副本。'
+        ], 'backup', '打开备份窗口')}
+        ${faq('哪些数据会离开设备？', '浏览器本地档案是明文。网页不会自动上传个人图。复制给 AI、共享链接或向 GitHub 提交时，请先逐项核对内容。')}
+        ${faq('资料为什么会显示待核实？', '缺少可信来源、核验过期或有争议时，请保留原入口，先到平台核实。在线版重新打开会获取已发布的资料，离线文件需要重新下载。')}
 
         <h2 id="gd-fb">反馈与开源</h2>
         <div class="list29 lg">
           <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>反馈页面 Bug 或体验建议</b><span>在 GitHub 提交问题或想法（需要 GitHub 账号）</span></div><i class="chev29">›</i></a>
-          <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5B%E8%A7%84%E5%88%99%E7%BA%A0%E9%94%99%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>纠错平台风控规则</b><span>发现某平台规则已变？附上出处链接，一起完善知识库</span></div><i class="chev29">›</i></a>
+          <button type="button" class="row29 tap" data-go="atlas"><div class="row29-b"><b>核实平台规则</b><span>在 Atlas 查看来源或提交纠错提案</span></div><i class="chev29">›</i></button>
           <a class="row29 tap" href="https://github.com/RenEleanore/lifeline" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>开源仓库与 AI Skill</b><span>RenEleanore/lifeline：规则库、推演引擎、SKILL.md</span></div><i class="chev29">›</i></a>
         </div>
 
@@ -838,7 +987,17 @@
         const go = ev.target.closest('[data-go]');
         if (!go) return;
         const t = go.dataset.go;
-        if (t === 'add') { if (typeof openAddDialog === 'function') openAddDialog(); }
+        if (['mine', 'personalBackup', 'add', 'change', 'loss'].includes(t)) {
+          if (!hasMineAny() && t !== 'add') return openOnboarding();
+          if (DATA !== 'mine') useData('mine');
+          if (t === 'add') return openAddDialog();
+          if (t === 'personalBackup') return openBackupDialog();
+          if (t === 'mine') return switchMainTab('graph');
+          DRILL_STATE.mode = t === 'change' ? 'change' : 'sim';
+          DRILL_STATE.dsel = [];
+          return switchMainTab('drill');
+        }
+        if (t === 'atlas') openAtlas();
         else if (t === 'backup') openBackupDialog();
         else if (t === 'copyprompt') copyText(AI_MAP_PROMPT, '已复制 AI 一键建图提示词');
         else if (t === 'drill') {

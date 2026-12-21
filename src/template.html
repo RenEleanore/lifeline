@@ -64,7 +64,23 @@
 <dialog id="dlgOnboarding" class="sheet narrow" aria-labelledby="onboardingTitle">
   <div class="sh-in onboarding">
     <h2 id="onboardingTitle">开始画你的生命线</h2>
-    <button type="button" class="btn blue" id="onboardStarter">轻量起手包 · 邮箱、手机号、卡各一项</button>
+    <form id="firstLink" style="display:grid;gap:12px;min-width:0">
+      <label for="firstKind">想看看失去哪个入口会有影响？</label>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px">
+        <select id="firstKind" aria-label="入口类型"><option value="phone">手机号</option><option value="mail">邮箱</option></select>
+        <input type="text" id="firstAlias" maxlength="36" aria-label="入口别名" placeholder="旧号（只需别名）" autocomplete="off">
+      </div>
+      <label for="firstService">哪个账号用到了它？</label>
+      <input type="text" id="firstService" required maxlength="40" autocomplete="off" placeholder="如主邮箱、GitHub 或工作账号">
+      <select id="firstRole" aria-label="用途" required>
+        <option value="">选择用途…</option>
+        <option value="login">登录时必须用它</option>
+        <option value="recover">仅用于找回</option>
+        <option value="unknown">记不清，留待核对</option>
+      </select>
+      <button type="submit" class="btn blue">生成我的关系图</button>
+    </form>
+    <button type="button" class="btn" id="onboardStarter">只建空白节点 · 邮箱、手机号、卡</button>
     <button type="button" class="btn" id="onboardHeavy">体验 40 号重度示例 · 阿杰</button>
     <div><button type="button" class="btn" id="onboardNotes">粘贴备忘录</button> <button type="button" class="btn" id="onboardImport">导入 JSON</button></div>
   </div>

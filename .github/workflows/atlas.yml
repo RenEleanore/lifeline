@@ -1,0 +1,59 @@
+name: Atlas
+on:
+  schedule:
+    - cron: '27 2 * * *'
+  workflow_dispatch:
+    inputs:
+      decision:
+        description: 只收件，或为人工复核过的条目生成更新分支
+        type: choice
+        options: [收件, 参考, 有争议, 未采纳, 撤回]
+        default: 收件
+      key:
+        description: 更新时从审核清单复制完整编号
+        type: string
+permissions: {}
+concurrency:
+  group: atlas
+  cancel-in-progress: false
+jobs:
+  inbox:
+    if: github.ref == 'refs/heads/main' && (!inputs.decision || inputs.decision == '收件')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/github-atlas.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+  prepare:
+    if: github.ref == 'refs/heads/main' && inputs.decision && inputs.decision != '收件'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/github-atlas.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATLAS_KEY: ${{ inputs.key }}
+          ATLAS_DECISION: ${{ inputs.decision }}
+      - run: |
+          npm run build
+          npm run sync-pack:check
+          npm test
+          git diff --check
+          branch="atlas/review-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add knowledge-pack/atlas.json demo/index.html
+          git commit -m 'Atlas: update public reference after review'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "[核对差异并创建合并请求](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"

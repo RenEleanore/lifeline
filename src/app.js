@@ -1699,7 +1699,6 @@ function getPlatformRuleCapabilities(acc, ds = CUR) {
   const accMap = Object.fromEntries((ds.accs || []).map(a => [a.id, a]));
   const lps = (acc?.loginPaths || []).filter(p => p && p.length > 0);
   const usedLoginIds = new Set(lps.flat());
-  const usedFirstIds = new Set(lps[0] || []);
   const usedRecIds = new Set(acc?.recIds || []);
 
   const maxLoginPaths = pc.maxLoginPaths ?? pc.maxLoginEmails ?? 2;
@@ -1759,10 +1758,10 @@ function getPlatformRuleCapabilities(acc, ds = CUR) {
         return false;
       });
     },
-    filter2faCands(cands) {
-      if (!canAdd2FA) return [];
+    filter2faCands(cands, pathIndex = 0) {
+      if (!canAdd2FA || !lps[pathIndex]) return [];
       return cands.filter(c => {
-        if (!c || usedFirstIds.has(c.id)) return false;
+        if (!c || lps[pathIndex].includes(c.id)) return false;
         if (c.cat === 'otp') {
           if (c.attrs?.kind === '恢复码') return twofaTypes.includes('codes');
           return twofaTypes.includes('otp') && pc.supportsTotp !== false;
@@ -1965,7 +1964,7 @@ function evaluateActionGuardrail(action, ds = CUR) {
     if (action.mode === 'and') {
       if (!caps.supports2FA) {
         blocks.push({ title: `${acc.platform} 个人版不支持叠加原生两步验证`, why: caps.channelSummary, rule: `${acc.platform} 平台规则` });
-      } else if (caps.filter2faCands([src]).length === 0) {
+      } else if (caps.filter2faCands([src], action.pathIndex).length === 0) {
         blocks.push({ title: `${acc.platform} 不支持用「${shortName(src)}」作两步验证`, why: caps.channelSummary, rule: `${acc.platform} 验证矩阵` });
       }
     } else {
@@ -2261,13 +2260,16 @@ function simulateBan(id, scope = 'all', ds = CUR) {
 }
 
 /* ---------- 原子绑定修改 & 导入解析 ---------- */
-function applyAdd(ds, kind, a, b, mode) {
+function applyAdd(ds, kind, a, b, mode, pathIndex = 0) {
   const acc = findAccRaw(ds, b);
   if (kind === 'login' || kind === 'viaAccount') {
     if (!acc) return;
     acc.loginPaths = acc.loginPaths || [];
-    if (mode === 'and' && acc.loginPaths.length) { if (!acc.loginPaths[0].includes(a)) acc.loginPaths[0].push(a); }
-    else { if (!acc.loginPaths.some(p => p.length === 1 && p[0] === a)) acc.loginPaths.push([a]); }
+    if (mode === 'and') {
+      const group = acc.loginPaths[pathIndex];
+      if (!group || group.includes(a)) return;
+      group.push(a);
+    } else { if (!acc.loginPaths.some(p => p.length === 1 && p[0] === a)) acc.loginPaths.push([a]); }
     acc.pendingCheck = false; return;
   }
   if (kind === 'dev' && acc) { acc.devIds = [...new Set([...(acc.devIds || []), a])]; return; }
@@ -2365,25 +2367,31 @@ function parseCsvText(txt) {
       else cur += ch;
     }
   }
+  if (inQ) return [];
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows;
 }
 const DEMO_CSV_SAMPLE = [
-  'name,url,username,password',
-  'X,https://x.com/login,old_wrong@example.com,DummyPass1!',
-  'Claude Console,https://console.anthropic.com,dev@example.com,DummyPass2!',
-  'Vercel,https://vercel.com/login,dev@example.com,DummyPass3!',
-  'Supabase,https://supabase.com/dashboard,dev@example.com,DummyPass4!'
+  'name,url,username',
+  'X,https://x.com/login,old_wrong@example.com',
+  'Claude Console,https://console.anthropic.com,dev@example.com',
+  'Vercel,https://vercel.com/login,dev@example.com',
+  'Supabase,https://supabase.com/dashboard,dev@example.com'
 ].join('\n');
 
 function analyzeBrowserCsv(csvText, existingDS = CUR) {
   const rows = parseCsvText(csvText);
-  if (rows.length < 2) return { items: [], skippedCount: 0, passwordDropped: 0 };
+  const reject = error => ({ items: [], skippedCount: 0, passwordDropped: 0, error });
+  if (rows.length < 2) return reject('未找到完整记录，请检查表头、逗号和引号。');
   const hdr = rows[0].map(h => h.trim().toLowerCase());
-  const urlIdx = hdr.findIndex(h => /^(url|origin|website|login_uri|网址)/.test(h));
-  const userIdx = hdr.findIndex(h => /^(username|login_username|user|用户名|账号)/.test(h));
-  const nameIdx = hdr.findIndex(h => /^(name|title|名称)/.test(h));
-  const uCol = urlIdx >= 0 ? urlIdx : 1, usCol = userIdx >= 0 ? userIdx : 2;
+  const uCol = hdr.findIndex(h => /^(url|origin|website|login_uri|网址)$/.test(h));
+  const usCol = hdr.findIndex(h => /^(username|login_username|user|用户名|账号)$/.test(h));
+  const nameIdx = hdr.findIndex(h => /^(name|title|名称)$/.test(h));
+  if (uCol < 0 || usCol < 0 || hdr.length !== (nameIdx < 0 ? 2 : 3)) {
+    return reject('请仅保留网址、用户名及可选名称列，移除密码等其他列。');
+  }
+  const malformed = rows.findIndex(row => row.length !== hdr.length);
+  if (malformed >= 0) return reject('第 ' + (malformed + 1) + ' 条记录列数与表头不符。');
   let skippedCount = 0;
   const groups = {};
   rows.slice(1).forEach(r => {
@@ -2403,6 +2411,7 @@ function analyzeBrowserCsv(csvText, existingDS = CUR) {
         if (kbDom) { plat = kbDom.name.replace(/（[^）]*）/g, '').trim(); isHighVal = true; key = 'plat:' + plat; }
       }
     }
+    key = JSON.stringify([key, rawUser]);
     if (!groups[key]) groups[key] = { key, platform: plat, region: reg, fam, isHighVal, hosts: new Set(), users: new Map(), selUser: rawUser, sel: false, status: 'new' };
     groups[key].hosts.add(host);
     groups[key].users.set(rawUser, (groups[key].users.get(rawUser) || 0) + 1);
@@ -2416,7 +2425,8 @@ function analyzeBrowserCsv(csvText, existingDS = CUR) {
     else { g.status = g.isHighVal ? 'high' : 'misc'; g.sel = g.isHighVal; }
     return { ...g, hosts: [...g.hosts], users: userList };
   });
-  return { items, skippedCount, passwordDropped: rows.length - 1 };
+  if (!items.length) return reject('没有可导入的记录，请检查网址和用户名。');
+  return { items, skippedCount, passwordDropped: 0 };
 }
 
 const EMAIL_TO_PLAT = [
@@ -3232,8 +3242,9 @@ function factHtml(x) {
   const evidence = ruleEvidence(DG()[x.id?.split('.')[0]], x);
   return `<div class="f29 ${x.level === 'impossible' && evidence === 'official' ? 'imp' : ''}">
     <div class="f29-q">${esc(x.q)}</div>
-    <div class="f29-a">${esc(x.a)}</div>
-    <div class="f29-m"><span class="ev29 ${evidence}">${EV_TXT[evidence]}</span>${src?.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">原文 ↗</a>` : ''}</div>
+    <div class="f29-a">${x.withdrawn ? '本条已撤回，请勿依据旧结论操作。' : esc(x.a)}</div>
+    <div class="mute29">${esc(x.id)} · ${x.withdrawn ? '已撤回' : x.conflict || x.disputed ? '有争议' : evidence === 'unknown' ? '待核实' : '核验于 ' + esc(x.verifiedAt || '未知')}</div>
+    <div class="f29-m"><span class="ev29 ${evidence}">${EV_TXT[evidence]}</span>${src?.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>` : ''}</div>
   </div>`;
 }
 function openFacts29(title, facts) {
@@ -3383,7 +3394,7 @@ function renderPlatformPage29(root, k) {
       <div class="p29-ttl"><h1>${esc(d.name)}</h1>${strictTag(k)}${d.parent ? `<span class="pill29">属于 ${esc(dgName(d.parent))}</span>` : ''}</div>
     </header>
     <p class="p29-lead">${esc(d.oneLine)}</p>
-    <p class="mute29">规则核对日期：${esc(d.verifiedAt || '未知')}。用于排查风险，操作前请核对现行条款。</p>
+    <p class="mute29">资料整理于 ${esc(d.verifiedAt || '未知')}，未逐条核实的内容仅供参考。 <button class="lnk29" id="atlasOpen" type="button">Atlas · 查出处</button></p>
 
     ${own ? `<div class="stat29 lg">${stats.map(([v, t, c]) => `<div class="${c || ''}"><b>${esc(String(v))}</b><span>${t}</span></div>`).join('')}</div>` : ''}
 
@@ -3419,6 +3430,7 @@ function renderPlatformPage29(root, k) {
     </div></details>
   </div>`;
 
+  root.querySelector('#atlasOpen').onclick = () => openAtlas(k);
   root.querySelector('#p29Back').onclick = () => { KB_STATE.plat = null; renderKbView(); };
   root.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => { const t = tiles[+b.dataset.tile]; openFacts29(`${d.name} · ${t.k}`, t.facts); });
   root.querySelectorAll('[data-sos]').forEach(b => b.onclick = () => {
@@ -3490,7 +3502,7 @@ function renderKbView() {
   const mine = myPlatforms29();
   const done = Object.values(DG()).filter(d => !d.parent);
   root.innerHTML = `<div class="p29">
-    <h1 class="h29">查平台</h1>
+    <div class="h2row29"><h1 class="h29">查平台</h1><button class="lnk29" id="atlasOpen" type="button">Atlas · 核实资料</button></div>
     <label class="search29 lg"><span>⌕</span><input type="search" id="kb29q" placeholder="平台、报错原文，或你的某个号" value="${esc(KB_STATE.q || '')}"></label>
     <div id="kb29hits"></div>
     <div id="kb29main">
@@ -3515,6 +3527,7 @@ function renderKbView() {
   });
   const km = root.querySelector('#kb29mine'); if (km) km.onclick = () => { KB_STATE.allMine = !KB_STATE.allMine; renderKbView(); };
   root.querySelector('#kb29all').onclick = () => { KB_STATE.legacyHome = true; KB_STATE.homeTab = 'r006'; renderKbView(); };
+  root.querySelector('#atlasOpen').onclick = () => openAtlas();
   root.querySelector('#d29open').onclick = () => pickPlatform29('想开哪个？', k => { KB_STATE.open = k; renderKbView(); scrollTo(0, 0); });
   root.querySelector('#d29sos').onclick = () => pickAccount29(id => { KB_STATE.sos = { id, kind: 'banned' }; renderKbView(); scrollTo(0, 0); });
 
@@ -3920,7 +3933,7 @@ function renderMeView() {
       bodyHtml = `<div class="glass-box" style="padding:26px;text-align:center">
         <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
         <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
-          <button type="button" class="mode-tile" id="emptyCsvBtn"><b>📄 导入浏览器密码表</b><span class="why">自动丢弃密码列，只识别网站和邮箱</span></button>
+          <button type="button" class="mode-tile" id="emptyCsvBtn"><b>📄 导入站点清单</b><span class="why">只需网址和用户名</span></button>
           <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
           <button type="button" class="mode-tile" id="emptySingleBtn"><b>⚡ 先记 1 个主号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
         </div>
@@ -5152,14 +5165,16 @@ function renderGraphView() {
   if (!root) return;
   buildGraphIfNeeded(CUR);
 
-  const accs = ENT.filter(e => e.isAcc);
+  const selected = BY[G.sel];
+  const scenario = selected && DKIND.find(([, , cat]) => cat === (selected.isAcc ? 'acc' : selected.cat));
   const fCnt = (G.region !== 'all' ? 1 : 0) + (G.deepChain ? 1 : 0) + (!G.fold ? 1 : 0) + (G.showBaseLinks ? 1 : 0) + (SHOW_ARCHIVED_ON_GRAPH ? 1 : 0);
 
   root.innerHTML = `<div class="g-bar">
       <div class="seg" role="group" aria-label="关系图范围"><button type="button" class="${G.mode === 'full' ? 'on' : ''}" data-gm="full">全局全景</button><button type="button" class="${G.mode === 'mm' ? 'on' : ''}" data-gm="mm">聚焦导图</button></div>
-      ${G.mode === 'mm' ? `<select id="gCenterSel" class="compact">${accs.map(a => `<option value="${esc(a.id)}" ${a.id === G.center ? 'selected' : ''}>${esc(shortName(a))}</option>`).join('')}</select>` : ''}
+      ${G.mode === 'mm' ? `<select id="gCenterSel" class="compact">${ENT.map(a => `<option value="${esc(a.id)}" ${a.id === G.center ? 'selected' : ''}>${esc(shortName(a))}</option>`).join('')}</select>` : ''}
       <div class="seg">${[['all', '全部'], ['login', '只看登录'], ['sole', '没退路'], ['paynet', '钱与梯子']].map(([k, t]) => `<button type="button" class="${G.lens === k ? 'on' : ''}" data-gl="${k}">${t}</button>`).join('')}</div>
       <div class="right">
+        ${scenario ? `<button type="button" class="btn sm blue" id="gSimulate" title="模拟「${esc(shortName(selected))}」失效">${selected.isAcc ? '模拟封号' : '模拟失效'}</button>` : ''}
         <button type="button" class="btn sm ghost hist-btn" data-undo title="撤销 (Ctrl/Cmd + Z)">↩</button>
         <button type="button" class="btn sm ghost hist-btn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)">↪</button>
         <button type="button" class="btn sm ${G.edit ? 'blue' : ''}" id="gEditBtn">${G.edit ? '✓ 退出连线' : '🔗 连线'}</button>
@@ -5181,6 +5196,13 @@ function renderGraphView() {
   bindSplitResizer(root.querySelector('.map-split'), '--insp-w', 'graphInspW', 260, 760);
 
   const svg = document.getElementById('g');
+  const simulate = root.querySelector('#gSimulate');
+  if (simulate) simulate.onclick = () => {
+    Object.assign(DRILL_STATE, { mode: 'sim', k29: scenario[0], selKey: null, banScope: 'all' });
+    if (selected.isAcc) DRILL_STATE.banId = selected.id;
+    else DRILL_STATE.dsel = [selected.id];
+    switchMainTab('drill');
+  };
   if (G.mode === 'mm') drawFocusSvg(svg);
   else drawFullSvg(svg);
 
@@ -5404,7 +5426,7 @@ function renderAccountDrawer() {
     const upAcc = caps.upstreamAccIds[0] ? (BY[caps.upstreamAccIds[0]] || ALL_BY[caps.upstreamAccIds[0]]) : null;
     const rawLoginPool = ENT.filter(x => x.id !== id && (x.isIdp || ['phone', 'otp', 'mail', 'dev', 'ext'].includes(x.col)));
     loginCands = caps.filterLoginCands(rawLoginPool);
-    twofaCands = caps.filter2faCands(rawLoginPool);
+    twofaCands = lps.map((path, index) => caps.filter2faCands(rawLoginPool, index));
     recCands = caps.filterRecoveryCands(ENT.filter(x => x.id !== id && (x.isIdp || ['phone', 'otp', 'mail', 'id', 'ext'].includes(x.col))).filter(x => !recs.includes(x.id)));
     devCands = ENT.filter(x => !x.isAcc && x.cat === 'dev' && !devs.includes(x.id));
     payCards = ENT.filter(x => !x.isAcc && x.cat === 'pay');
@@ -5430,7 +5452,7 @@ function renderAccountDrawer() {
             <div style="display:flex;align-items:center;gap:6px">
               <span class="mute" style="font-size:12px">${esc(loginHdrNote)}</span>
               ${caps.canAddOrLogin && loginCands.length ? '<button type="button" class="hdr-add-btn" id="drAddOrBtn">＋ 备选登录路</button>' : ''}
-              ${caps.canAdd2FA && twofaCands.length ? '<button type="button" class="hdr-add-btn" id="drAddAndBtn">＋ 叠加验证</button>' : ''}
+              ${caps.canAdd2FA && twofaCands.some(items => items.length) ? '<button type="button" class="hdr-add-btn" id="drAddAndBtn">＋ 叠加验证</button>' : ''}
             </div>
           </div>
           <div class="mute" style="font-size:12px;line-height:1.45">${esc(caps.channelSummary)}</div>
@@ -5581,9 +5603,16 @@ function renderAccountDrawer() {
       const aa = document.getElementById('drAddAndBtn'); if (aa) aa.onclick = e => {
         e.stopPropagation();
         openRelationPickerPopover(aa, {
-          id: 'drAndPop', title: '路 1 叠加两步验证',
-          items: twofaCands.map(o => makePickerItem(o)),
-          onSelect: it => guardedCommit({ type: 'addLogin', accId: id, srcId: it.id, mode: 'and' }, `叠加两步验证 ${nm(it.id)}`, d => applyAdd(d, BY[it.id]?.isAcc ? 'viaAccount' : 'login', it.id, id, 'and'))
+          id: 'drAndPop', title: '为哪条登录路径添加必要验证？',
+          tabs: n.loginPaths.map((path, index) => [String(index), '路 ' + (index + 1)]),
+          itemsForTab: index => twofaCands[index].map(o => ({
+            ...makePickerItem(o), sub: n.loginPaths[index].map(nm).join(' + ') + ' + ' + shortName(o)
+          })),
+          onSelect: (it, index) => {
+            const action = { type: 'addLogin', accId: id, srcId: it.id, mode: 'and', pathIndex: Number(index) };
+            guardedCommit(action, `路 ${action.pathIndex + 1} 添加验证 ${nm(it.id)}`,
+              d => applyAdd(d, 'login', it.id, id, 'and', action.pathIndex));
+          }
         });
       };
       const ad = document.getElementById('drAddDevBtn'); if (ad) ad.onclick = e => {
@@ -5743,7 +5772,7 @@ function openAddDialog(initTab) {
   let csvState = { items: [], skippedCount: 0, passwordDropped: 0 }, pasteText = '', pasteItems = [];
 
   const draw = () => {
-    const hdTabs = [['2step', '两步建档'], ['csv', '导入密码表'], ['paste', '粘贴笔记'], ['single', '记一条']];
+    const hdTabs = [['2step', '两步建档'], ['csv', '导入站点清单'], ['paste', '粘贴笔记'], ['single', '记一条']];
     let bodyHtml = '', footHtml = '';
 
     if (tab === 'single') {
@@ -5841,14 +5870,15 @@ function openAddDialog(initTab) {
           <input type="file" id="csvFileInp" accept=".csv,text/csv">
           <button type="button" class="btn sm" id="csvDemoBtn">用示例 CSV 试一下</button>
         </div>
-        <span class="mute">只读取网址和用户名，密码列会在读取瞬间丢弃且绝不写入本地存储。</span>
+        <span class="mute">CSV 仅保留 url、username 和可选 name 列。请先删除密码、验证码及其他敏感列。</span>
+        ${csvState.error ? `<div class="verdict mid" role="alert">${esc(csvState.error)}</div>` : ''}
       </div>
       ${csvState.items.length ? `<div class="field-blk" style="margin-top:10px">
-        <div class="field-hdr"><span>识别出 ${csvState.items.length} 个常用站点（已过滤本地地址与密码列）</span></div>
+        <div class="field-hdr"><span>识别出 ${csvState.items.length} 个站点账号</span></div>
         ${csvState.items.map((it, idx) => `<label class="tog" style="justify-content:space-between;padding:4px 0"><span style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" data-csvchk="${idx}" ${it.sel ? 'checked' : ''}>${hIcon(it.platform, 20)}<b>${esc(it.platform)}</b><span class="mute">${esc(it.selUser)}</span></span><span class="tag-lv ${it.status === 'dup' ? 'mute' : 'blue'}">${it.status === 'dup' ? '已有同账号' : '可导入'}</span></label>`).join('')}
       </div>` : ''}`;
       const cntSel = csvState.items.filter(x => x.sel).length;
-      footHtml = `<span class="mute">${csvState.items.length ? `已勾选 ${cntSel} 项` : '选好文件或试用示例后导出'}</span>${cntSel ? `<button type="button" class="btn blue" id="csvImportBtn">✓ 导入这 ${cntSel} 个账号</button>` : ''}`;
+      footHtml = `<span class="mute">${csvState.items.length ? `已勾选 ${cntSel} 项` : '选择文件后核对账号'}</span>${cntSel ? `<button type="button" class="btn blue" id="csvImportBtn">✓ 导入这 ${cntSel} 个账号</button>` : ''}`;
     } else {
       bodyHtml = `<div class="field-blk">
         <div style="display:flex;justify-content:space-between;align-items:center"><b>每行写一条，直接识别平台和邮箱</b><button type="button" class="btn sm" id="pasteDemoBtn">填入示例</button></div>
@@ -6072,13 +6102,18 @@ function openAddDialog(initTab) {
       const ci = document.getElementById('csvImportBtn');
       if (ci) ci.onclick = () => {
         const picked = csvState.items.filter(x => x.sel);
-        commit(`导入 CSV ${picked.length} 个账号`, d => picked.forEach(it => d.accs.push({
-          id: 'csv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
-          fam: it.fam || 'other', isIdp: ['google', 'apple', 'microsoft', 'x', 'qq', 'wechat', 'alipay'].includes(it.fam),
-          starred: false, pendingCheck: true, platform: it.platform, tag: '', alias: '', region: it.region || 'gl',
-          src: 'self', svc: [], loginName: it.selUser, pwPlace: '浏览器记住了', note: '从密码表导入，待核对登录路',
-          loginPaths: [], devIds: [], recIds: [], pays: [], netId: null, plan: { type: '免费' }, lifecycle: 'active', renewIntent: 'auto'
-        })));
+        const prefix = 'csv_' + Date.now().toString(36) + '_';
+        let index = 0;
+        commit(`导入 CSV ${picked.length} 个账号`, d => picked.forEach(it => {
+          while (BY[prefix + index]) index++;
+          d.accs.push({
+            id: prefix + index++,
+            fam: it.fam || 'other', isIdp: ['google', 'apple', 'microsoft', 'x', 'qq', 'wechat', 'alipay'].includes(it.fam),
+            starred: false, pendingCheck: true, platform: it.platform, tag: '', alias: '', region: it.region || 'gl',
+            src: 'self', svc: [], loginName: it.selUser, pwPlace: '没填', note: '从站点清单导入，待核对登录路',
+            loginPaths: [], devIds: [], recIds: [], pays: [], netId: null, plan: { type: '免费' }, lifecycle: 'active', renewIntent: 'auto'
+          });
+        }));
         dlg.close();
         APP.meSub = 'risks';
         switchMainTab('me');

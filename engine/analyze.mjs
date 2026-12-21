@@ -49,7 +49,7 @@ if (isMain) {
   const dates = Array.from(kb.values()).map((c) => c.verifiedAt).filter(Boolean).sort();
   const oldestDate = dates[0] || '未知';
   console.log(`=== Lifeline 确定性图谱推演报告 ===`);
-  console.log(`已加载知识包：${kb.size} 个平台（规则核对日期：${oldestDate}，仅作排雷参考，请以官网最新条款为准）`);
+  console.log(`已加载知识包：${kb.size} 个平台（资料整理日期：${oldestDate}，仅作排雷参考，请以官网最新条款为准）`);
   console.log(`档案概览：账号 ${report.summary.accountCount} 个（活跃 ${report.summary.activeAccountCount}）｜ 底子 ${report.summary.assetCount} 个 ｜ 关系线 ${report.summary.linkCount} 条`);
   console.log(`\n[命门节点 TOP]`);
   for (const h of report.hubs) {

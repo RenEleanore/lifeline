@@ -94,6 +94,161 @@ try {
   await send('Log.enable');
   await send('Page.enable');
 
+  await open('index.html', 360, 740, true);
+  await delay(400);
+  const firstRun = await evaluate(() => {
+    const app = window.__LF_V27__;
+    const dlg = document.querySelector('#dlgOnboarding');
+    const fits = dlg.open && dlg.scrollWidth <= dlg.clientWidth;
+    document.querySelector('#firstService').value = '工作邮箱';
+    document.querySelector('#firstRole').value = 'login';
+    document.querySelector('#firstLink').requestSubmit();
+    const before = JSON.stringify(app.CUR);
+    document.querySelector('#gSimulate').click();
+    const csv = app.analyzeBrowserCsv('url,username\nhttps://github.com,one\nhttps://github.com,two');
+    const bad = app.analyzeBrowserCsv('url,username,password\nhttps://github.com,one,SECRET');
+    return { fits, tab: app.APP.tab, picks: app.DRILL_STATE.dsel, accounts: app.CUR.accs.length,
+      saved: JSON.parse(localStorage.getItem('lf27.data.mine')).accs[0].loginPaths,
+      unchanged: before === JSON.stringify(app.CUR), users: csv.items.map(x => x.selUser),
+      rejected: !!bad.error && !JSON.stringify(bad).includes('SECRET') };
+  });
+  assert.deepEqual(firstRun, { fits: true, tab: 'drill', picks: ['first_source'], accounts: 1,
+    saved: [['first_source']], unchanged: true, users: ['one', 'two'], rejected: true });
+  const backup = await evaluate(async () => {
+    const get = id => document.getElementById(id);
+    const original = localStorage.getItem('lf27.data.mine');
+    const pass = 'temporary-test-only';
+    const submit = id => get(id).onsubmit({ preventDefault() {} });
+    get('backupBtn').click();
+    get('bkEncrypt').click();
+    get('sealKey').value = get('sealRepeat').value = pass;
+    const click = HTMLAnchorElement.prototype.click;
+    let download;
+    HTMLAnchorElement.prototype.click = function () { download = fetch(this.href).then(r => r.json()); };
+    try { await submit('sealForm'); } finally { HTMLAnchorElement.prototype.click = click; }
+    if (!download) throw Error(get('sealForm').textContent);
+    const file = await download;
+    const unlock = async (data, key) => {
+      if (!get('bkPasteInp')) {
+        get('dlgBackup').close();
+        get('backupBtn').click();
+      }
+      get('bkPasteInp').value = JSON.stringify(data);
+      get('bkPasteGo').click();
+      get('unlockKey').value = key;
+      await submit('restoreBackup');
+      return get('restoreBackup').textContent.includes('解锁失败');
+    };
+    const damaged = await unlock({ ...file, data: file.data.slice(4) }, pass);
+    const wrong = await unlock(file, 'incorrect');
+    get('unlockKey').value = pass;
+    await submit('restoreBackup');
+    get('restoreBackup').querySelector('button').click();
+    return { damaged, wrong, privateFile: !JSON.stringify(file).includes('工作邮箱'),
+      readonly: !!get('snapshotCopy'), paths: window.__LF_V27__.CUR.accs[0].loginPaths,
+      kept: original === localStorage.getItem('lf27.data.mine') };
+  });
+  assert.deepEqual(backup, { damaged: true, wrong: true, privateFile: true, readonly: true,
+    paths: [['first_source']], kept: true });
+  console.log('Encrypted backup and read-only restore passed');
+  const paths = await evaluate(() => {
+    const app = window.__LF_V27__;
+    document.getElementById('snapshotBack').click();
+    app.commit('测试两条路径', d => {
+      Object.assign(d.accs[0], { fam: 'google', platform: 'Google', loginPaths: [['first_source'], ['other']] });
+      d.bases.push({ id: 'other', cat: 'mail', name: '另一个', attrs: {}, status: 'ok', sub: '' },
+        { id: 'otp', cat: 'otp', name: '验证器', attrs: {}, status: 'ok', sub: '' });
+    });
+    app.openAccountDrawer('first_account');
+    document.querySelector('#drAddAndBtn').click();
+    document.querySelector('#drAndPop [data-pktab="1"]').click();
+    document.querySelector('#drAndPop [data-pickid="otp"]').click();
+    return app.CUR.accs[0].loginPaths;
+  });
+  assert.deepEqual(paths, [['first_source'], ['other', 'otp']]);
+  const imported = await evaluate(async () => {
+    const app = window.__LF_V27__;
+    document.querySelector('dialog[open]')?.close();
+    app.openAddDialog('csv');
+    const input = document.getElementById('csvFileInp');
+    const dt = new DataTransfer();
+    dt.items.add(new File(['url,username\nhttps://github.com,one\nhttps://github.com,two'], 'sites.csv'));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 50 && !document.querySelector('[data-csvchk]'); i++) await new Promise(r => setTimeout(r, 20));
+    for (const n of [0, 1]) {
+      const box = document.querySelector('[data-csvchk="' + n + '"]');
+      if (!box.checked) box.click();
+    }
+    document.getElementById('csvImportBtn').click();
+    const rows = app.CUR.accs.filter(a => a.id.startsWith('csv_'));
+    return [new Set(rows.map(a => a.id)).size, ...rows.map(a => a.loginName)];
+  });
+  assert.deepEqual(imported, [2, 'one', 'two']);
+  await evaluate(() => document.querySelector('dialog[open]')?.close());
+  const atlas = await evaluate(() => {
+    const app = window.__LF_V27__;
+    app.switchMainTab('kb');
+    const before = JSON.stringify(app.CUR);
+    const el = id => document.getElementById(id);
+    el('atlasOpen').click();
+    const count = document.querySelectorAll('[data-atlas]').length;
+    document.querySelector('[data-atlas="3"]').click();
+    const sheet = el('sheet29');
+    const prompt = sheet.querySelector('textarea').value;
+    const p = JSON.parse(prompt.split('\n').at(-1));
+    const preview = obj => {
+      el('atlasInput').value = JSON.stringify(obj);
+      el('atlasCheck').click();
+      return el('atlasResult');
+    };
+    const rejected = !preview({ ...p, email: 'PRIVATE' }).querySelector('button');
+    const result = preview({ ...p, claim: 'conditional', exceptionClaim: 'no' });
+    const button = result.querySelector('button');
+    const gated = button.disabled;
+    result.querySelector('input').click();
+    const enabled = !button.disabled;
+    const open = window.open;
+    let url;
+    window.open = href => { url = new URL(href); };
+    try { button.click(); } finally { window.open = open; }
+    if (url.href.split('?')[0] !== 'https://github.com/RenEleanore/lifeline/issues/new' ||
+        url.searchParams.get('title') !== '[Atlas] ' + p.factId ||
+        JSON.stringify(JSON.parse(url.searchParams.get('body'))) !== JSON.stringify({ ...p, claim: 'conditional', exceptionClaim: 'no' }))
+      throw Error('Unexpected public proposal');
+    el('atlasInput').dispatchEvent(new Event('input'));
+    const cleared = !button.isConnected;
+    el('atlasScope').value = 'conditional';
+    el('atlasExcept').value = 'no';
+    el('atlasFill').click();
+    const manual = JSON.parse(el('atlasInput').value);
+    if (manual.claim !== 'conditional' || manual.exceptionClaim !== 'no') throw Error('Manual input failed');
+    el('atlasCheck').click();
+    const fits = sheet.scrollWidth <= sheet.clientWidth;
+    sheet.close();
+    return { count, rejected, gated, enabled, cleared, fits,
+      private: !prompt.includes('工作邮箱') && !prompt.includes('first_source'), unchanged: before === JSON.stringify(app.CUR) };
+  });
+  assert.deepEqual(atlas, { count: 5, rejected: true, gated: true, enabled: true, cleared: true,
+    fits: true, private: true, unchanged: true });
+  console.log('Atlas offline task, proposal validation and consent passed');
+  assert.deepEqual(await evaluate(() => {
+    const app = window.__LF_V27__;
+    const go = name => document.querySelector('#vHelp [data-go="' + name + '"]').click();
+    app.switchMainTab('help');
+    const fits = document.querySelector('.gd').scrollWidth <= document.querySelector('.gd').clientWidth + 1;
+    go('atlas');
+    const opened = document.querySelectorAll('[data-atlas]').length;
+    document.getElementById('sheet29').close();
+    go('change');
+    const mode = app.DRILL_STATE.mode;
+    app.switchMainTab('help');
+    go('mine');
+    return [fits, opened, mode, app.APP.tab, app.CUR.accs.length];
+  }), [true, 5, 'change', 'graph', 3]);
+  await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  console.log('First graph, loss simulation, CSV privacy and multi-account import passed');
+
   // 1. Desktop 1440x900: verify all 7 palettes x light/dark
   await open('index.html', 1440, 900, false);
   await evaluate(() => {

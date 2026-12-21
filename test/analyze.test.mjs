@@ -22,8 +22,16 @@ test('example.json 保持 0 条 impossible 且不误报 Google 主号 0 登录�
   assert.equal(googleFalseLogin, undefined, '已配验证手机和 2FA 的主号不应误报 0 条登录路');
 });
 
-test('conflict-demo.json 准确命中 impossible（复用已封邮箱）', () => {
-  const report = analyze(conflictDemo, kb);
+// Deliberately synthetic, never attest the bundled historical claims.
+const synthetic = new Map();
+for (const [platform, field] of [['anthropic', 'forbidReuseBannedEmail'], ['anthropic', 'canChangePhone'], ['google-play', 'acceptVirtualCard']]) {
+  if (!synthetic.has(platform)) synthetic.set(platform, { id: platform, name: platform, facts: [] });
+  synthetic.get(platform).facts.push({ id: platform + '.' + field, machine: { [field]: field === 'forbidReuseBannedEmail' },
+    verifiedAt: new Date().toISOString(), evidence: 'official', sources: [{ url: 'https://example.invalid/test' }] });
+}
+
+test('合成已核实规则命中 impossible（复用已封邮箱）', () => {
+  const report = analyze(conflictDemo, synthetic);
   const hit = report.issues.find((i) => i.level === 'impossible' && i.account === 'a_claude_retry');
   assert.ok(hit, '应命中 anthropic 复用被封邮箱的 impossible 冲突');
 });
@@ -44,12 +52,12 @@ test('simulate(c_hk) 通过 Google Play 中介传递付款中断到 Claude Pro',
   assert.deepEqual(payIds, ['a_claude_pro', 'a_cursor', 'a_openai_plus']);
 });
 
-test('migrate(ph_cn_main) 对 Claude 标出不可直接换绑阻塞警告', () => {
-  const report = analyze(example, kb);
+test('migrate(ph_cn_main) 按合成规则标出不可直接换绑阻塞警告', () => {
+  const report = analyze(example, synthetic);
   const plan = report.migrate('ph_cn_main');
   const claudeStep = plan.steps.find((s) => s.targetId === 'a_claude_pro');
   assert.ok(claudeStep, '应包含 a_claude_pro 迁移步骤');
-  assert.equal(claudeStep.blocked, true, 'Claude 官方不支持改绑手机号，应标为 blocked');
+  assert.equal(claudeStep.blocked, true, '合成规则应标为 blocked');
   assert.equal(claudeStep.priority, 'blocked');
 });
 
@@ -57,7 +65,7 @@ test('acceptVirtualCard === false 规则拦截虚拟卡付款', () => {
   const profile = structuredClone(example);
   profile.assets.push({ id: 'c_virt', kind: 'card', label: '某虚拟卡', country: 'US', type: 'virtual' });
   profile.links.push({ from: 'c_virt', to: 'p_play', rel: 'pays' });
-  const report = analyze(profile, kb);
+  const report = analyze(profile, synthetic);
   const virtIssue = report.issues.find((i) => i.level === 'impossible' && i.text.includes('虚拟卡'));
   assert.ok(virtIssue, '应报出虚拟卡与 Google Play 规则冲突的 impossible');
 });
@@ -73,7 +81,7 @@ test('CLI 支持 simulate、migrate 与两种旧式调用', () => {
   assert.match(run(profile), /假如「.+」出事推演/);
   const migration = run('migrate', profile, 'ph_cn_main');
   assert.match(migration, /换绑清单/);
-  assert.match(migration, /\[blocked\].*Claude.*不支持直接换绑手机号/);
+  assert.match(migration, /\[review\].*Claude.*待核实/);
 });
 
 import { groupedProfile, sharedUpstream, oldRuleCard } from './v3-cases.mjs';

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { atlasTasks } from '../src/atlas.mjs';
 import { buildDigestFromPack } from './sync-pack.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -8,20 +9,24 @@ const inlineJson = value => JSON.stringify(value).replace(/</g, '\\u003c');
 
 const manifest = json('knowledge-pack/manifest.json');
 const cards = buildDigestFromPack();
+const atlas = json('knowledge-pack/atlas.json');
+atlasTasks(atlas, cards, manifest.version);
 if (manifest.platforms.length !== Object.keys(cards).length || manifest.platforms.some(({ id }) => !cards[id])) {
   throw new Error('知识包清单与平台文件不一致');
 }
 
 // Inline the shared ES modules into a single classic script for file:// and offline use.
-const shared = ['src/defaults.mjs', 'src/profile.mjs', 'engine/core.mjs', 'src/patch.mjs']
+const shared = ['src/defaults.mjs', 'src/profile.mjs', 'engine/core.mjs', 'src/patch.mjs', 'src/atlas.mjs']
   .map(path => read(path).replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '')).join('\n');
 const scripts = `<script>window.DIGEST=${inlineJson(cards)};</script>
 <script>\n${read('src/reference.js')}\n</script>\n<script>
+window.LIFELINE_ATLAS = ${inlineJson(atlas)};
 window.LIFELINE_KB_MANIFEST = ${inlineJson(manifest)};
 window.LIFELINE_EXAMPLE_PROFILE = ${inlineJson(json('schema/lifeline-profile.example.json'))};
 (() => {
 ${shared}
 ${read('src/app.js').replace('/* EXAMPLES */', () => read('src/examples.js'))}
+${read('src/atlas-ui.js')}
 ${read('src/profile-ui.js')}
 })();
 </script>`;

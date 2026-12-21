@@ -2172,7 +2172,7 @@ body.rail-mini .rail-utils { grid-template-columns: 1fr; }
 
 .profile-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; margin-bottom: 10px; }
 .profile-status[hidden] { display: none; }
-.onboarding { display: grid; gap: 12px; padding: 20px; }
+.onboarding { overflow-y: auto; display: grid; gap: 12px; padding: 20px; }
 .patch-diff { max-height: 240px; overflow: auto; overflow-wrap: anywhere; padding-inline-start: 28px; }
 #copyRescueContext { margin-top: 12px; }
 @media (max-width: 640px) {

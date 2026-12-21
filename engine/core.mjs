@@ -5,12 +5,15 @@ const RECOVERY_RELS = new Set(['recover', 'twofa', 'device']);
 const UNVERIFIED = new Set(['unknown', 'unverified', 'unconfirmed', 'pending', 'pendingCheck', 'needsReview', 'needs_review', 'unsure', '未核对', '待核实']);
 
 export function ruleEvidence(card, fact, now = Date.now()) {
+  if (fact?.withdrawn || fact?.disputed) return 'unknown';
   if (fact?.evidence === 'rumor') return 'rumor';
   if (!fact || !['official', 'tested'].includes(fact.evidence) || fact.conflict ||
       !fact.sources?.some(source => /^https?:\/\//i.test(source.url || ''))) return 'unknown';
-  const verified = Date.parse(fact.verifiedAt ?? card?.verifiedAt);
+  const verified = Date.parse(fact.verifiedAt);
+  const maxDays = Object.keys(fact.machine ?? {}).length || fact.level !== 'info' || /^[A-F]/.test(fact.field) ? 30 : 90;
   const expires = Date.parse(fact.expiresAt ?? card?.expiresAt);
-  if (!Number.isFinite(verified) || verified > now || now - verified >= 180 * 86400000 || expires <= now) return 'unknown';
+  if (!Number.isFinite(verified) || verified > now || now - verified >= maxDays * 86400000 || expires <= now ||
+      ((fact.expiresAt ?? card?.expiresAt) != null && !Number.isFinite(expires))) return 'unknown';
   return fact.evidence;
 }
 
@@ -430,7 +433,7 @@ function migrationPlan(assetId, nodes, outgoing, kb, impact) {
     const relevant = LOGIN_FACTORS.has(l.rel) || l.rel === 'recover';
     const card = kb.get(target?.platform);
     const checked = relevant && field && machineFact(card, field);
-    const fact = relevant && field && findFact(card, f => f.machine?.[field] === false);
+    const fact = relevant && field && findFact(card, f => Object.hasOwn(f.machine ?? {}, field));
     const blocked = checked?.machine[field] === false;
     const review = !blocked && Boolean(fact) && (fact.conflict || checked?.machine[field] !== true);
     const evidence = ruleEvidence(card, blocked ? checked : fact);

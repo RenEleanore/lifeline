@@ -221,7 +221,7 @@ try {
     assert.ok(lostLine.includes('(' + expected.lost.length + '): '));
     assert.equal(lostLine.includes('Example (other:Example)'), actual.state === 'lost');
     assert.ok(output.includes('- a 已知可用登录组：' + (actual.state === 'lost' ? '无' : 'Z')));
-    assert.match(output, /规则核对日期/);
+    assert.match(output, /资料整理日期/);
     console.log('T36: CLI and actual webpage after export/reopen match for ' + picks.join(' + '));
   }
   for (const evidence of [undefined, 'rumor', 'official']) {
@@ -239,7 +239,7 @@ try {
       return document.querySelector('#vKb').innerText;
     }, fixture);
     assert.match(tiles, /待核实/);
-    assert.match(tiles, /规则核对日期：2020-01-01/);
+    assert.match(tiles, /资料整理于 2020-01-01，未逐条核实/);
     assert.doesNotMatch(tiles, /手机不能改|US不支持|官方写明/);
   }
   assert.deepEqual(errors, []);
