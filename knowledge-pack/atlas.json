@@ -1,6 +1,18 @@
 {
   "revision": 1,
-  "receipts": [],
+  "receipts": [
+    {
+      "key": "2026.12.14/1|openai.A7.email_change|openai.A7.email_change:1|conditional|no",
+      "factId": "openai.A7.email_change",
+      "status": "AI线索",
+      "version": "2026-12-21/1",
+      "observedOn": "2026-12-21",
+      "issues": [
+        1
+      ],
+      "reason": "个人账号及不同登录方式 · 有条件 / 组织管理或 SSO · 不可以"
+    }
+  ],
   "tasks": [
     {
       "factId": "google.A7.recovery_phone",
