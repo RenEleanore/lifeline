@@ -104,6 +104,7 @@ try {
   const assistant = await evaluate(async () => {
     const el = id => document.getElementById(id), app = window.__LF_V27__;
     const fit = el('dlgBackup').scrollWidth <= el('dlgBackup').clientWidth;
+    if (el('bkPasteGo').getClientRects().length) throw Error('Redundant preview action visible');
     const reply = operations => {
       el('bkPasteInp').value = '我整理好了。\n```json\n' + JSON.stringify({ format: 'lifeline-patch/0.1', operations }) + '\n```';
       el('bkPasteInp').dispatchEvent(new Event('input'));

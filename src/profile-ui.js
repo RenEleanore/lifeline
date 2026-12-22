@@ -19,7 +19,7 @@
     section.querySelector('.field-hdr').textContent = '把助手的回复粘到这里';
     section.querySelector('#bkImportInp').parentElement.style.display = 'none';
     section.querySelector('.why').textContent = '自动预览，确认前不会改图。';
-    section.querySelector('#bkPasteGo').hidden = true;
+    section.querySelector('#bkPasteGo').style.display = 'none';
     const intro = document.createElement('div');
     intro.className = 'field-blk';
     intro.innerHTML = `<div class="field-hdr">${count ? '让助手帮你更新关系图' : '跟助手聊几句，画出第一张图'}</div>
