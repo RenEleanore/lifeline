@@ -3,7 +3,7 @@ function openAtlas(platform) {
   const tasks = atlasTasks(catalog, DG(), window.LIFELINE_KB_MANIFEST.version);
   const selected = platform && tasks.find(t => t.factId.startsWith(platform + '.'));
   if (selected) return showTask(selected);
-  sheet29(`<h3>Atlas · 核实资料</h3>
+  sheet29(`<h3>核实平台规则</h3>
     <p class="mute29">随应用离线分发 · ${esc(tasks[0].baseRevision)}。可自行查阅，也可交给独立助理，不会自动联网或发送档案。</p>
     ${platform ? '<button class="btn sm" id="atlasFacts">查看该平台历史资料与出处</button><p class="mute29">此平台尚未开放贡献。</p>' : ''}
     <div class="list29 lg">${tasks.map((t,i) => `<button class="row29 tap" data-atlas="${i}">
@@ -41,8 +41,8 @@ function openAtlas(platform) {
           <label>查阅日期 (UTC) <input type="date" id="atlasDate" value="${today()}" max="${today()}"></label>
           <button class="btn" id="atlasFill">填入下方预览区</button>
         </div></details>
-      <label for="atlasInput">手填或粘贴候选 JSON，仅在本机检查</label>
-      <textarea maxlength="4096" id="atlasInput" rows="4" spellcheck="false" style="width:100%" placeholder="请勿粘贴个人信息或研究对话"></textarea>
+      <label for="atlasInput">粘贴助手的完整回复，在本机检查</label>
+      <textarea maxlength="4096" id="atlasInput" rows="4" spellcheck="false" style="width:100%" placeholder="只粘贴这道公开问题的回答，不要包含个人信息"></textarea>
       <button class="btn blue" id="atlasCheck">检查并预览</button>
       <div id="atlasResult" role="status"></div>
       <button class="lnk29" id="atlasBack">全部公开问题</button></div>`, body => {
@@ -53,7 +53,10 @@ function openAtlas(platform) {
         try { await navigator.clipboard.writeText(prompt); showToast('已复制，请粘贴到新的只读对话'); }
         catch { body.querySelectorAll('details')[1].open = true; body.querySelector('textarea').select(); }
       };
-      input.oninput = () => out.replaceChildren();
+      input.oninput = () => {
+        out.replaceChildren();
+        if (input.value.trim()) get('atlasCheck').click();
+      };
       get('atlasFill').onclick = () => {
         input.value = JSON.stringify({ ...atlasTemplate(t, get('atlasDate').value),
           claim: get('atlasScope').value, exceptionClaim: get('atlasExcept').value }, null, 2);
@@ -61,7 +64,7 @@ function openAtlas(platform) {
         input.focus();
       };
       get('atlasCheck').onclick = () => {
-        out.textContent = '无法识别，请只粘贴 JSON 对象';
+        out.textContent = '没有找到核查结果，请复制包含代码块的完整回复。';
         let raw;
         try { raw = JSON.parse(extractJsonText(input.value)); } catch { return; }
         let p;
@@ -73,7 +76,7 @@ function openAtlas(platform) {
   function preview(out, t, p) {
     out.innerHTML = `<p>${esc(atlasReview(p, today()))}</p>
       <p>${esc(t.scope)} · ${atlasAnswers[p.claim]}<br>${esc(t.exception)} · ${atlasAnswers[p.exceptionClaim]}</p>
-      <pre style="white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(p, null, 2))}</pre>
+      <details><summary>查看将公开的全部字段</summary><pre style="white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(p, null, 2))}</pre></details>
       <p class="mute29">勾选后可打开 GitHub 预填公开提案，最后由你提交。账号身份和历史公开可见。也可只下载文件。</p>
       <label><input type="checkbox"> 我已核对，愿意分享这份公开提案</label>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">

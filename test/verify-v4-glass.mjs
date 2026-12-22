@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -11,7 +13,7 @@ const shotDir = process.env.LIFELINE_V4_SHOTS || join(root, '.scratch', 'v4-life
 mkdirSync(shotDir, { recursive: true });
 
 const edge = process.env.LIFELINE_EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const scratch = mkdtempSync(join(root, '.v4-edge-'));
+const scratch = mkdtempSync(join(tmpdir(), 'lifeline-v4-edge-'));
 const child = spawn(edge, [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
   '--remote-debugging-port=0', '--user-data-dir=' + scratch, 'about:blank',
@@ -96,6 +98,54 @@ try {
 
   await open('index.html', 360, 740, true);
   await delay(400);
+  await screenshot('360-start-here.png', 0);
+  await evaluate(() => document.getElementById('onboardAssistant').click());
+  await screenshot('360-ask-assistant.png', 300);
+  const assistant = await evaluate(async () => {
+    const el = id => document.getElementById(id), app = window.__LF_V27__;
+    const fit = el('dlgBackup').scrollWidth <= el('dlgBackup').clientWidth;
+    const reply = operations => {
+      el('bkPasteInp').value = '我整理好了。\n```json\n' + JSON.stringify({ format: 'lifeline-patch/0.1', operations }) + '\n```';
+      el('bkPasteInp').dispatchEvent(new Event('input'));
+    };
+    reply([{ op: 'addAsset', asset: { id: 'old', kind: 'phone', label: '私人旧号' } },
+      { op: 'addAccount', account: { id: 'privateAccount', platform: 'github', label: '私人账号' } },
+      { op: 'addLink', from: 'old', to: 'privateAccount', rel: 'loginPhone' }]);
+    const before = app.CUR.accs.length;
+    if (!el('bkApplyPatch')) throw Error(el('bkPatchPreview').textContent);
+    el('bkApplyPatch').click();
+    const built = app.APP.tab === 'graph' && app.CUR.accs[0].loginPaths[0][0] === 'old';
+    el('addBtn').click();
+    el('addAssistant').click();
+    const prompt = document.querySelector('#dlgBackup textarea[readonly]').value;
+    document.querySelector('#dlgBackup textarea[readonly]').dispatchEvent(new Event('copy'));
+    el('bkX').click();
+    el('resumeAssistant').click();
+    const ctx = JSON.parse(prompt.split('\n').at(-1));
+    const safe = !/私人旧号|私人账号|privateAccount|"old"/.test(prompt) && ctx.links[0].to === ctx.accounts[0].id;
+    const changes = [{ op: 'addAsset', asset: { id: 'other', kind: 'email', label: '备用邮箱' } },
+      { op: 'addLink', from: 'other', to: ctx.accounts[0].id, rel: 'recover' }];
+    reply(changes);
+    const named = el('bkPatchPreview').textContent.includes('找回');
+    reply([{ op: 'removeAccount', id: ctx.accounts[0].id }]);
+    const blocked = !el('bkApplyPatch') && app.CUR.accs.length === 1;
+    reply(changes);
+    el('bkApplyPatch').click();
+    const updated = app.CUR.accs[0].recIds[0] === 'other' && !el('resumeAssistant');
+    el('backupBtn').click();
+    el('bkCopyPrompt').click();
+    reply(changes);
+    const stale = !el('bkApplyPatch') && el('bkPatchPreview').textContent.includes('不匹配');
+    el('bkX').click();
+    app.undoLast();
+    return { fit, before, built, safe, named, blocked, updated, stale, undone: !app.CUR.accs[0].recIds.length };
+  });
+  assert.deepEqual(assistant, { fit: true, before: 0, built: true, safe: true, named: true, blocked: true,
+    updated: true, stale: true, undone: true });
+  await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await open('index.html', 360, 740, true, '?fresh=1');
+  await delay(400);
+  console.log('First-time assistant and private update passed');
   const firstRun = await evaluate(() => {
     const app = window.__LF_V27__;
     const dlg = document.querySelector('#dlgOnboarding');
@@ -666,6 +716,7 @@ try {
   await click('#drCloseBtn');
   await click('#backupBtn');
   await screenshot('1440-export-light.png', 280);
+  await click('#bkMore summary');
   async function exportFile(selector, masked) {
     const center = await point(selector);
     await mouse('mousePressed', center);
@@ -769,5 +820,5 @@ try {
     socket.close();
   }
   if (child.exitCode === null) { child.kill(); await exited; }
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 8 });
+  await rm(scratch, { recursive: true, force: true, maxRetries: 8 });
 }

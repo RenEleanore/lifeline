@@ -1,7 +1,55 @@
 /* ==================== v29_profile_io: lifeline-profile/0.1 双向适配器 · 拖拽导入 · PWA ==================== */
   function guideGet() { try { return JSON.parse(localStorage.getItem('lf27.guide') || '{}'); } catch (e) { return {}; } }
   function guideMark(k) { try { const g = guideGet(); g[k] = 1; localStorage.setItem('lf27.guide', JSON.stringify(g)); } catch (e) { /* ignore */ } }
-  const AI_MAP_PROMPT = '请把我接下来粘贴的备忘录转换成 lifeline-profile/0.1 JSON，字段包含 format、privacy: "masked"、accounts、assets、links。为节点分配稳定 ID，用 from → to 记录 loginVia、loginEmail、loginPhone、verifyPhone、twofa、recover、pays、network 或 device。隐藏邮箱本地部分与完整号码，删除密码和验证码。已有档案只返回 lifeline-patch/0.1，使用 operations 数组列出实际修改。资料不足请标为 unsure。';
+  function openAssistant() {
+    if (rejectSnapshotEdit()) return;
+    if (DATA !== 'copy' && DATA !== 'mine') useData('mine');
+    openBackupDialog('assistant');
+  }
+
+  function prepareAssistant(dlg, paste) {
+    const profile = internalDSToProfile(CUR, 'full');
+    const shape = JSON.stringify([profile.accounts.map(a => a.id), profile.assets.map(a => a.id), profile.links.map(linkKey)]);
+    const previous = lget('assistant', {});
+    const prefix = previous.shape === shape ? previous.prefix : 'ref' + Date.now().toString(36) + '_';
+    const task = assistantTask(profile, prefix);
+    const count = task.names.size;
+    const section = paste.closest('.field-blk');
+    for (const block of dlg.querySelectorAll('.sh-body > .field-blk')) if (block !== section) block.style.display = 'none';
+    section.querySelector('.field-hdr').textContent = '把助手的回复粘到这里';
+    section.querySelector('#bkImportInp').parentElement.style.display = 'none';
+    section.querySelector('.why').textContent = '自动预览，确认前不会改图。';
+    section.querySelector('#bkPasteGo').hidden = true;
+    const intro = document.createElement('div');
+    intro.className = 'field-blk';
+    intro.innerHTML = `<div class="field-hdr">${count ? '让助手帮你更新关系图' : '跟助手聊几句，画出第一张图'}</div>
+      <p class="why">复制到你常用的助手，再说一句「我的旧手机号用来找回工作邮箱」。不用安装插件，也不用给真实号码或密码。</p>
+      <button type="button" class="btn blue" id="assistantCopy">${count ? '复制任务和现有关系' : '复制建图任务'}</button>
+      <p class="why">${count ? '含平台、入口类型和连线，用代号替代账号名称。' : '只复制整理说明。'}不会自动发送。</p>
+      <details><summary>查看要复制的内容</summary><textarea readonly rows="5" aria-label="发给助手的内容" style="width:100%"></textarea></details>
+      <div class="why" role="status"></div>`;
+    section.before(intro);
+    const text = intro.querySelector('textarea');
+    text.value = task.prompt;
+    const status = intro.querySelector('[role=status]');
+    const remember = () => {
+      lset('assistant', { prefix, shape });
+      renderProfileStatus();
+    };
+    text.oncopy = remember;
+    intro.querySelector('button').onclick = async () => {
+      try {
+        remember();
+        await navigator.clipboard.writeText(task.prompt);
+        status.textContent = '已复制。发给助手后，把整段回复粘贴到下方。';
+      } catch {
+        intro.querySelector('details').open = true;
+        text.select();
+        status.textContent = '浏览器没有允许复制，请复制选中的文字。';
+      }
+    };
+    return task;
+  }
 
   async function copyText(text, message) {
     try { await navigator.clipboard.writeText(text); showToast(message); }
@@ -18,7 +66,8 @@
     const bar = document.getElementById('profileStatus');
     if (!bar) return;
     const count = ['mine', 'copy'].includes(DATA) ? lget('unbacked', 0) : 0;
-    bar.hidden = DATA !== 'snapshot' && !count;
+    const pending = ['mine', 'copy'].includes(DATA) && lget('assistant', null);
+    bar.hidden = DATA !== 'snapshot' && !count && !pending;
     if (DATA === 'snapshot') {
       bar.innerHTML = `<span role="status">当前为${CUR._profileMeta?.privacy === 'structure' ? '纯拓扑' : CUR._profileMeta?.privacy === 'full' ? '备份' : '脱敏'}／只读快照</span>
         <button type="button" class="btn sm" id="snapshotCopy">另存为可编辑副本</button>
@@ -28,6 +77,13 @@
         applyImportedDS(CUR, '已另存为可编辑副本', { slot: 'copy', editable: true });
       };
       bar.querySelector('#snapshotBack').onclick = () => useData(hasMineAny() ? 'mine' : 'heavy');
+    } else if (pending) {
+      bar.innerHTML = '<button class="btn sm blue" id="resumeAssistant">粘贴助手回复</button><button class="btn sm ghost" id="cancelAssistant">结束本次整理</button>';
+      bar.querySelector('#resumeAssistant').onclick = openAssistant;
+      bar.querySelector('#cancelAssistant').onclick = () => {
+        localStorage.removeItem(lsk('assistant'));
+        renderProfileStatus();
+      };
     } else if (count) {
       bar.innerHTML = `<span role="status">有 ${count} 次本地变更尚未备份</span><button type="button" class="btn sm" id="backupReminder">导出备份</button>`;
       bar.querySelector('#backupReminder').onclick = () => openBackupDialog();
@@ -223,29 +279,35 @@
   function importFileText(text) {
     const raw = JSON.parse(extractJsonText(text));
     if (raw?.format === BACKUP_FORMAT) return openProtectedBackup(raw);
-    importLifelineJsonText(text);
+    importLifelineJsonText(text, hasMineAny() ? { slot: 'snapshot', toast: '已打开只读副本，你的原档案保留不变' } : {});
     document.getElementById('dlgBackup').close();
   }
 
   // Upgrade openBackupDialog with lifeline-profile/0.1 import/export, clipboard copy & paste-to-render
-  openBackupDialog = function () {
+  openBackupDialog = function (mode) {
+    const assistant = mode === 'assistant';
     const dlg = document.getElementById('dlgBackup');
     const hist = lget('hist', []);
-    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgBkTitle">导入、导出与历史</h2><button type="button" class="btn sm ghost" id="bkX" aria-label="关闭">✕</button></div></div>
+    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgBkTitle">${assistant ? (DATA === 'copy' ? '助手 · 可编辑副本' : '助手 · 我的档案') : '备份与恢复'}</h2><button type="button" class="btn sm ghost" id="bkX" aria-label="关闭">✕</button></div></div>
       <div class="sh-body" style="display:grid;gap:12px">
         <div class="field-blk">
-          <div class="field-hdr">导出档案</div>
+          <div class="field-hdr">保存当前档案 · ${DATA === 'mine' ? '我的档案' : DATA === 'copy' ? '可编辑副本' : DATA === 'snapshot' ? '只读副本' : '示例档案'}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn sm blue" id="bkEncrypt">加密备份</button>
+            <button type="button" class="btn sm" id="bkChooseFile">从文件恢复</button>
+            <button type="button" class="btn sm" id="bkCopyPrompt">找助手帮忙</button>
+          </div>
+          <details id="bkMore"><summary>更多导出和分享方式</summary>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button type="button" class="btn sm" id="bkExpFull">明文档案</button>
             <button type="button" class="btn sm" id="bkExpMasked">脱敏档案</button>
             <button type="button" class="btn sm" id="bkExpStruct">仅关系结构</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-            <button type="button" class="btn sm" id="bkCopyMasked">📋 复制脱敏 JSON 给 AI</button>
-            <button type="button" class="btn sm" id="bkCopyLink">🔗 复制脱敏直达链接</button>
-            <button type="button" class="btn sm" id="bkCopyPrompt">复制 AI 一键建图提示词</button>
+            <button type="button" class="btn sm" id="bkCopyMasked">复制脱敏档案</button>
+            <button type="button" class="btn sm" id="bkCopyLink">复制脱敏链接</button>
           </div>
+          <span class="why">明文含备注。脱敏后仍能看出平台和关系，分享前请检查。</span></details>
           <form id="sealForm" hidden>
             <div style="display:grid;gap:8px;margin-top:10px">
               <input type="password" id="sealKey" required minlength="12" autocomplete="new-password" aria-label="备份口令" placeholder="设置口令，至少 12 个字符">
@@ -254,29 +316,28 @@
               <span role="status" class="why">请另存口令，丢失后无法找回。恢复时选择此 JSON 文件。</span>
             </div>
           </form>
-          <span class="why">加密仅保护导出的备份文件。明文档案包含原始备注，浏览器本地存储仍为明文。</span>
+          <span class="why">建议加密保存到另一台设备。浏览器里的数据仍为明文。</span>
         </div>
         <div class="field-blk">
-          <div class="field-hdr">导入档案</div>
+          <div class="field-hdr">粘贴档案或助手回复</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn sm blue" id="bkChooseFile">选择 JSON 文件</button>
             <input type="file" id="bkImportInp" accept=".json,.lifeline.json" hidden>
-            <button type="button" class="btn sm" id="bkLoadExample">体验标准协议示例（${window.LIFELINE_EXAMPLE_PROFILE.accounts.length} 个号）</button>
-            ${DATA !== 'mine' ? '<button type="button" class="btn sm" id="bkResetDemo">重置当前示例</button>' : ''}
+            <button type="button" class="btn sm" id="bkLoadExample">查看只读示例（${window.LIFELINE_EXAMPLE_PROFILE.accounts.length} 个号）</button>
+            ${['heavy','light'].includes(DATA) ? '<button type="button" class="btn sm" id="bkResetDemo">重置当前示例</button>' : ''}
           </div>
           <div style="display:grid;gap:6px;margin-top:8px">
-            <textarea id="bkPasteInp" rows="3" placeholder="手机/云端聊天不用找文件：粘贴完整档案或增量补丁 JSON（支持带 \`\`\`json 代码块）..." style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(15,23,42,.15));background:rgba(120,120,128,.06);color:inherit;font:12.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical"></textarea>
+            <textarea id="bkPasteInp" rows="3" placeholder="把复制的内容粘贴在这里，可包含助手的解释文字" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(15,23,42,.15));background:rgba(120,120,128,.06);color:inherit;font:12.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical"></textarea>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <span class="why" style="margin:0">也可把 .lifeline.json 文件直接拖进页面任意位置。</span>
-              <button type="button" class="btn sm blue" id="bkPasteGo">解析并出图</button>
+              <button type="button" class="btn sm blue" id="bkPasteGo">检查内容</button>
             </div>
           </div>
           <div id="bkPatchPreview" aria-live="polite"></div>
         </div>
-        <div class="field-blk"><div class="field-hdr"><span>历史修改记录（最近 30 条，点击可回退）</span></div>
+        <div class="field-blk"><div class="field-hdr"><span>最近的修改</span></div>
           ${hist.length ? hist.slice(0, 12).map((h, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px"><span><b>${esc(h.txt)}</b> <span class="mute">${esc(h.t)}</span></span><button type="button" class="btn sm" data-bkrev="${i}">恢复</button></div>`).join('') : '<span class="mute">暂无操作记录</span>'}
         </div>
-        <div class="field-blk"><div class="field-hdr"><span>数据安全承诺</span></div><span class="why">${_localSync.enabled ? `当前处于本地联动模式，所有修改将实时同步到本机文件（${esc(_localSync.file)}），绝不上传外部服务器。` : '纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。'}</span></div>
+        <div class="field-blk"><div class="field-hdr"><span>数据存在哪里？</span></div><span class="why">${_localSync.enabled ? `当前处于本地联动模式，所有修改将实时同步到本机文件（${esc(_localSync.file)}），绝不上传外部服务器。` : '纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。'}</span></div>
       </div>`;
 
     document.getElementById('bkX').onclick = () => dlg.close();
@@ -325,16 +386,16 @@
       downloadJsonFile(p, `lifeline-${DATA}-${today()}.lifeline.json`, true);
       showToast('✓ 已导出当前档案的完整备份');
     };
-    document.getElementById('bkCopyPrompt').onclick = () => copyText(AI_MAP_PROMPT, '已复制 AI 一键建图提示词');
+    document.getElementById('bkCopyPrompt').onclick = () => { dlg.close(); openAssistant(); };
     document.getElementById('bkExpMasked').onclick = () => {
       const p = internalDSToProfile(CUR, 'masked');
       downloadJsonFile(p, `lifeline-${DATA}-${today()}.masked.lifeline.json`);
-      showToast('✓ 已导出脱敏版（masked），可放心喂给 AI');
+      showToast('已导出脱敏档案，分享前请检查');
     };
     document.getElementById('bkExpStruct').onclick = () => {
       const p = internalDSToProfile(CUR, 'structure');
       downloadJsonFile(p, `lifeline-${DATA}-${today()}.structure.lifeline.json`);
-      showToast('✓ 已导出纯拓扑版（structure）');
+      showToast('已导出关系结构');
     };
     document.getElementById('bkCopyMasked').onclick = async () => {
       try {
@@ -362,44 +423,65 @@
     };
     const paste = document.getElementById('bkPasteInp');
     const preview = document.getElementById('bkPatchPreview');
-    paste.oninput = () => { preview.textContent = ''; };
+    const task = assistant && prepareAssistant(dlg, paste);
+    const stored = localStorage.getItem(lsk('data'));
+    paste.oninput = () => {
+      preview.replaceChildren();
+      if (assistant && paste.value.trim()) {
+        document.getElementById('bkPasteGo').click();
+        preview.scrollIntoView({ block: 'nearest' });
+      }
+    };
     document.getElementById('bkPasteGo').onclick = () => {
-      if (!paste.value.trim()) return showToast('请先粘贴 JSON 内容');
+      if (!paste.value.trim()) return showToast('请先粘贴档案或助手的完整回复');
       try {
         const raw = JSON.parse(extractJsonText(paste.value));
         if (raw?.format === BACKUP_FORMAT) return openProtectedBackup(raw);
-        if (isLifelineProfile(raw) || Array.isArray(raw?.bases)) {
-          importLifelineJsonText(paste.value);
-          dlg.close();
+        if (!assistant && (isLifelineProfile(raw) || Array.isArray(raw?.bases))) {
+          importFileText(paste.value);
           return;
         }
         if (rejectSnapshotEdit()) return;
         const base = CUR;
         const current = internalDSToProfile(base, 'full');
         const signature = JSON.stringify({ ...current, updatedAt: null });
-        const diff = previewProfilePatch(current, raw);
+        const diff = assistant ? assistantChanges(raw, current, task) : previewProfilePatch(current, raw);
+        const names = new Map([...current.assets, ...current.accounts, ...diff.profile.assets, ...diff.profile.accounts]
+          .map(n => [n.id, n.label || n.platform || n.kind]));
+        const relation = { loginVia: '登录', loginEmail: '邮箱登录', loginPhone: '手机登录', twofa: '二次验证', verifyPhone: '短信验证', device: '设备验证', recover: '找回', pays: '付款', network: '网络' };
         const symbols = { add: '+ 新增', update: '~ 修改', remove: '− 删除' };
-        preview.innerHTML = `<p><b>变更预览</b> · + 新增 ${diff.counts.add} / ~ 修改 ${diff.counts.update} / − 删除 ${diff.counts.remove}</p>
+        const summary = [['新增', diff.counts.add], ['修改', diff.counts.update], ['删除', diff.counts.remove]]
+          .filter(([, count]) => count).map(([name, count]) => name + ' ' + count + ' 项').join('，');
+        preview.innerHTML = `<p><b>变更预览</b> · ${summary || '没有改动'}</p>
           <ol class="patch-diff">${diff.changes.map(change => {
             const item = change.after || change.before;
-            const label = item.label || item.id || `${item.from} → ${item.to}（${item.rel}）`;
+            const label = item.label || item.id || `${names.get(item.from) || item.from} → ${names.get(item.to) || item.to}（${relation[item.rel] || item.rel}）`;
             const details = change.type === 'update'
               ? Object.entries({ ...change.before, ...change.after }).filter(([key]) => JSON.stringify(change.before[key]) !== JSON.stringify(change.after[key]))
                 .map(([key]) => `${key}：${JSON.stringify(change.before[key]) ?? '空'} → ${JSON.stringify(change.after[key]) ?? '空'}`).join('；') : '';
             return `<li>${symbols[change.type]} ${esc(label)}${details ? `<br><span class="why">${esc(details)}</span>` : ''}</li>`;
           }).join('')}</ol>
-          <button type="button" class="btn sm blue" id="bkApplyPatch" ${diff.changes.length ? '' : 'disabled'}>确认合并</button>`;
+          <button type="button" class="btn sm blue" id="bkApplyPatch" ${diff.changes.length ? '' : 'disabled'}>确认保存到图中</button>`;
         document.getElementById('bkApplyPatch').onclick = () => {
           const latest = internalDSToProfile(CUR, 'full');
-          if (CUR !== base || JSON.stringify({ ...latest, updatedAt: null }) !== signature) {
-            preview.textContent = '档案已改变，请重新生成预览。';
+          if (CUR !== base || localStorage.getItem(lsk('data')) !== stored || JSON.stringify({ ...latest, updatedAt: null }) !== signature) {
+            preview.textContent = '档案已改变。请重新打开最新档案后再核对。';
             return;
           }
           diff.profile.privacy = CUR._profileMeta?.privacy || 'full';
           commit(`合并补丁（${diff.changes.length} 项）`, () => { CUR = profileToInternalDS(diff.profile); resetGraphSelection(); });
           dlg.close();
+          if (assistant) {
+            localStorage.removeItem(lsk('assistant'));
+            switchMainTab('graph');
+            renderProfileStatus();
+          }
         };
-      } catch (error) { preview.textContent = error.message; }
+      } catch (error) {
+        preview.textContent = error instanceof SyntaxError || error instanceof TypeError
+          ? '没有读到完整的关系图。请让助手按原任务返回完整代码块，再整段粘贴。'
+          : error.message;
+      }
     };
     document.getElementById('bkImportInp').onchange = (ev) => {
       const f = ev.target.files?.[0];
@@ -418,7 +500,7 @@
     if (exBtn) {
       exBtn.onclick = () => {
         if (!window.LIFELINE_EXAMPLE_PROFILE) return showToast('示例数据未加载');
-        importLifelineJsonText(JSON.stringify(window.LIFELINE_EXAMPLE_PROFILE));
+        importLifelineJsonText(JSON.stringify(window.LIFELINE_EXAMPLE_PROFILE), { slot: 'snapshot' });
         dlg.close();
       };
     }
@@ -512,8 +594,8 @@
     btn.type = 'button';
     btn.id = 'lfPrivBadge';
     btn.className = 'lf-priv-pill';
-    btn.title = '点击打开网盘备份 / 协议导入导出';
-    btn.innerHTML = '<span>🔒 纯本地运行 · 不上传数据</span>';
+    btn.title = '保存或恢复档案';
+    btn.innerHTML = '<span>🔒 本地保存 · 备份</span>';
     btn.onclick = () => openBackupDialog();
     foot.insertBefore(btn, foot.firstChild);
   }
@@ -764,11 +846,12 @@
       dlg.close();
       applyImportedDS(starter, '已创建轻量起手档案');
     };
+    dlg.querySelector('#onboardAssistant').onclick = () => { dlg.close(); openAssistant(); };
     dlg.querySelector('#onboardHeavy').onclick = () => { dlg.close(); useData('heavy'); };
     dlg.querySelector('#onboardImport').onclick = () => {
       dlg.close();
       openBackupDialog();
-      document.getElementById('bkPasteInp').focus();
+      document.getElementById('bkChooseFile').click();
     };
     dlg.querySelector('#onboardNotes').onclick = () => { dlg.close(); useData('mine'); openAddDialog('paste'); };
     dlg.showModal();
@@ -930,22 +1013,20 @@
         </div>
 
         ${rcp('我已经有一堆账号，怎么批量导入、不想一个个填？', [
-          '点「录入」→ 选「<b>导入站点清单</b>」，选择已去除凭据的 CSV',
+          '点「＋」→ 选「<b>导入清单</b>」，选择已删掉密码等敏感列的 CSV',
           '表头使用 <code>url,username</code>，可加 <code>name</code>。核对后勾选要导入的账号',
           '或选「<b>粘贴笔记</b>」：每行写一条，如 <code>ChatGPT demo@example.com</code>，自动识别平台和邮箱'
         ], 'add', '去录入 →', '请使用不含密码、验证码、备注的站点清单。')}
-        <h2 id="gd-atlas">查平台资料，或让 AI 帮忙</h2>
-        <div class="gd-box lg"><p><b>日常使用只需要自己的图。</b>想知道平台允许哪些操作，再查公共资料库 Atlas。AI 助理（Agent）可选，下面两种任务分开做。</p>
-          <button class="btn29" data-go="kb">查平台资料</button></div>
-        ${rcp('让 AI 帮我整理自己的图', [
-          '先删除密码、验证码和真实号码。复制建图提示词，把整理过的笔记交给你信任的助理。',
-          '已有档案时只给脱敏版，要求返回增量补丁。在备份窗口检查变更后再应用。'
-        ], 'copyprompt', '复制建图提示词', '私人档案和补丁不要发到 GitHub。')}
-        ${rcp('平台规则可能变了，我想帮忙核实', [
-          '在 Atlas 选一道题。自己查原文，或复制公开任务给没有私人资料的独立助理。',
-          '分别核对适用范围与例外，填入答案或粘贴 JSON。看完结果可以直接退出。',
-          '愿意贡献时检查公开内容，勾选后打开 GitHub，最后由你提交。维护者复核后才会随新版更新。'
-        ], 'atlas', '打开 Atlas', 'GitHub 账号及提交历史公开可见。没账号也能查资料。')}
+        <h2 id="gd-atlas">需要助手帮忙吗？</h2>
+        <div class="gd-box lg">
+          <p>点「找助手帮忙」，把任务复制到常用的聊天助手里，说说你有哪些账号。把整段回答粘回来，核对新连线，再确认保存。</p>
+          <p>不用安装插件。任务用编号代替名字，包含平台和关系。请不要提供密码、验证码或完整号码。</p>
+          <button class="btn29" data-go="copyprompt">找助手帮忙</button>
+        </div>
+        ${rcp('我想确认平台是否允许换绑', [
+          '在「查平台」选你要查的服务，点「查来源」看原文。',
+          '如果发现资料有变化，可以单独核实一条公开规则。无需提供你的账号，也可以只查不提交。'
+        ], 'atlas', '核实平台规则')}
         <h2 id="gd-safe">备份和隐私</h2>
         ${rcp('把它装到手机桌面，断网也能应急查', [
           '<b>iPhone（Safari）</b>：点底部分享按钮 → 「添加到主屏幕」',
@@ -999,7 +1080,7 @@
         }
         if (t === 'atlas') openAtlas();
         else if (t === 'backup') openBackupDialog();
-        else if (t === 'copyprompt') copyText(AI_MAP_PROMPT, '已复制 AI 一键建图提示词');
+        else if (t === 'copyprompt') openAssistant();
         else if (t === 'drill') {
           if (CUR !== guideDS && !['heavy', 'light'].includes(DATA)) useData('heavy');
           DRILL_STATE.mode = 'sim'; DRILL_STATE.k29 = 'phone'; DRILL_STATE.dsel = target ? [target.id] : [];
@@ -1038,6 +1119,7 @@
   else {
     if (!/#tab=\w+/.test(location.hash)) switchMainTab('graph');
     if (window.__LIFELINE_LOCAL_SYNC__) startLocalSyncIfAvailable();
+    else if (!hasMineAny() && localStorage.getItem('lf27.assistant.mine')) useData('mine');
     else if (!hasMineAny() && !sessionStorage.getItem('lf27.onboarding')) {
       sessionStorage.setItem('lf27.onboarding', '1');
       openOnboarding();

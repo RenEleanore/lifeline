@@ -3394,7 +3394,7 @@ function renderPlatformPage29(root, k) {
       <div class="p29-ttl"><h1>${esc(d.name)}</h1>${strictTag(k)}${d.parent ? `<span class="pill29">属于 ${esc(dgName(d.parent))}</span>` : ''}</div>
     </header>
     <p class="p29-lead">${esc(d.oneLine)}</p>
-    <p class="mute29">资料整理于 ${esc(d.verifiedAt || '未知')}，未逐条核实的内容仅供参考。 <button class="lnk29" id="atlasOpen" type="button">Atlas · 查出处</button></p>
+    <p class="mute29">资料整理于 ${esc(d.verifiedAt || '未知')}，未逐条核实的内容仅供参考。 <button class="lnk29" id="atlasOpen" type="button">查来源</button></p>
 
     ${own ? `<div class="stat29 lg">${stats.map(([v, t, c]) => `<div class="${c || ''}"><b>${esc(String(v))}</b><span>${t}</span></div>`).join('')}</div>` : ''}
 
@@ -3502,7 +3502,7 @@ function renderKbView() {
   const mine = myPlatforms29();
   const done = Object.values(DG()).filter(d => !d.parent);
   root.innerHTML = `<div class="p29">
-    <div class="h2row29"><h1 class="h29">查平台</h1><button class="lnk29" id="atlasOpen" type="button">Atlas · 核实资料</button></div>
+    <div class="h2row29"><h1 class="h29">查平台</h1><button class="lnk29" id="atlasOpen" type="button">核实平台规则</button></div>
     <label class="search29 lg"><span>⌕</span><input type="search" id="kb29q" placeholder="平台、报错原文，或你的某个号" value="${esc(KB_STATE.q || '')}"></label>
     <div id="kb29hits"></div>
     <div id="kb29main">
@@ -3701,7 +3701,7 @@ function tierOfBan(eff) {
   if (/暂登|可找回/.test(eff)) return 'save';
   return 'minor';
 }
-const TIER = { dead: ['进不去了', 'red'], save: ['能救回', 'orange'], minor: ['受点影响', 'yellow'], ok: ['没事', 'green'] };
+const TIER = { dead: ['登录中断', 'red'], save: ['可尝试找回', 'orange'], minor: ['受点影响', 'yellow'], ok: ['未见影响', 'green'] };
 
 function renderSos29(root) {
   const { id, kind } = KB_STATE.sos, a = BY[id];
@@ -3715,7 +3715,7 @@ function renderSos29(root) {
     const R = Object.values(best).sort((a, b) => rank[tierOfBan(a.eff)] - rank[tierOfBan(b.eff)]);
     impact = R.length ? `<section><h2>会连累 ${R.length} 个</h2><div class="list29 lg">${R.map(x => { const [t, c] = TIER[tierOfBan(x.eff)]; return `
       <button type="button" class="row29 tap" data-acc="${esc(x.who)}">${hIcon(iconKey(BY[x.who]), 28)}<div class="row29-b"><b>${esc(shortName(BY[x.who]))}</b><span>${esc(x.text)}</span></div><span class="st29 ${c}">${t}</span></button>`; }).join('')}</div></section>`
-      : `<section><h2>会连累谁</h2><div class="list29 lg"><div class="row29"><div class="row29-b"><b>不会连累别的号</b></div><span class="st29 green">没事</span></div></div></section>`;
+      : `<section><h2>会连累谁</h2><div class="list29 lg"><div class="row29"><div class="row29-b"><b>不会连累别的号</b></div><span class="st29 green">未见影响</span></div></div></section>`;
   } else if (kind === 'lostLogin') {
     const paths = (a.loginPaths || []).filter(p => p.length), recs = a.recIds || [];
     impact = `<section><h2>你还能试的路</h2><div class="list29 lg">${[...paths.map(p => ['登录', p.map(x => shortName(BY[x] || { name: nm(x) })).join(' + ')]), ...recs.map(r => ['找回', shortName(BY[r] || { name: nm(r) })])].map(([t, v]) => `
@@ -3933,7 +3933,7 @@ function renderMeView() {
       bodyHtml = `<div class="glass-box" style="padding:26px;text-align:center">
         <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
         <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
-          <button type="button" class="mode-tile" id="emptyCsvBtn"><b>📄 导入站点清单</b><span class="why">只需网址和用户名</span></button>
+          <button type="button" class="mode-tile" id="emptyAssistant"><b>找助手帮忙</b><span class="why">把账号关系说给助手听，粘贴回复就能预览</span></button>
           <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
           <button type="button" class="mode-tile" id="emptySingleBtn"><b>⚡ 先记 1 个主号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
         </div>
@@ -4245,8 +4245,9 @@ function renderMeView() {
   root.querySelectorAll('[data-openacc]').forEach(el => el.onclick = () => openAccountDrawer(el.dataset.openacc, el.dataset.drtab || (APP.meSub === 'risks' ? 'rel' : 'rel')));
 
   if (APP.meSub === 'accs') {
-    const ec = document.getElementById('emptyCsvBtn'), e2 = document.getElementById('empty2StepBtn'), es = document.getElementById('emptySingleBtn');
-    if (ec) ec.onclick = () => openAddDialog('csv');
+    const e2 = document.getElementById('empty2StepBtn'), es = document.getElementById('emptySingleBtn');
+    const assist = document.getElementById('emptyAssistant');
+    if (assist) assist.onclick = openAssistant;
     if (e2) e2.onclick = () => openAddDialog('2step');
     if (es) es.onclick = () => openAddDialog('single');
     const dh = document.getElementById('emptyDemoH'), dl = document.getElementById('emptyDemoL');
@@ -5772,7 +5773,7 @@ function openAddDialog(initTab) {
   let csvState = { items: [], skippedCount: 0, passwordDropped: 0 }, pasteText = '', pasteItems = [];
 
   const draw = () => {
-    const hdTabs = [['2step', '两步建档'], ['csv', '导入站点清单'], ['paste', '粘贴笔记'], ['single', '记一条']];
+    const hdTabs = [['2step', '批量选'], ['csv', '导入清单'], ['paste', '粘贴笔记'], ['single', '记一条']];
     let bodyHtml = '', footHtml = '';
 
     if (tab === 'single') {
@@ -5889,10 +5890,11 @@ function openAddDialog(initTab) {
       footHtml = `<span class="mute">支持识别 @outlook.com / @gmail.com / @icloud.com 等后缀</span>${pSel ? `<button type="button" class="btn blue" id="pasteImportBtn">✓ 保存这 ${pSel} 项</button>` : ''}`;
     }
 
-    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgAddTitle">录入与导入</h2><button type="button" class="btn sm ghost" id="addCloseBtn">✕</button></div><div class="seg">${hdTabs.map(([id, t]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-at="${id}">${t}</button>`).join('')}</div></div>
+    dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgAddTitle">${DATA === 'mine' ? '添加到我的档案' : '添加记录'}</h2><button type="button" class="btn sm" id="addAssistant">找助手帮忙</button><button type="button" class="btn sm ghost" id="addCloseBtn">✕</button></div><div class="seg">${hdTabs.map(([id, t]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-at="${id}">${t}</button>`).join('')}</div></div>
       <div class="sh-body">${bodyHtml}</div>
       <div class="sh-foot">${footHtml}</div>`;
 
+    document.getElementById('addAssistant').onclick = () => { dlg.close(); openAssistant(); };
     document.getElementById('addCloseBtn').onclick = () => dlg.close();
     dlg.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { tab = b.dataset.at; draw(); });
 
@@ -6327,7 +6329,10 @@ document.querySelectorAll('.nav-tab').forEach(t => {
 document.getElementById('undoBtn').onclick = undoLast;
 document.getElementById('redoBtn').onclick = redoLast;
 document.getElementById('dswSel').onchange = e => useData(e.target.value);
-document.getElementById('addBtn').onclick = () => openAddDialog();
+document.getElementById('addBtn').onclick = () => {
+  if (['heavy', 'light'].includes(DATA)) useData('mine');
+  openAddDialog();
+};
 document.getElementById('cmdKBtn').onclick = openCmdDialog;
 document.getElementById('backupBtn').onclick = openBackupDialog;
 document.getElementById('aboutBtn').onclick = openAboutDialog;
@@ -6515,21 +6520,21 @@ renderDrillView = function () {
     ${scopes.length > 1 ? `<div class="seg29">${scopes.map(([k, t]) => `<button type="button" class="${k === DRILL_STATE.banScope ? 'on' : ''}" data-dsc="${k}">${esc(t)}</button>`).join('')}</div>` : ''}
 
     <div class="stat29 lg dr29-stat">
-      <div class="red"><b>${n('dead')}</b><span>进不去了</span></div>
-      <div class="orange"><b>${n('save')}</b><span>能救回</span></div>
+      <div class="red"><b>${n('dead')}</b><span>登录中断</span></div>
+      <div class="orange"><b>${n('save')}</b><span>可尝试找回</span></div>
       <div class="yellow"><b>${n('minor')}</b><span>受点影响</span></div>
-      <div class="green"><b>${okN}</b><span>没事</span></div>
+      <div class="green"><b>${okN}</b><span>未见影响</span></div>
       ${moneyTxt ? `<div><b>${esc(moneyTxt)}</b><span>每月订阅受影响</span></div>` : ''}
     </div>
 
     <div class="drill-split dr29-split">
       <div class="lg list29 dr29-list">
         <div class="dr29-vt"><div class="seg29"><button type="button" class="${DRILL_STATE.v29 !== 'list' ? 'on' : ''}" data-dv="graph">图</button><button type="button" class="${DRILL_STATE.v29 === 'list' ? 'on' : ''}" data-dv="list">列表</button></div></div>
-        ${DRILL_STATE.v29 !== 'list' ? (hits.length ? drillSvg29({ ic: iconKey(BY[picked[0]] || {}), name: originName, what: col === 'acc' ? '被封' : '没了' }, hits, sel, okN) : '<div class="row29"><div class="row29-b"><b>这件事不会让任何号出问题</b></div><span class="st29 green">没事</span></div>') : `
+        ${DRILL_STATE.v29 !== 'list' ? (hits.length ? drillSvg29({ ic: iconKey(BY[picked[0]] || {}), name: originName, what: col === 'acc' ? '被封' : '没了' }, hits, sel, okN) : '<div class="row29"><div class="row29-b"><b>已记录的关系里没有发现受影响的账号</b></div><span class="st29 green">未见影响</span></div>') : `
         <div class="dr29-origin">${hIcon(iconKey(BY[picked[0]] || {}), 28)}<b>${esc(originName)}</b><span>${col === 'acc' ? '被封' : '没了'}</span></div>
         ${['dead', 'save', 'minor'].filter(t => n(t)).map(t => `<div class="dr29-g ${TIER[t][1]}">${TIER[t][0]}</div>${hits.filter(h => h.tier === t).map(h => `
           <button type="button" class="row29 tap ${sel === h ? 'sel' : ''}" data-hk="${esc(h.key)}">${hIcon(h.ic, 28)}<div class="row29-b"><b>${esc(h.title)}</b><span>${esc(h.sub)}</span></div><i class="chev29">›</i></button>`).join('')}`).join('')
-        || '<div class="row29"><div class="row29-b"><b>这件事不会让任何号出问题</b></div><span class="st29 green">没事</span></div>'}`}
+        || '<div class="row29"><div class="row29-b"><b>已记录的关系里没有发现受影响的账号</b></div><span class="st29 green">未见影响</span></div>'}`}
       </div>
       <div class="split-handle" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整左右比例，双击恢复"></div>
       <div class="lg dr29-detail">${sel ? `
@@ -6537,16 +6542,22 @@ renderDrillView = function () {
         <h4 class="h4-29">为什么</h4><p class="dr29-p">${esc(sel.why)}</p>
         ${sel.step ? `<h4 class="h4-29">怎么办</h4><p class="dr29-p">${esc(sel.step)}</p>` : ''}
         ${sel.id && dgKey(BY[sel.id]?.fam) && DG()[dgKey(BY[sel.id].fam)].playbooks?.lostLogin?.length ? `<button type="button" class="cta29 ghost" id="dr29Pb">看 ${esc(dgName(dgKey(BY[sel.id].fam)))} 登不进去怎么办</button>` : counterHtml(sel.id ? BY[sel.id] : null, 'lose')}
-        ${sel.id && BY[sel.id] ? `<button type="button" class="cta29" id="dr29Open">打开 ${esc(sel.title)}，补一条退路</button>` : ''}`
+        ${sel.id && BY[sel.id] ? `<button type="button" class="cta29" id="dr29Open">核对 ${esc(sel.title)} 的登录和找回方式</button>` : ''}`
       : '<p class="mute29">选一个受影响的号，看它怎么办。</p>'}</div>
     </div>
-    ${picked.some(id => BY[id]) ? '<button type="button" class="btn sm" id="copyRescueContext">复制本次出事急救上下文给 AI</button>' : ''}
+    ${picked.some(id => BY[id]) ? '<button type="button" class="btn sm" id="copyRescueContext">复制影响清单给助手</button>' : ''}
   </div>`;
 
   const copyRescue = root.querySelector('#copyRescueContext');
   if (copyRescue) {
     guideMark('drill');
-    copyRescue.onclick = () => copyText(`请按知识包给出急救顺序，并标注 factId 和证据等级。\n${JSON.stringify({ scenario: kind, scope: DRILL_STATE.banScope, origins: picked, affected: hits.filter(hit => hit.id).map(({ id, sub }) => ({ id, impact: sub })), profile: internalDSToProfile(CUR, 'masked') }, null, 2)}`, '已复制脱敏急救上下文');
+    copyRescue.onclick = () => {
+      const summary = hits.map(h => {
+        const fam = BY[h.id]?.fam;
+        return [DG()[dgKey(fam)]?.name || '其他账号', TIER[h.tier][0]];
+      });
+      copyText(`我模拟了「${DKIND.find(x => x[0] === kind)[1]}」，以下是平台和影响：${JSON.stringify(summary)}。请按优先级列出三个可以安全核实的步骤。不要索取登录信息或代为操作，无法确认的地方请说明。`, '已复制平台和影响，未包含档案或登录名');
+    };
   }
 
   root.querySelectorAll('[data-dmode]').forEach(b => b.onclick = () => { DRILL_STATE.mode = b.dataset.dmode; renderDrillView(); });

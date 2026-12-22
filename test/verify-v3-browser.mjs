@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyze } from '../engine/analyze.mjs';
@@ -10,7 +12,7 @@ import { groupedProfile, oldRuleCard, sharedUpstream } from './v3-cases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const edge = process.env.LIFELINE_EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const scratch = mkdtempSync(join(root, '.v3-edge-'));
+const scratch = mkdtempSync(join(tmpdir(), 'lifeline-v3-edge-'));
 const child = spawn(edge, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--remote-debugging-port=0',
   '--user-data-dir=' + scratch, 'about:blank'], { stdio: 'ignore', windowsHide: true });
 const exited = once(child, 'exit');
@@ -257,5 +259,5 @@ try {
     socket.close();
   }
   if (child.exitCode === null) { child.kill(); await exited; }
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 8 });
+  await rm(scratch, { recursive: true, force: true, maxRetries: 8 });
 }

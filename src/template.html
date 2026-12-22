@@ -63,14 +63,14 @@
 <dialog id="dlgFix" class="sheet narrow" closedby="any" aria-labelledby="dlgFixTitle"></dialog>
 <dialog id="dlgOnboarding" class="sheet narrow" aria-labelledby="onboardingTitle">
   <div class="sh-in onboarding">
-    <h2 id="onboardingTitle">开始画你的生命线</h2>
+    <h2 id="onboardingTitle">先记一个重要账号</h2>
     <form id="firstLink" style="display:grid;gap:12px;min-width:0">
-      <label for="firstKind">想看看失去哪个入口会有影响？</label>
+      <label for="firstKind">这个账号用哪个手机号或邮箱？</label>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px">
         <select id="firstKind" aria-label="入口类型"><option value="phone">手机号</option><option value="mail">邮箱</option></select>
         <input type="text" id="firstAlias" maxlength="36" aria-label="入口别名" placeholder="旧号（只需别名）" autocomplete="off">
       </div>
-      <label for="firstService">哪个账号用到了它？</label>
+      <label for="firstService">账号叫什么？只填别名就好</label>
       <input type="text" id="firstService" required maxlength="40" autocomplete="off" placeholder="如主邮箱、GitHub 或工作账号">
       <select id="firstRole" aria-label="用途" required>
         <option value="">选择用途…</option>
@@ -78,11 +78,17 @@
         <option value="recover">仅用于找回</option>
         <option value="unknown">记不清，留待核对</option>
       </select>
-      <button type="submit" class="btn blue">生成我的关系图</button>
+      <button type="submit" class="btn blue">看看它的关系图</button>
     </form>
-    <button type="button" class="btn" id="onboardStarter">只建空白节点 · 邮箱、手机号、卡</button>
-    <button type="button" class="btn" id="onboardHeavy">体验 40 号重度示例 · 阿杰</button>
-    <div><button type="button" class="btn" id="onboardNotes">粘贴备忘录</button> <button type="button" class="btn" id="onboardImport">导入 JSON</button></div>
+    <button type="button" class="btn" id="onboardAssistant">让我的助手帮我整理</button>
+    <button type="button" class="btn ghost" id="onboardHeavy">先用示例试一试</button>
+    <details><summary>已有备份或笔记？</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <button type="button" class="btn sm" id="onboardImport">恢复备份</button>
+        <button type="button" class="btn sm" id="onboardNotes">粘贴笔记</button>
+        <button type="button" class="btn sm" id="onboardStarter">从空白模板开始</button>
+      </div>
+    </details>
   </div>
 </dialog>
 <dialog id="dlgBackup" class="sheet narrow" closedby="any" aria-labelledby="dlgBkTitle"></dialog>
