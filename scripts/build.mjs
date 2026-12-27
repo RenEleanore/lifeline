@@ -31,6 +31,7 @@ window.LIFELINE_EXAMPLE_PROFILE = ${inlineJson(json('schema/lifeline-profile.exa
 (() => {
 ${shared}
 ${read('src/app.js').replace('/* EXAMPLES */', () => read('src/examples.js'))}
+${read('src/liquid-glass.js')}
 ${read('src/atlas-ui.js')}
 ${read('src/profile-ui.js')}
 })();

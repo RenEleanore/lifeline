@@ -1147,22 +1147,14 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const clone = o => JSON.parse(JSON.stringify(o));
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (iso, d) => {
-  const dt = new Date((iso || today()) + 'T00:00:00');
-  dt.setDate(dt.getDate() + d);
+  const dt = new Date((iso || today()) + 'T00:00:00Z');
+  dt.setUTCDate(dt.getUTCDate() + d);
   return dt.toISOString().slice(0, 10);
 };
 const daysUntil = iso => {
   if (!iso) return 9999;
   const now = new Date(today() + 'T00:00:00');
   const tgt = new Date(iso + 'T00:00:00');
-  return Math.round((tgt - now) / 86400000);
-};
-const daysUntilMMDD = mmdd => {
-  if (!mmdd || !/^\d{2}-\d{2}$/.test(mmdd)) return 9999;
-  const now = new Date(today() + 'T00:00:00');
-  const yr = now.getFullYear();
-  let tgt = new Date(`${yr}-${mmdd}T00:00:00`);
-  if (tgt < now) tgt = new Date(`${yr + 1}-${mmdd}T00:00:00`);
   return Math.round((tgt - now) / 86400000);
 };
 const tw = (s, fs = 15) => {
@@ -1270,7 +1262,9 @@ function applyTheme(t, redraw = true, persist = true) {
   }
   const tb = document.getElementById('themeBtn');
   if (tb) {
-    tb.textContent = resolved === 'dark' ? '☀' : '☾';
+    tb.innerHTML = resolved === 'dark'
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     tb.title = resolved === 'dark' ? '切换到浅色' : '切换到深色';
     tb.setAttribute('aria-pressed', String(resolved === 'dark'));
   }
@@ -2093,8 +2087,11 @@ function collectReminders(ds = CUR) {
     const dt = b.attrs.nextKeepalive || addDays(today(), 90);
     upcoming.push({ kind: 'keepalive', id: b.id, title: `${shortName(BY[b.id] || b)} 保号提醒`, sub: `需打电话/发短信/用流量或充值（连着 ${(OUT[b.id] || []).length} 个号）`, date: dt, days: daysUntil(dt), ic: iconKey(BY[b.id] || b), intent: 'keepalive' });
   });
-  (ds.accs || []).filter(a => (a.lifecycle || 'active') === 'active' && !a.muteReminder && (a.renewIntent || 'auto') !== 'none' && ['付费', '共享车'].includes(a.plan?.type) && /^\d{2}-\d{2}$/.test(a.plan?.renewDay || '')).forEach(a => {
-    const d = daysUntilMMDD(a.plan.renewDay), payEnt = (a.pays || []).find(p => p.cur);
+  (ds.accs || []).filter(a => (a.lifecycle || 'active') === 'active' && !a.muteReminder && recurringPlan(a)).forEach(a => {
+    const d = renewalDistance(a), payEnt = (a.pays || []).find(p => p.cur);
+    if (d === null) return;
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()+d));
     const payLabel = payEnt && BY[payEnt.ref] ? shortName(BY[payEnt.ref]) : '未填付款方式';
     const price = a.plan.price ? (a.plan.currency || '') + a.plan.price + (a.plan.cycle && a.plan.cycle !== '次' ? '/' + a.plan.cycle : '') : '';
     const intent = a.renewIntent || 'auto';
@@ -2102,7 +2099,7 @@ function collectReminders(ds = CUR) {
       kind: 'sub', id: a.id, intent,
       title: shortName(BY[a.id] || a) + (a.plan.name ? ' · ' + a.plan.name : ''),
       sub: `${intent === 'cancel' ? '打算到期前退订 · ' : ''}${price ? price + ' · ' : ''}扣款：${payLabel}`,
-      date: a.plan.renewDay, days: d, ic: iconKey(BY[a.id] || a)
+      date: next.toISOString().slice(0,10), days: d, ic: iconKey(BY[a.id] || a)
     });
   });
   upcoming.sort((a, b) => a.days - b.days);
@@ -2142,11 +2139,19 @@ function getCredentialBurnAlerts(credId, ds = CUR) {
 }
 
 function buildICSString(ds = CUR) {
-  const { upcoming } = collectReminders(ds), yr = new Date().getFullYear(), fmtD = d => d.replace(/-/g, '');
+  const { upcoming } = collectReminders(ds);
+  const fmtD = d => d.replace(/-/g, '');
+  const value = s => String(s).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\$&');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lifeline//Offline//ZH'];
   upcoming.forEach(u => {
-    const dt = /^\d{4}-\d{2}-\d{2}$/.test(u.date) ? u.date : `${u.days >= 0 && u.date >= today().slice(5) ? yr : yr + 1}-${u.date}`;
-    lines.push('BEGIN:VEVENT', `UID:lf-${u.id}-${fmtD(dt)}@local`, `DTSTART;VALUE=DATE:${fmtD(dt)}`, `DTEND;VALUE=DATE:${fmtD(addDays(dt, 1))}`, `SUMMARY:${u.title}`, `DESCRIPTION:${u.sub}`, 'END:VEVENT');
+    const a = u.kind === 'sub' && findAccRaw(ds,u.id);
+    const first = new Date(u.date + 'T00:00:00Z');
+    const count = a && a.plan.cycle !== '年' ? 12 : 1;
+    for (let i=0; i<count; i++) {
+      const year = first.getUTCFullYear(), month = first.getUTCMonth()+i;
+      const dt = i ? new Date(Date.UTC(year,month,renewalIn(a,year,month%12))).toISOString().slice(0,10) : u.date;
+      lines.push('BEGIN:VEVENT', `UID:lf-${value(u.id)}-${fmtD(dt)}@local`, `DTSTART;VALUE=DATE:${fmtD(dt)}`, `DTEND;VALUE=DATE:${fmtD(addDays(dt, 1))}`, `SUMMARY:${value(u.title)}`, `DESCRIPTION:${value(u.sub)}`, 'END:VEVENT');
+    }
   });
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');
@@ -3103,14 +3108,14 @@ const IC29 = {
   puzzle: '<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/>',
   ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   aid: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10v7M8.5 13.5h7"/>',
-  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/>',
-  apple: '<path d="M16 3c0 2-1.5 3.5-3.3 3.5M12 7c-4 0-6 3-6 6.5S8.5 21 10 21c1 0 1.3-.6 2-.6s1 .6 2 .6c1.5 0 4-4 4-7.5S16 7 12 7z"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
+  apple: '<path fill="currentColor" stroke="none" d="M16.36 12.7c-.02-2.06 1.68-3.05 1.76-3.1-.96-1.4-2.45-1.59-2.98-1.61-1.27-.13-2.48.75-3.12.75-.64 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.39 2.05-1.44 2.5-.37 6.2 1.04 8.23.69.99 1.51 2.11 2.59 2.07 1.04-.04 1.43-.67 2.69-.67 1.26 0 1.61.67 2.71.65 1.12-.02 1.83-1.01 2.51-2.01.79-1.15 1.12-2.27 1.14-2.33-.03-.01-2.22-.85-2.25-3.32zM14.32 6.66c.57-.69.96-1.65.85-2.61-.82.03-1.82.55-2.41 1.24-.52.61-.98 1.59-.86 2.53.92.07 1.85-.47 2.42-1.16z"/>',
   chevL: '<path d="M15 5l-7 7 7 7"/>', chevR: '<path d="M9 5l7 7-7 7"/>',
   sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>'
 };
 function ic29(name, s = 18, cls = '') {
-  return `<svg class="i29 ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC29[name] || ''}</svg>`;
+  return `<svg class="i29 ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true">${IC29[name] || ''}</svg>`;
 }
 
 /* emoji → 图标；没对应图标的直接去掉。只处理普通文字节点，表单控件里的直接删字符。 */
@@ -3123,26 +3128,58 @@ const EMO29 = {
 const DOT29 = { '🔴': 'red', '🟠': 'orange', '🟢': 'green', '🔵': 'blue', '🟡': 'yellow' };
 const EMO_RE = /(\p{Regional_Indicator}{2}|[\u{1F300}-\u{1FAFF}]\uFE0F?|[⚡⚠☾☀⇅↩↪]\uFE0F?)/gu;
 function swapEmoji29(root) {
+  if (!root || (root.nodeType !== 1 && root.nodeType !== 3 && root.nodeType !== 11)) return;
+  if (root.nodeType === 3) {
+    const p = root.parentElement;
+    if (!p || p.closest('script,style,svg,.emo29')) return;
+    EMO_RE.lastIndex = 0;
+    if (!EMO_RE.test(root.nodeValue)) return;
+    if (p.closest('option,select,textarea,title')) { root.nodeValue = root.nodeValue.replace(EMO_RE, '').replace(/^\s+/, ''); return; }
+    const html = esc(root.nodeValue).replace(EMO_RE, m => {
+      const k = m.replace('\uFE0F', '');
+      if (DOT29[k]) return `<i class="dot29i ${DOT29[k]}"></i>`;
+      return EMO29[k] ? ic29(EMO29[k], 16, 'emo') : '';
+    });
+    const span = document.createElement('span'); span.className = 'emo29'; span.innerHTML = html;
+    root.replaceWith(span);
+    return;
+  }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: n => (EMO_RE.lastIndex = 0, EMO_RE.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
   });
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach(n => {
-    const p = n.parentElement; if (!p || p.closest('script,style,svg')) return;
+    const p = n.parentElement; if (!p || p.closest('script,style,svg,.emo29')) return;
     if (p.closest('option,select,textarea,title')) { n.nodeValue = n.nodeValue.replace(EMO_RE, '').replace(/^\s+/, ''); return; }
     const html = esc(n.nodeValue).replace(EMO_RE, m => {
       const k = m.replace('\uFE0F', '');
       if (DOT29[k]) return `<i class="dot29i ${DOT29[k]}"></i>`;
-      return EMO29[k] ? ic29(EMO29[k], 15, 'emo') : '';
+      return EMO29[k] ? ic29(EMO29[k], 16, 'emo') : '';
     });
     const span = document.createElement('span'); span.className = 'emo29'; span.innerHTML = html;
     n.replaceWith(span);
   });
 }
+const _emoDirty = new Set();
 let emoQueued = false;
-new MutationObserver(() => {
-  if (emoQueued) return; emoQueued = true;
-  requestAnimationFrame(() => { emoQueued = false; swapEmoji29(document.body); });
+new MutationObserver(muts => {
+  for (const m of muts) {
+    if (m.type === 'characterData') {
+      if (m.target?.parentElement && !m.target.parentElement.closest('script,style,svg,.emo29')) _emoDirty.add(m.target);
+    } else if (m.addedNodes?.length) {
+      for (const n of m.addedNodes) {
+        if ((n.nodeType === 1 && !n.classList.contains('emo29') && n.tagName !== 'SVG') || n.nodeType === 3) _emoDirty.add(n);
+      }
+    }
+  }
+  if (!_emoDirty.size || emoQueued) return;
+  emoQueued = true;
+  requestAnimationFrame(() => {
+    emoQueued = false;
+    const batch = [..._emoDirty];
+    _emoDirty.clear();
+    for (const node of batch) if (node.isConnected) swapEmoji29(node);
+  });
 }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 setTimeout(() => swapEmoji29(document.body), 0);
 
@@ -3388,7 +3425,7 @@ function renderPlatformPage29(root, k) {
   ] : [];
 
   root.innerHTML = `<div class="p29">
-    <button type="button" class="back29" id="p29Back">‹ 查平台</button>
+    <button type="button" class="back29" id="p29Back">‹ 查平台</button><button class="btn sm" data-assist="platform" data-platform="${esc(k)}">请助手查原文</button>
     <header class="p29-head">
       <div class="p29-logo">${kbIcon(k, 56)}</div>
       <div class="p29-ttl"><h1>${esc(d.name)}</h1>${strictTag(k)}${d.parent ? `<span class="pill29">属于 ${esc(dgName(d.parent))}</span>` : ''}</div>
@@ -3866,6 +3903,663 @@ const ME_STATE = {
 };
 const RISK_STATE = { filter: 'all', view: 'bySev', q: '', ime: false, expanded: new Set() };
 const TBL_STATE = { sub: 'login', region: 'all', q: '', ime: false };
+const _subNow = new Date();
+const SUB_STATE = {
+  year: _subNow.getFullYear(),
+  month: _subNow.getMonth(), // 0..11
+  sort: 'date',              // date | price
+  currency: 'cny',           // cny | usd
+  view: 'calendar', skipped: new Set(),
+  collapsed: (() => { try { return localStorage.getItem('lf27.subCollapsed') === '1'; } catch { return false; } })(),
+  selectedDay: null          // null | 1..31
+};
+
+function recurringPlan(a) {
+  return ['付费', '共享车'].includes(a.plan?.type) && a.plan.cycle !== '次' && a.renewIntent !== 'none';
+}
+
+function renewalIn(a, year, month) {
+  if (!recurringPlan(a) || !/^\d{2}-\d{2}$/.test(a.plan.renewDay || '')) return 0;
+  const [m, d] = a.plan.renewDay.split('-').map(Number);
+  if (!m || m > 12 || !d || d > 31 || (a.plan.cycle === '年' && m !== month + 1)) return 0;
+  return Math.min(d, new Date(year, month + 1, 0).getDate());
+}
+
+function renewalDistance(a) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  for (let i = 0; i <= 12; i++) {
+    const day = renewalIn(a, y + Math.floor((m + i) / 12), (m + i) % 12);
+    if (day && (i || day >= now.getDate())) return (Date.UTC(y, m + i, day) - Date.UTC(y, m, now.getDate())) / 86400000;
+  }
+  return null;
+}
+
+function renderSubscriptionsCalendarHtml(activeAccs, preview) {
+  const RATES_CNY = { '¥': 1, 'CN¥': 1, 'RMB': 1, 'US$': 7.2, '$': 7.2, 'HK$': 0.92, '€': 7.8, '£': 9.1 };
+  const USD_PER_CNY = 1 / 7.2;
+  const WEEKDAYS_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const MONTH_NAMES = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+  const cancelHintOf = (acc, payEnt) => {
+    if (payEnt?.isAcc && payEnt.fam === 'apple') return '苹果内购：需在 iPhone「设置 → Apple 账号 → 订阅」退订';
+    if (payEnt?.isAcc && payEnt.fam === 'google') return 'Play 代扣：需在 Google Play「付款与订阅」退订';
+    if (acc.plan?.type === '共享车') return '合租车位：到期前联系车主停止续费';
+    return '官网直付：需在平台账单页关闭自动续费（卸载 App 不停扣）';
+  };
+  const payRiskOf = payEnt => {
+    if (!payEnt) return '';
+    if (payEnt.attrs?.retired || payEnt.status === 'bad') return '扣款卡已停用';
+    if (payEnt.attrs?.origin === '来源不明') return '低价/不明礼品卡易掉订阅';
+    if (payEnt.attrs?.kind === '虚拟卡') return '虚拟卡易拒付/触发风控';
+    if (payEnt.status === 'warn') return '扣款渠道需留心';
+    if (payEnt.isAcc && payEnt.src === 'bought') return '代扣主号为买号，注意封号连带';
+    return '';
+  };
+
+  const now = new Date();
+  const nowY = now.getFullYear(), nowM = now.getMonth(), nowD = now.getDate();
+  const { year:y, month:m } = preview || SUB_STATE;
+  const selectedDay = preview ? null : SUB_STATE.selectedDay;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const prevMonthDays = new Date(y, m, 0).getDate();
+  // Monday-first offset: Mon=0 .. Sun=6
+  const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+
+  const isCurMonth = (y === nowY && m === nowM);
+  const isPastMonth = (y < nowY) || (y === nowY && m < nowM);
+
+  const paidAccs = activeAccs.filter(recurringPlan);
+  const receipt = [];
+  const scheduled = [];
+  const unscheduled = [];
+
+  for (const a of paidAccs) {
+    const pl = a.plan || {};
+    const val = Number(pl.price), rate = RATES_CNY[pl.currency || 'US$'];
+    const known = Number.isFinite(val) && val > 0 && Number.isFinite(rate);
+    const cnyVal = known ? val * rate : 0;
+    receipt.push({ a, annual: cnyVal * (pl.cycle === '年' ? 1 : 12), known });
+    const day = renewalIn(a, y, m);
+    if (!day) { unscheduled.push({ a, pl }); continue; }
+    const paid = isPastMonth || (isCurMonth && day < nowD);
+    const cp = (a.pays || []).find(p => p.cur);
+    const payEnt = cp ? BY[cp.ref] : null;
+    const payLabel = cp ? (payEnt?.isAcc ? payMediatorLabel(payEnt) : nm(cp.ref)) : '未记扣款渠道';
+    const payRisk = payRiskOf(payEnt);
+    const cancelTip = cancelHintOf(a, payEnt);
+    scheduled.push({ a, pl, day, paid, cnyVal, payLabel, payRisk, cancelTip });
+  }
+
+  const byDay = new Map();
+  for (const it of scheduled) {
+    if (!byDay.has(it.day)) byDay.set(it.day, []);
+    byDay.get(it.day).push(it);
+  }
+
+  const totalCny = scheduled.reduce((s, x) => s + x.cnyVal, 0);
+  const remainCny = scheduled.filter(x => !x.paid).reduce((s, x) => s + x.cnyVal, 0);
+  const heroCny = isCurMonth ? remainCny : totalCny;
+  const fmtHero = cny => {
+    if (SUB_STATE.currency === 'usd') {
+      const u = cny * USD_PER_CNY;
+      return `$${u >= 100 ? Math.round(u).toLocaleString('en-US') : u.toFixed(2)}`;
+    }
+    return `¥${cny >= 100 ? Math.round(cny).toLocaleString('en-US') : cny.toFixed(2)}`;
+  };
+
+  const heroSubText = isCurMonth
+    ? '本月剩余待扣费'
+    : isPastMonth
+      ? `${y}年${m + 1}月 排期合计`
+      : `${y}年${m + 1}月 预计扣费`;
+
+  // Build Monday-first calendar cells (5 or 6 rows)
+  const cells = [];
+  for (let i = firstDow - 1; i >= 0; i--) {
+    cells.push(`<div class="sub-cell out">${prevMonthDays - i}</div>`);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = isCurMonth && d === nowD;
+    const list = byDay.get(d);
+    if (list && list.length) {
+      const first = list[0];
+      const second = list[1] || null;
+      const anyRisk = list.some(x => x.payRisk);
+      const isSel = selectedDay === d;
+      const idsAttr = list.map(x => x.a.id).join(',');
+      const iconMarkup = second
+        ? `<span class="sub-day-stack"><span class="sub-day-ic-back">${hIcon(iconKey(second.a), 24)}</span><span class="sub-day-ic-front">${hIcon(iconKey(first.a), 28)}</span></span>`
+        : `<span class="sub-day-icon">${hIcon(iconKey(first.a), 34)}</span>`;
+      cells.push(`<div class="sub-cell">
+        <button type="button" class="sub-day-btn ${isToday ? 'today-hit' : ''} ${isSel ? 'is-selected' : ''} ${list.length > 1 ? 'is-multi' : ''}" data-subday="${d}" data-subids="${esc(idsAttr)}" aria-pressed="${isSel}" title="${esc(list.map(x => shortName(x.a)).join('、'))}">
+          ${iconMarkup}
+          ${anyRisk && list.length === 1 ? '<span class="sub-day-risk-dot" title="高风险扣款渠道"></span>' : ''}
+          <span class="sub-day-tag">${d}</span>
+          ${list.length > 1 ? `<span class="sub-day-more ${anyRisk ? 'risk' : ''}">${list.length}笔</span>` : ''}
+        </button>
+      </div>`);
+    } else {
+      cells.push(`<div class="sub-cell ${isToday ? 'today' : ''}"><span class="sub-day-num">${d}</span></div>`);
+    }
+  }
+  const trailing = 42 - cells.length;
+  for (let d = 1; d <= trailing; d++) {
+    cells.push(`<div class="sub-cell out">${d}</div>`);
+  }
+
+  const fmtWhen = day => {
+    const dt = new Date(y, m, day);
+    const wd = WEEKDAYS_ZH[dt.getDay()];
+    if (isCurMonth && day === nowD) return `今天 · ${m + 1}月${day}日`;
+    if (isCurMonth && day === nowD + 1) return `明天 · ${m + 1}月${day}日`;
+    if (isCurMonth && day === nowD - 1) return `昨天 · ${m + 1}月${day}日`;
+    return `${wd} · ${m + 1}月${day}日`;
+  };
+
+  const sortList = arr => [...arr].sort((a, b) =>
+    SUB_STATE.sort === 'price'
+      ? (b.cnyVal - a.cnyVal) || (a.day - b.day)
+      : (a.day - b.day) || (b.cnyVal - a.cnyVal)
+  );
+  const upcomingItems = sortList(scheduled.filter(x => !x.paid));
+  const paidItems = sortList(scheduled.filter(x => x.paid));
+  const selDayItems = byDay.has(selectedDay) ? sortList(byDay.get(selectedDay)) : null;
+
+  const rowHtml = it => {
+    const priceStr = it.pl.price
+      ? `${it.pl.currency || ''}${it.pl.price}`
+      : (it.pl.type || '付费');
+    const cycleStr = it.pl.cycle ? `/${it.pl.cycle}` : '';
+    const isCancel = it.a.renewIntent === 'cancel';
+    const intentTag = isCancel
+      ? '<span class="tag-lv orange" style="font-size:11px;padding:1px 7px">到期退订</span>'
+      : '';
+    const riskTag = it.payRisk
+      ? `<span class="tag-lv red" style="font-size:10.5px;padding:1px 6px" title="${esc(it.payRisk)}">扣款风险</span>`
+      : '';
+    return `<div class="sub-row-wrap ${it.paid ? 'is-paid' : ''}">
+      <button type="button" class="sub-row" data-openacc="${esc(it.a.id)}" data-drtab="rel" title="${esc(it.cancelTip)}">
+        <span class="sub-row-ic" style="width:38px;height:38px">
+          ${hIcon(iconKey(it.a), 38)}
+        </span>
+        <span class="sub-row-body">
+          <span class="sub-row-title"><span>${esc(shortName(it.a))}</span>${intentTag}${riskTag}</span>
+          <span class="sub-row-sub">${esc(fmtWhen(it.day))} · ${esc(it.payLabel)}</span>
+        </span>
+        <span class="sub-row-price">
+          <b>${esc(priceStr)}</b>
+          <span>${esc(it.pl.name || (cycleStr ? `按${it.pl.cycle}续费` : '自动续费'))}</span>
+        </span>
+      </button>
+      ${(!it.paid || isCancel || it.payRisk) ? `<div class="sub-row-foot">
+        ${isCancel || it.payRisk ? `<span class="sub-row-tip">${esc(isCancel ? it.cancelTip : it.payRisk)}</span>` : '<span></span>'}
+        ${!it.paid ? `<button type="button" class="sub-quick-btn ${isCancel ? 'on' : ''}" data-subtoggle="${esc(it.a.id)}" title="${isCancel ? '恢复自动续费提醒' : '标记为到期前退订并显示退订渠道'}">${isCancel ? '撤销标记' : '标记待退订'}</button>` : ''}
+      </div>` : ''}
+    </div>`;
+  };
+
+  const ringsHtml = Array.from({ length: 12 }, () => '<span class="sub-ring"></span>').join('');
+  const calInnerHtml = `<div class="sub-cal-head">
+      <div class="sub-cal-ym">${esc(MONTH_NAMES[m])} <span>${y}</span></div>
+      <div class="sub-cal-nav">
+        ${!isCurMonth ? '<button type="button" class="sub-nav-today" id="subTodayBtn">本月</button>' : ''}
+        <button type="button" id="subPrevBtn" aria-label="上个月">‹</button>
+        <button type="button" id="subNextBtn" aria-label="下个月">›</button>
+      </div>
+    </div>
+    <div class="sub-dow"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="sub-grid">${cells.join('')}</div>`;
+
+  if (preview) return calInnerHtml;
+  const annual = receipt.reduce((sum, item) => sum + item.annual, 0);
+  const saved = receipt.reduce((sum, item) => sum + (SUB_STATE.skipped.has(item.a.id) ? item.annual : 0), 0);
+  const unknown = receipt.filter(item => !item.known).length;
+  const net = Math.max(0, annual - saved);
+  const view = SUB_STATE.view;
+  const receiptHtml = view === 'receipt' ? `<div class="cost-receipt">
+    <div aria-live="polite"><span>试算后 · 每年约</span><strong>${fmtHero(net)}</strong>
+    <p>每月 ${fmtHero(net / 12)}　每天 ${fmtHero(net / 365)}</p>
+    <b>一年可省 ${fmtHero(saved)}</b></div>
+    <div><div class="sub-up-head"><b>勾选想停掉的订阅</b><button class="sub-pill-toggle" id="resetCost">重置</button></div>
+    ${receipt.sort((a,b) => b.annual - a.annual).map(({a,annual,known}) => `<label class="cost-line">
+      <input type="checkbox" data-skip="${esc(a.id)}" ${SUB_STATE.skipped.has(a.id) ? 'checked' : ''} ${known ? '' : 'disabled'}>
+      ${hIcon(iconKey(a), 26)}<span>${esc(shortName(a))}</span><b>${known ? fmtHero(annual) + '/年' : '金额待核对'}</b></label>`).join('') || '暂无周期订阅'}
+    <p class="why">仅试算，不改档案或实际续费。按当前月费 × 12、年费 × 1，固定汇率估算。${unknown ? unknown + ' 项金额或币种不明，未计入。' : ''}</p></div></div>` : '';
+
+  const riskySubs = scheduled.filter(x => x.payRisk);
+  const riskyCny = riskySubs.reduce((s, x) => s + x.cnyVal, 0);
+  const collapsed = !!SUB_STATE.collapsed;
+  const chevSvg = `<svg class="sub-fold-chev" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>`;
+
+  const rightListHtml = selDayItems
+    ? `<div class="sub-day-focus">
+        <div class="sub-up-head">
+          <h3>${m + 1}月${SUB_STATE.selectedDay}日 扣费明细（${selDayItems.length} 笔 · ${esc(fmtHero(selDayItems.reduce((s, x) => s + x.cnyVal, 0)))}）</h3>
+          <button type="button" class="sub-pill-toggle" id="subClearDayBtn">看本月全部</button>
+        </div>
+        <div class="sub-list">${selDayItems.map(rowHtml).join('')}</div>
+      </div>`
+    : `<div class="sub-up-head">
+        <h3>${upcomingItems.length ? `预计扣费（${upcomingItems.length}）` : `本月排期（${paidItems.length}）`}</h3>
+        <button type="button" class="sub-sort-btn" id="subSortBtn">${SUB_STATE.sort === 'date' ? '按日期' : '按金额'}</button>
+      </div>
+      <div class="sub-list">
+        ${upcomingItems.length
+          ? upcomingItems.map(rowHtml).join('')
+          : (paidItems.length
+            ? paidItems.map(rowHtml).join('')
+            : '<div class="sub-empty">这个月暂无排期扣费的订阅；点右上角「＋ 记订阅」或点开任意账号填上金额与扣款日即可同步上历。</div>')}
+      </div>
+      ${upcomingItems.length && paidItems.length ? `
+        <details class="sub-fold-sec">
+          <summary>已过扣款日（${paidItems.length} 笔）</summary>
+          <div class="sub-list" style="margin-top:6px">${paidItems.map(rowHtml).join('')}</div>
+        </details>
+      ` : ''}
+      ${unscheduled.length ? `
+        <details class="sub-fold-sec">
+          <summary>未填扣款日（${unscheduled.length} 项）</summary>
+          <div class="sub-list" style="margin-top:6px">${unscheduled.map(({ a, pl }) => `<button type="button" class="sub-row" data-openacc="${esc(a.id)}" data-drtab="rel">
+            <span class="sub-row-ic">${hIcon(iconKey(a), 40)}</span>
+            <span class="sub-row-body">
+              <span class="sub-row-title">${esc(shortName(a))}</span>
+              <span class="sub-row-sub">${esc(pl.name || pl.type || '已绑卡')} · 暂未记录扣款日</span>
+            </span>
+            <span class="sub-row-price"><b>${esc(pl.price ? `${pl.currency || ''}${pl.price}` : '已绑卡')}</b><span>点击补填</span></span>
+          </button>`).join('')}</div>
+        </details>
+      ` : ''}`;
+
+  return `<section class="sub-panel glass-box ${collapsed ? 'is-collapsed' : ''}" id="subCalPage" aria-label="订阅日历与订阅账号">
+    <div class="sub-panel-bar">
+      <button type="button" class="sub-bar-toggle" id="subFoldToggle" aria-expanded="${!collapsed}">
+        ${chevSvg}
+        <span class="sub-bar-title">订阅日历</span>
+        <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
+        <span class="sub-bar-meta">${esc(heroSubText)} · 年约 ${fmtHero(annual)}</span>
+        ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
+      </button>
+      <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
+        <button type="button" class="sub-pill-toggle" id="subCurToggle">${SUB_STATE.currency === 'cny' ? '切 USD $' : '切 CNY ¥'}</button>
+        <button type="button" class="sub-pill-toggle" id="subAddBtn">＋ 记订阅</button>
+        ${paidAccs.length ? '<button type="button" class="sub-pill-toggle" id="subIcsBtn">导出日历</button>' : ''}
+        <button type="button" class="sub-pill-toggle" data-assist="bill">问助手</button>
+      </div></details>
+    </div>
+    ${collapsed ? '' : `<div class="sub-panel-body">
+      <div class="seg cost-switch">${[['calendar','日历'],['list','账单'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
+      ${view === 'receipt' ? receiptHtml : `<div class="sub-split ${view === 'list' ? 'list-only' : ''}">
+        <div class="sub-split-cal">${view === 'list' ? calInnerHtml.split('<div class="sub-dow">')[0] : `
+          <div class="sub-cal-stage">
+            <div class="sub-cal-under-2" aria-hidden="true"></div>
+            <div class="sub-cal-under" aria-hidden="true"></div>
+            <div class="sub-rings" aria-hidden="true">${ringsHtml}</div>
+            <div class="sub-cal-card sub-cal-live">${calInnerHtml}</div>
+          </div>
+          <p class="sub-cal-tip">左右滑动翻月 · 点图标查看当天账单</p>`}</div>
+        <div class="sub-split-list">
+          ${riskySubs.length ? `<div class="sub-risk-note">⚠ ${riskySubs.length} 笔订阅（约 ${esc(fmtHero(riskyCny))}）请核对付款方式</div>` : ''}
+          <div class="sub-up">${rightListHtml}</div>
+        </div>
+      </div>`}
+    </div>`}
+  </section>`;
+}
+
+function bindSubscriptionsCalendar(root, activeAccs) {
+  const refresh = selector => {
+    renderMeView();
+    if (selector) root.querySelector(selector)?.focus({ preventScroll: true });
+  };
+  root.querySelectorAll('[data-cost]').forEach(btn => btn.onclick = () => {
+    SUB_STATE.view = btn.dataset.cost;
+    SUB_STATE.selectedDay = null;
+    refresh('[data-cost].on');
+  });
+  root.querySelectorAll('[data-skip]').forEach(el => el.onchange = () => {
+    SUB_STATE.skipped[el.checked ? 'add' : 'delete'](el.dataset.skip);
+    refresh('[data-skip="' + CSS.escape(el.dataset.skip) + '"]');
+  });
+  const reset = root.querySelector('#resetCost');
+  if (reset) reset.onclick = () => { SUB_STATE.skipped.clear(); refresh('#resetCost'); };
+  const prev = root.querySelector('#subPrevBtn');
+  const next = root.querySelector('#subNextBtn');
+  const todayBtn = root.querySelector('#subTodayBtn');
+  const sortBtn = root.querySelector('#subSortBtn');
+  const curBtn = root.querySelector('#subCurToggle');
+  const addSubBtn = root.querySelector('#subAddBtn');
+  const foldToggle = root.querySelector('#subFoldToggle');
+  const clearDayBtn = root.querySelector('#subClearDayBtn');
+
+  const toggleFold = () => {
+    SUB_STATE.collapsed = !SUB_STATE.collapsed;
+    try { localStorage.setItem('lf27.subCollapsed', SUB_STATE.collapsed ? '1' : '0'); } catch {}
+    renderMeView();
+  };
+  if (foldToggle) foldToggle.onclick = toggleFold;
+  if (clearDayBtn) clearDayBtn.onclick = () => {
+    SUB_STATE.selectedDay = null;
+    renderMeView();
+  };
+
+  const stage = root.querySelector('.sub-cal-stage');
+  const card = stage?.querySelector('.sub-cal-live');
+  let turn, drag, busy = false;
+  function prepare(delta) {
+    const date = new Date(SUB_STATE.year, SUB_STATE.month + delta, 1);
+    const target = { year: date.getFullYear(), month: date.getMonth(), selectedDay: null };
+    const sheet = card && !lgReduced() && paperTurn(stage, card, renderSubscriptionsCalendarHtml(activeAccs, target), delta > 0);
+    return { delta, target, sheet, progress: 0 };
+  }
+  function release(commit) {
+    const { target, sheet, progress, delta } = turn;
+    busy = true;
+    const end = commit ? 1 : 0, start = performance.now();
+    const duration = (commit ? 520 : 300) * Math.sqrt(Math.abs(end - progress));
+    const tick = now => {
+      if (!prev.isConnected || APP.tab !== 'me') { if (sheet) sheet.remove(); busy = false; turn = null; return; }
+      const t = sheet && duration ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+      const ease = progress ? 1 - (1 - t) ** 3 : t * t * (3 - 2 * t);
+      if (t < 1) {
+        sheet.paint(progress + (end - progress) * ease);
+        requestAnimationFrame(tick);
+        return;
+      }
+      if (sheet) sheet.remove();
+      turn = null; busy = false;
+      if (commit) {
+        Object.assign(SUB_STATE, target);
+        refresh(delta > 0 ? '#subNextBtn' : '#subPrevBtn');
+      }
+    };
+    tick(start);
+  }
+  function go(delta) {
+    if (!busy && !drag && delta) { turn = prepare(delta); release(true); }
+  }
+  if (prev) prev.onclick = () => go(-1);
+  if (next) next.onclick = () => go(1);
+  if (todayBtn) todayBtn.onclick = () => {
+    const now = new Date();
+    go((now.getFullYear() - SUB_STATE.year) * 12 + now.getMonth() - SUB_STATE.month);
+  };
+  if (stage) {
+    stage.onpointerdown = e => {
+      if (busy || drag || !e.isPrimary || e.button || e.target.closest('.sub-cal-nav')) return;
+      drag = { x:e.clientX, y:e.clientY, id:e.pointerId, time:performance.now(), last:e.clientX, speed:0 };
+    };
+    stage.onpointermove = e => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
+      if (!turn) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+        stage.setPointerCapture(e.pointerId);
+        turn = prepare(Math.sign(dx));
+      }
+      const now = performance.now();
+      drag.speed = (drag.last - e.clientX) * turn.delta / Math.max(8, now - drag.time);
+      drag.last = e.clientX; drag.time = now;
+      turn.progress = lgClamp(dx * turn.delta / (stage.clientWidth * .92), 0, 1);
+      if (turn.sheet) turn.sheet.paint(turn.progress);
+    };
+    stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = e => {
+      // A touched day loses its implicit capture when the calendar takes over.
+      if (e.type === 'lostpointercapture' && e.target !== stage) return;
+      if (drag?.id !== e.pointerId) return;
+      const flick = performance.now() - drag.time < 100 && drag.speed > .45;
+      drag = null;
+      if (turn) release(e.type === 'pointerup' && (turn.progress > .38 || (turn.progress > .09 && flick)));
+    };
+  }
+  if (sortBtn) sortBtn.onclick = () => {
+    SUB_STATE.sort = SUB_STATE.sort === 'date' ? 'price' : 'date';
+    renderMeView();
+  };
+  if (curBtn) curBtn.onclick = () => {
+    SUB_STATE.currency = SUB_STATE.currency === 'cny' ? 'usd' : 'cny';
+    renderMeView();
+  };
+  if (addSubBtn) addSubBtn.onclick = () => {
+    const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
+    if (!accs.length) return openAddDialog('single');
+    togglePop27('subAddPop', addSubBtn, `
+      <div class="pop-sec">为已有账号添加 / 修改订阅</div>
+      <div class="picker-list" style="max-height:240px">
+        ${accs.map(a => `<button type="button" class="picker-item" data-subcfg="${esc(a.id)}">
+          ${hIcon(iconKey(a), 22)}
+          <span class="picker-item-txt"><b>${esc(shortName(a))}</b><span>${esc(a.plan?.price ? `${a.plan.currency || ''}${a.plan.price}/${a.plan.cycle || '月'} · ${a.plan.renewDay || '未填日期'}` : '点击设置金额与扣款日')}</span></span>
+        </button>`).join('')}
+      </div>
+      <div class="picker-foot"><button type="button" class="btn sm blue" id="subNewAccBtn" style="width:100%">＋ 新建付费账号</button></div>
+    `, (pop, close) => {
+      pop.querySelectorAll('[data-subcfg]').forEach(el => {
+        el.onclick = () => { close(); openAccountDrawer(el.dataset.subcfg, 'rel'); document.getElementById('drPlanType')?.scrollIntoView({block:'center'}); };
+      });
+      const nb = pop.querySelector('#subNewAccBtn');
+      if (nb) nb.onclick = () => { close(); openAddDialog('single'); };
+    });
+  };
+
+  // Empty-state onboarding bindings when profile has 0 accounts
+  const e2 = root.querySelector('#empty2StepBtn'), es = root.querySelector('#emptySingleBtn');
+  const assist = root.querySelector('#emptyAssistant');
+  if (assist) assist.onclick = openAssistant;
+  if (e2) e2.onclick = () => openAddDialog('2step');
+  if (es) es.onclick = () => openAddDialog('single');
+  const dh = root.querySelector('#emptyDemoH'), dl = root.querySelector('#emptyDemoL');
+  if (dh) dh.onclick = () => useData('heavy');
+  if (dl) dl.onclick = () => useData('light');
+
+  const icsSubBtn = root.querySelector('#subIcsBtn');
+  if (icsSubBtn) icsSubBtn.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buildICSString(CUR)], { type: 'text/calendar;charset=utf-8' }));
+    a.download = '生命线-续费与保号提醒.ics'; a.click();
+    showToast('✓ 已导出未来 1 年续费与保号日历 (.ics)，可导入手机系统日历');
+  };
+  root.querySelectorAll('[data-subtoggle]').forEach(btn => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      const id = btn.dataset.subtoggle;
+      const curAcc = BY[id];
+      const nextIntent = curAcc?.renewIntent === 'cancel' ? 'auto' : 'cancel';
+      commit(nextIntent === 'cancel' ? `${shortName(curAcc)} 标为到期前退订` : `${shortName(curAcc)} 已撤销本地退订标记`, d => {
+        const a = findAccRaw(d, id);
+        if (a) a.renewIntent = nextIntent;
+      });
+    };
+  });
+  root.querySelectorAll('[data-subday]').forEach(btn => {
+    btn.onclick = () => {
+      const d = Number(btn.dataset.subday);
+      SUB_STATE.selectedDay = (SUB_STATE.selectedDay === d) ? null : d;
+      refresh('[data-subday="' + d + '"]');
+      if (SUB_STATE.selectedDay && innerWidth < 900) root.querySelector('.sub-day-focus')?.scrollIntoView({block:'center', behavior: lgReduced() ? 'instant' : 'smooth'});
+    };
+  });
+}
+
+function paperTurn(stage, liveCard, nextHtml, forward) {
+  const rect = liveCard.getBoundingClientRect();
+  const W = rect.width || 350, H = rect.height || 340;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'sub-curl-overlay';
+  const frontSheet = document.createElement('div');
+  frontSheet.className = 'sub-cal-card sub-curl-front';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const uid = 'pc' + Math.random().toString(36).slice(2, 7);
+
+  overlay.inert = true;
+  const under = document.createElement('div');
+  under.className = 'sub-cal-card sub-cal-under-stay';
+  under.inert = true;
+  under.innerHTML = nextHtml;
+  under.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  frontSheet.innerHTML = forward ? liveCard.innerHTML : under.innerHTML;
+  frontSheet.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  if (forward) stage.appendChild(under);
+
+  overlay.innerHTML = `<svg class="sub-curl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs>
+      <filter id="${uid}sh" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow dx="-5" dy="-6" stdDeviation="9" flood-color="#0f172a" flood-opacity="${isDark ? '0.62' : '0.24'}"/>
+      </filter>
+      <linearGradient id="${uid}bg" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="${isDark ? '#121319' : '#d8dee8'}"/>
+        <stop offset="10%" stop-color="${isDark ? '#2d303c' : '#ffffff'}"/>
+        <stop offset="34%" stop-color="${isDark ? '#20222b' : '#f4f6fa'}"/>
+        <stop offset="82%" stop-color="${isDark ? '#16171f' : '#e5eaf2'}"/>
+        <stop offset="100%" stop-color="${isDark ? '#252730' : '#f8fafc'}"/>
+      </linearGradient>
+      <linearGradient id="${uid}cr" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0f172a" stop-opacity="${isDark ? '0.45' : '0.18'}"/>
+        <stop offset="45%" stop-color="#0f172a" stop-opacity="${isDark ? '0.14' : '0.05'}"/>
+        <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <polygon id="${uid}crp" fill="url(#${uid}cr)"/>
+    <polygon id="${uid}flp" fill="url(#${uid}bg)" filter="url(#${uid}sh)"/>
+  </svg>`;
+  // Mirror only the printed day numbers and icons across the moving crease.
+  const back = document.createElement('div');
+  back.className = 'sub-cal-card paper-back';
+  const print = frontSheet.querySelector('.sub-grid');
+  back.append(print.cloneNode(true));
+  back.querySelectorAll('button').forEach(btn => btn.removeAttribute('id'));
+  overlay.prepend(frontSheet);
+  overlay.append(back);
+  stage.appendChild(overlay);
+  back.style.paddingTop = print.offsetTop + 'px';
+
+  const gradBg = overlay.querySelector(`#${uid}bg`);
+  const gradCr = overlay.querySelector(`#${uid}cr`);
+  const polyFlap = overlay.querySelector(`#${uid}flp`);
+  const polyCrease = overlay.querySelector(`#${uid}crp`);
+
+  const box = [[0, 0], [W, 0], [W, H], [0, H]];
+  const clipHP = (poly, nx, ny, d, keepPos) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const A = poly[i], B = poly[(i + 1) % poly.length];
+      const fA = A[0] * nx + A[1] * ny - d;
+      const fB = B[0] * nx + B[1] * ny - d;
+      const inA = keepPos ? fA >= 0 : fA <= 0;
+      const inB = keepPos ? fB >= 0 : fB <= 0;
+      if (inA) out.push(A);
+      if (inA !== inB) {
+        const t = fA / (fA - fB);
+        out.push([A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])]);
+      }
+    }
+    return out;
+  };
+  const toCssPoly = pts => pts.length ? `polygon(${pts.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)';
+  const toSvgPts = pts => pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+
+  function paint(fraction) {
+    const p = forward ? fraction : 1 - fraction;
+    // Roll from the free corner toward the binding, flattening the crease at the top.
+    const ang = (.18 + .32 * p) * Math.PI;
+    const nx = Math.cos(ang), ny = Math.sin(ang);
+    const d = (W * nx + H * ny) * (1 - p);
+
+    const kept = clipHP(box, nx, ny, d, false);
+    const peeled = clipHP(box, nx, ny, d, true);
+
+    frontSheet.style.clipPath = toCssPoly(kept);
+    back.style.clipPath = toCssPoly(peeled);
+    back.style.transform = `matrix(${1-2*nx*nx},${-2*nx*ny},${-2*nx*ny},${1-2*ny*ny},${2*d*nx},${2*d*ny})`;
+    back.style.opacity = String(.105 * Math.min(1, (1-p)*5, p*8));
+
+    if (peeled.length >= 3 && p > 0.004 && p < 0.995) {
+      let maxDist = 0, tip = [W, H];
+      const refl = peeled.map(([x, y]) => {
+        const dist = x * nx + y * ny - d;
+        if (dist > maxDist) { maxDist = dist; tip = [x, y]; }
+        return [x - 2 * dist * nx, y - 2 * dist * ny];
+      });
+      const foldPt = [tip[0] - maxDist * nx, tip[1] - maxDist * ny];
+      gradBg.setAttribute('x1', foldPt[0].toFixed(1));
+      gradBg.setAttribute('y1', foldPt[1].toFixed(1));
+      const curl = Math.min(maxDist, 24 + 56 * Math.sin(Math.PI * p));
+      gradBg.setAttribute('x2', foldPt[0] - nx * curl);
+      gradBg.setAttribute('y2', foldPt[1] - ny * curl);
+      polyFlap.setAttribute('points', toSvgPts(refl));
+      polyFlap.setAttribute('opacity', String(Math.min(1, (1 - p) * 5, p * 8)));
+
+      // Soft cast shadow band on the newly revealed side right behind the fold line
+      const shW = Math.min(42, Math.max(14, maxDist * 0.45));
+      gradCr.setAttribute('x1', foldPt[0].toFixed(1));
+      gradCr.setAttribute('y1', foldPt[1].toFixed(1));
+      gradCr.setAttribute('x2', (foldPt[0] + shW * nx).toFixed(1));
+      gradCr.setAttribute('y2', (foldPt[1] + shW * ny).toFixed(1));
+      polyCrease.setAttribute('points', toSvgPts(peeled));
+      polyCrease.setAttribute('opacity', String(Math.min(1, (1 - p) * 4, p * 6)));
+    } else {
+      polyFlap.setAttribute('points', '');
+      polyCrease.setAttribute('points', '');
+    }
+
+  }
+  paint(0);
+  return { paint, remove() { overlay.remove(); under.remove(); } };
+}
+
+const GSEL_CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function enhanceGlassSelect(sel, title = '') {
+  if (!sel || !sel.parentNode) return;
+  sel.classList.add('g-sel-native');
+  let btn = sel._gSelBtn;
+  if (!btn || !btn.isConnected) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'g-sel-btn' + (sel.classList.contains('dsw-sel') ? ' dsw-sel' : '') + (sel.classList.contains('compact') ? ' compact' : '');
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    sel.insertAdjacentElement('afterend', btn);
+    sel._gSelBtn = btn;
+  }
+  if (sel.id === 'dswSel') {
+    btn.onpointerdown = e => { if (innerWidth < 900 && !e.button) btn.setPointerCapture(e.pointerId); };
+  }
+  const syncLabel = () => {
+    const opt = sel.options[sel.selectedIndex] || sel.options[0];
+    btn.innerHTML = `<span>${esc(opt ? opt.textContent : '')}</span>${GSEL_CHEV}`;
+    if (sel.id === 'dswSel') {
+      btn.dataset.avatar = ({heavy:'杰',light:'林',mine:'我',copy:'副',snapshot:'阅'})[sel.value] || '我';
+      btn.title = opt?.textContent || title;
+    }
+  };
+  syncLabel();
+  btn.onclick = ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const opts = [...sel.options].map(o => ({ val: o.value, label: o.textContent, sel: o.value === sel.value }));
+    togglePop27('gselPop_' + (sel.id || 'x'), btn, `
+      ${title ? `<div class="pop-sec">${esc(title)}</div>` : ''}
+      ${opts.map(o => `<button type="button" class="pop-item ${o.sel ? 'on' : ''}" data-gselopt="${esc(o.val)}">
+        <span>${esc(o.label)}</span>
+        ${o.sel ? '<span class="pal-check">✓</span>' : ''}
+      </button>`).join('')}
+    `, (pop, close) => {
+      pop.querySelectorAll('[data-gselopt]').forEach(b => {
+        b.onclick = () => {
+          const v = b.dataset.gselopt;
+          close();
+          if (v !== sel.value) {
+            sel.value = v;
+            syncLabel();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        };
+      });
+    }, sel.classList.contains('dsw-sel') ? 'end' : 'start');
+  };
+}
 const DRILL_STATE = {
   mode: 'sim',    // sim | change
   simKind: 'lose',
@@ -3926,18 +4620,22 @@ function renderMeView() {
     ? `<span class="demo-pill"><span>示例：${DATA === 'heavy' ? '阿杰（号多）' : '小林（号少）'}</span><button type="button" class="lk" id="meToMineBtn">切到我的档案</button></span>`
     : '';
 
-  let bodyHtml = '';
+  let bodyHtml = '', filteredAccs;
 
-  if (APP.meSub === 'accs') {
+  if (APP.meSub === 'accs' || APP.meSub === 'subs') {
+    const subsPanelHtml = renderSubscriptionsCalendarHtml(activeAccs);
     if (!activeAccs.length && !(ds.accs || []).length) {
-      bodyHtml = `<div class="glass-box" style="padding:26px;text-align:center">
-        <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
-        <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
-          <button type="button" class="mode-tile" id="emptyAssistant"><b>找助手帮忙</b><span class="why">把账号关系说给助手听，粘贴回复就能预览</span></button>
-          <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
-          <button type="button" class="mode-tile" id="emptySingleBtn"><b>⚡ 先记 1 个主号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
+      bodyHtml = `<div class="me-stack">
+        <div class="glass-box" style="padding:26px;text-align:center">
+          <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
+          <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
+            <button type="button" class="mode-tile" id="emptyAssistant"><b>找助手帮忙</b><span class="why">把账号关系说给助手听，粘贴回复就能预览</span></button>
+            <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
+            <button type="button" class="mode-tile" id="emptySingleBtn"><b>⚡ 先记 1 个主号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
+          </div>
+          <p class="why" style="margin-top:16px">也可以先看示例：<button type="button" class="lk" id="emptyDemoH">阿杰（号多）</button> · <button type="button" class="lk" id="emptyDemoL">小林（号少）</button></p>
         </div>
-        <p class="why" style="margin-top:16px">也可以先看示例：<button type="button" class="lk" id="emptyDemoH">阿杰（号多）</button> · <button type="button" class="lk" id="emptyDemoL">小林（号少）</button></p>
+        ${subsPanelHtml}
       </div>`;
     } else {
       const issByAcc = {};
@@ -3993,28 +4691,34 @@ function renderMeView() {
           : myIss.length
             ? `<span style="color:var(--orange-ink)">${esc(myIss[0].title)}</span>`
             : '<span style="color:var(--green-ink)">正常</span>';
-        const dLeft = a.plan?.renewDay && ['付费', '共享车'].includes(a.plan?.type) ? daysUntilMMDD(a.plan.renewDay) : null;
-        const dPill = dLeft !== null && dLeft <= 30 ? `<span class="tag-lv ${dLeft <= 7 ? 'red' : 'orange'}">${dLeft}天</span>` : '';
+        const dLeft = renewalDistance(a);
+        const dPill = dLeft !== null && dLeft <= 30 ? `<span class="tag-lv ${dLeft <= 7 ? 'red' : 'orange'}">${dLeft ? dLeft + ' 天后' : '今天'}续费</span>` : '';
+        const priority = hasRed ? statusDot : dLeft !== null && dLeft <= 7 ? dPill : !a.recIds?.length ? '找回方式待核对' : statusDot;
+        const subBadge = ['付费', '共享车'].includes(a.plan?.type) && a.plan?.price
+          ? `<span class="mini-chip pay">${esc((a.plan.currency || '') + a.plan.price + (a.plan.cycle ? '/' + a.plan.cycle : ''))}${a.plan.renewDay ? ` · ${esc(a.plan.renewDay.slice(3))}日` : ''}</span>`
+          : '';
 
         if (ME_STATE.view === 'list') {
           return `<button type="button" class="acc-row" data-openacc="${esc(a.id)}">
             ${hIcon(iconKey(a), 24)}
             <b>${esc(shortName(a))}</b>${rstChip}
             <span class="why">${esc(a.loginName || '')}</span>
+            ${subBadge}
             ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join('+'))}</span>` : ''}
             ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
             ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
-            <span style="margin-left:auto;font-size:12.5px">${statusDot}</span>${dPill}
+            <span style="margin-left:auto;font-size:12.5px">${priority}</span>${priority === dPill ? '' : dPill}
           </button>`;
         }
         return `<button type="button" class="acc-card ${cls}" data-openacc="${esc(a.id)}">
           <div class="acc-card-top">${hIcon(iconKey(a), 26)}<b>${esc(shortName(a))}</b>${rstChip}<span class="acc-card-login">${esc(a.loginName || '')}</span></div>
           <div class="acc-chips">
+            ${subBadge}
             ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' + '))}</span>` : '<span class="mini-chip">未填登录</span>'}
             ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
             ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
           </div>
-          <div class="acc-foot">${statusDot}${dPill}</div>
+          <div class="acc-foot">${priority}${priority === dPill ? '' : dPill}</div>
         </button>`;
       };
 
@@ -4059,22 +4763,27 @@ function renderMeView() {
       ].join('');
 
       const FILT = [['all', `全部 ${activeAccs.length} 个号`], ['red', `有高危的号 ${redAccIds.size}`], ['warn', `有隐患的号 ${warnAccIds.size}`], ['due', `30 天内到期的号 ${dueAccIds.size}`], ['nobk', `没备份数据的号 ${nobkAccIds.size}`]];
-      bodyHtml = `<div class="filter-bar fb29">
-          <input type="text" id="meAccQ" value="${esc(ME_STATE.q)}" placeholder="搜账号、邮箱、卡号或梯子">
-          <select id="meFilt" aria-label="状态">${FILT.map(([k, t]) => `<option value="${k}" ${ME_STATE.filter === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-          <select id="meZone" aria-label="分区">${ME_ZONES.map(([zk, zn]) => `<option value="${zk}" ${ME_STATE.zone === zk ? 'selected' : ''}>${zk === 'all' ? '所有分区' : esc(zn)}</option>`).join('')}</select>
-          <select id="meGrpSel" aria-label="分组方式">
-            <option value="type" ${ME_STATE.group === 'type' ? 'selected' : ''}>按类型分区</option>
-            <option value="owner" ${ME_STATE.group === 'owner' ? 'selected' : ''}>按主账号分组</option>
-            <option value="risk" ${ME_STATE.group === 'risk' ? 'selected' : ''}>按风险分组</option>
-            <option value="plat" ${ME_STATE.group === 'plat' ? 'selected' : ''}>按国内/海外</option>
-          </select>
-          <div class="seg">
-            <button type="button" class="${ME_STATE.view === 'card' ? 'on' : ''}" data-av="card">卡片</button>
-            <button type="button" class="${ME_STATE.view === 'list' ? 'on' : ''}" data-av="list">清单</button>
+      bodyHtml = `<div class="me-stack">
+        ${subsPanelHtml}
+        <div class="me-accs-sec">
+          <div class="filter-bar fb29">
+            <input type="text" id="meAccQ" value="${esc(ME_STATE.q)}" placeholder="搜账号、邮箱、卡号或梯子">
+            <select id="meFilt" aria-label="状态">${FILT.map(([k, t]) => `<option value="${k}" ${ME_STATE.filter === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <select id="meZone" aria-label="分区">${ME_ZONES.map(([zk, zn]) => `<option value="${zk}" ${ME_STATE.zone === zk ? 'selected' : ''}>${zk === 'all' ? '所有分区' : esc(zn)}</option>`).join('')}</select>
+            <select id="meGrpSel" aria-label="分组方式">
+              <option value="type" ${ME_STATE.group === 'type' ? 'selected' : ''}>按类型分区</option>
+              <option value="owner" ${ME_STATE.group === 'owner' ? 'selected' : ''}>按主账号分组</option>
+              <option value="risk" ${ME_STATE.group === 'risk' ? 'selected' : ''}>按风险分组</option>
+              <option value="plat" ${ME_STATE.group === 'plat' ? 'selected' : ''}>按国内/海外</option>
+            </select>
+            <div class="seg">
+              <button type="button" class="${ME_STATE.view === 'card' ? 'on' : ''}" data-av="card">卡片</button>
+              <button type="button" class="${ME_STATE.view === 'list' ? 'on' : ''}" data-av="list">清单</button>
+            </div>
           </div>
+          ${sectionsHtml.trim() || '<div class="glass-box" style="padding:18px"><span class="why">没有匹配当前筛选条件的账号或设备。</span></div>'}
         </div>
-        ${sectionsHtml.trim() || '<div class="glass-box" style="padding:18px"><span class="why">没有匹配当前筛选条件的账号或设备。</span></div>'}`;
+      </div>`;
     }
   } else if (APP.meSub === 'risks') {
     const orgIssues = issues.filter(x => x.lv === 'orange');
@@ -4143,11 +4852,38 @@ function renderMeView() {
       </div>`;
     };
 
-    bodyHtml = `<div class="filter-bar risk-filters">
+    // Blast-Radius Single-Point Radar: deterministically ranks top 3 most catastrophic single points
+    const radarCands = ENT.filter(e => (!e.isAcc && ['phone', 'mail', 'otp', 'pay', 'dev'].includes(e.cat) && !e.attrs?.retired) || (e.isAcc && e.isIdp && (e.lifecycle || 'active') === 'active'));
+    const radarTop = radarCands.map(ent => {
+      const { res } = simulateLoss([ent.id]);
+      let dead = 0, total = 0;
+      for (const k of Object.keys(res)) {
+        if (k === ent.id) continue;
+        const lv = res[k].lv;
+        if (lv === 'ok') continue;
+        total++;
+        if (lv === 'lost' || lv === 'appeal') dead++;
+      }
+      return { ent, dead, total };
+    }).filter(x => x.total > 0).sort((a, b) => (b.dead - a.dead) || (b.total - a.total)).slice(0, 3);
+    const radarHtml = radarTop.length ? `<div class="radar-box glass-box">
+      <div class="radar-head"><div><b>致命单点雷达 · 最怕出事的前 ${radarTop.length} 项</b><span class="mute" style="margin-left:8px">按实算爆炸半径排序，优先给它们加退路</span></div><button type="button" class="btn sm" id="radarExportCard">导出离线急救卡</button></div>
+      <div class="radar-grid">${radarTop.map((r, idx) => `<div class="radar-card">
+        <div class="radar-top">${hIcon(iconKey(r.ent), 26)}<div class="radar-info"><b>#${idx + 1} ${esc(shortName(r.ent))}</b><span>断了波及 <b>${r.total}</b> 个号${r.dead ? `（其中 ${r.dead} 个直接进不去）` : ''}</span></div></div>
+        <div class="radar-acts">
+          <button type="button" class="btn sm blue" data-radar-sim="${esc(r.ent.id)}">模拟它出事 →</button>
+          <button type="button" class="btn sm" data-openacc="${esc(r.ent.id)}" data-drtab="rel">去加固</button>
+        </div>
+      </div>`).join('')}</div>
+    </div>` : '';
+
+    const nextAction = bestAction();
+    bodyHtml = `${nextAction ? `<div class="glass-box today-task"><b>今天先核对 ${esc(nm(nextAction.account))} 的备用登录</b><button class="btn sm blue" id="riskTrial">试算影响</button></div>` : ''}${radarHtml}<div class="filter-bar risk-filters">
         <button type="button" class="pk ${RISK_STATE.filter === 'all' ? 'on' : ''}" data-rf="all">全部 ${issues.length} 件</button>
         <button type="button" class="pk ${RISK_STATE.filter === 'red' ? 'on' : ''}" data-rf="red">马上处理 ${redIssues.length} 件</button>
         <button type="button" class="pk ${RISK_STATE.filter === 'orange' ? 'on' : ''}" data-rf="orange">建议留意 ${orgIssues.length} 件</button>
         <button type="button" class="pk ${RISK_STATE.filter === 'due' ? 'on' : ''}" data-rf="due">30天到期 (${due30.length})</button>
+        <button class="btn sm" data-assist="audit">助手核对</button>
         <input type="text" id="riskQ" value="${esc(RISK_STATE.q)}" placeholder="搜隐患关键词…">
         <select id="homeRegionSel" aria-label="平时在哪用">${HOME_CHOICES.map(x => `<option ${(ds.home || '中国大陆') === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
         <button type="button" class="btn sm" id="exportIcsBtn">导出日历 (.ics)</button>
@@ -4180,23 +4916,8 @@ function renderMeView() {
         return `<tr class="ar" data-openacc="${esc(a.id)}"><td>${hIcon(iconKey(a), 22)} <b>${esc(shortName(a))}</b></td><td>${esc(a.loginName || '—')}</td><td>${esc(lps)}</td><td>${esc(recs)}</td><td>${esc(a.netId ? nm(a.netId) : '直连')}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     } else if (TBL_STATE.sub === 'spend') {
-      const paid = activeAccs.filter(a => (TBL_STATE.region === 'all' || a.region === TBL_STATE.region) && matchEnt(a) && (['付费', '共享车', '余额'].includes(a.plan?.type) || (a.pays || []).some(p => p.cur)));
-      const RATES = { '¥': 1, 'US$': 7.2, '$': 7.2, 'HK$': 0.92 };
-      const monthlyCny = paid.reduce((s, a) => {
-        const p = a.plan || {}, val = parseFloat(p.price) || 0, rate = RATES[p.currency || 'US$'] || 7.2;
-        if (!val || p.type === '余额' || p.cycle === '次') return s;
-        return s + (p.cycle === '年' ? (val * rate) / 12 : val * rate);
-      }, 0);
-      tblHtml = `<div class="glass-box" style="padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <span>正在扣费 / 绑卡的账号共 <b>${paid.length}</b> 个 · 估算月支出 <b>约 ¥${Math.round(monthlyCny)}/月</b></span>
-          <span class="mute">点任意一行打开抽屉修改卡或取消提醒</span>
-        </div>
-        <div class="glass-box tbl-wrap"><table class="data-tbl"><thead><tr><th>账号</th><th>方案</th><th>金额</th><th>扣款渠道</th><th>下次扣款日</th></tr></thead><tbody>${paid.map(a => {
-          const cp = (a.pays || []).find(p => p.cur), pl = a.plan || {};
-          const pName = cp ? (BY[cp.ref]?.isAcc ? payMediatorLabel(BY[cp.ref]) : nm(cp.ref)) : '未记';
-          const priceStr = pl.price ? `${pl.currency || ''}${pl.price}/${pl.cycle || '月'}` : pl.type;
-          return `<tr class="ar" data-openacc="${esc(a.id)}"><td>${hIcon(iconKey(a), 22)} <b>${esc(shortName(a))}</b></td><td>${esc(pl.name || pl.type || '付费')}</td><td>${esc(priceStr)}</td><td>${esc(pName)}</td><td>${esc(pl.renewDay || '—')}</td></tr>`;
-        }).join('')}</tbody></table></div>`;
+      filteredAccs = activeAccs.filter(a => (TBL_STATE.region === 'all' || a.region === TBL_STATE.region) && matchEnt(a));
+      tblHtml = renderSubscriptionsCalendarHtml(filteredAccs);
     } else if (TBL_STATE.sub === 'bases') {
       const list = (ds.bases || []).filter(matchEnt);
       tblHtml = `<div class="glass-box tbl-wrap"><table class="data-tbl"><thead><tr><th>类型</th><th>名称</th><th>尾号 / 说明</th><th>连着几个号</th><th>状态</th></tr></thead><tbody>${list.map(b => {
@@ -4231,9 +4952,9 @@ function renderMeView() {
 
   root.innerHTML = `<div class="me-top">
       <div class="seg" role="group" aria-label="档案视图">
-        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 (${activeAccs.length})</button>
-        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理 ${issues.length} 件${redIssues.length ? `<span class="pill-cnt" title="其中 ${redIssues.length} 件要马上处理">急 ${redIssues.length}</span>` : ''}</button>
-        <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">费用与手机卡</button>
+        <button type="button" class="${(APP.meSub === 'accs' || APP.meSub === 'subs') ? 'on' : ''}" data-mesub="accs">账号与订阅 (${activeAccs.length})</button>
+        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
+        <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
       ${demoTag}
     </div>
@@ -4242,9 +4963,13 @@ function renderMeView() {
   root.querySelectorAll('[data-mesub]').forEach(b => b.onclick = () => { APP.meSub = b.dataset.mesub; renderMeView(); });
   const m2m = document.getElementById('meToMineBtn');
   if (m2m) m2m.onclick = () => useData('mine');
-  root.querySelectorAll('[data-openacc]').forEach(el => el.onclick = () => openAccountDrawer(el.dataset.openacc, el.dataset.drtab || (APP.meSub === 'risks' ? 'rel' : 'rel')));
+  root.querySelectorAll('[data-openacc]').forEach(el => el.onclick = () => {
+    openAccountDrawer(el.dataset.openacc, el.dataset.drtab || 'rel');
+    if (el.closest('#subCalPage')) document.getElementById('drPlanType')?.scrollIntoView({ block:'center' });
+  });
 
-  if (APP.meSub === 'accs') {
+  if (APP.meSub === 'accs' || APP.meSub === 'subs') {
+    bindSubscriptionsCalendar(root, activeAccs);
     const e2 = document.getElementById('empty2StepBtn'), es = document.getElementById('emptySingleBtn');
     const assist = document.getElementById('emptyAssistant');
     if (assist) assist.onclick = openAssistant;
@@ -4256,9 +4981,9 @@ function renderMeView() {
     root.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { ME_STATE.filter = b.dataset.af; renderMeView(); });
     root.querySelectorAll('[data-mzone]').forEach(b => b.onclick = () => { ME_STATE.zone = b.dataset.mzone; renderMeView(); });
     root.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { ME_STATE.view = b.dataset.av; renderMeView(); });
-    const gs = document.getElementById('meGrpSel'); if (gs) gs.onchange = () => { ME_STATE.group = gs.value; ME_STATE.openG = null; renderMeView(); };
-    const mf = document.getElementById('meFilt'); if (mf) mf.onchange = () => { ME_STATE.filter = mf.value; renderMeView(); };
-    const mz = document.getElementById('meZone'); if (mz) mz.onchange = () => { ME_STATE.zone = mz.value; renderMeView(); };
+    const gs = document.getElementById('meGrpSel'); if (gs) { gs.onchange = () => { ME_STATE.group = gs.value; ME_STATE.openG = null; renderMeView(); }; enhanceGlassSelect(gs, '分组方式'); }
+    const mf = document.getElementById('meFilt'); if (mf) { mf.onchange = () => { ME_STATE.filter = mf.value; renderMeView(); }; enhanceGlassSelect(mf, '状态筛选'); }
+    const mz = document.getElementById('meZone'); if (mz) { mz.onchange = () => { ME_STATE.zone = mz.value; renderMeView(); }; enhanceGlassSelect(mz, '分区筛选'); }
     root.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { const g = b.dataset.grp; ME_STATE.openG.has(g) ? ME_STATE.openG.delete(g) : ME_STATE.openG.add(g); renderMeView(); });
     const mq = document.getElementById('meAccQ');
     if (mq) {
@@ -4267,6 +4992,8 @@ function renderMeView() {
       mq.oninput = e => { ME_STATE.q = mq.value; if (!e.isComposing && !ME_STATE.ime) { renderMeView(); const n = document.getElementById('meAccQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } };
     }
   } else if (APP.meSub === 'risks') {
+    const recBtn = document.getElementById('radarExportCard');
+    if (recBtn) recBtn.onclick = () => downloadOfflineRescueCard();
     root.querySelectorAll('.risk-toggle').forEach(row => row.onclick = () => {
       const el = row.closest('.risk-row'), k = el.dataset.rkey;
       const open = el.classList.toggle('open');
@@ -4275,7 +5002,18 @@ function renderMeView() {
       row.setAttribute('aria-expanded', String(open));
     });
     root.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { RISK_STATE.filter = b.dataset.rf; renderMeView(); });
-    const hr = document.getElementById('homeRegionSel'); if (hr) hr.onchange = () => commit(`平时在哪用改为「${hr.value}」`, d => { d.home = hr.value; });
+    root.querySelectorAll('[data-radar-sim]').forEach(b => b.onclick = () => {
+      const ent = BY[b.dataset.radarSim];
+      if (!ent) return;
+      const sc = DKIND.find(([, , c]) => c === (ent.isAcc ? 'acc' : ent.cat));
+      Object.assign(DRILL_STATE, { mode: 'sim', k29: sc ? sc[0] : 'phone', selKey: null, banScope: 'all' });
+      if (ent.isAcc) DRILL_STATE.banId = ent.id;
+      else DRILL_STATE.dsel = [ent.id];
+      switchMainTab('drill');
+    });
+    const hr = document.getElementById('homeRegionSel'); if (hr) { hr.onchange = () => commit(`平时在哪用改为「${hr.value}」`, d => { d.home = hr.value; }); enhanceGlassSelect(hr, '平时在哪用'); }
+    const trial = document.getElementById('riskTrial');
+    if (trial) trial.onclick = () => rehearseBackup(bestAction());
     const rq = document.getElementById('riskQ');
     if (rq) {
       rq.addEventListener('compositionstart', () => { RISK_STATE.ime = true; });
@@ -4313,6 +5051,7 @@ function renderMeView() {
     root.querySelectorAll('[data-rk-stopsub]').forEach(b => b.onclick = () => commit(`${nm(b.dataset.rkStopsub)} 已退订`, d => { const a = findAccRaw(d, b.dataset.rkStopsub); if (a) { a.plan = { type: '免费' }; a.renewIntent = 'none'; } }));
     root.querySelectorAll('[data-rk-mute]').forEach(b => b.onclick = () => commit(`${nm(b.dataset.rkMute)} 不再提醒`, d => { const a = findAccRaw(d, b.dataset.rkMute); if (a) a.muteReminder = true; }));
   } else {
+    if (TBL_STATE.sub === 'spend') bindSubscriptionsCalendar(root, filteredAccs);
     root.querySelectorAll('[data-tsub]').forEach(b => b.onclick = () => { TBL_STATE.sub = b.dataset.tsub; renderMeView(); });
     root.querySelectorAll('[data-treg]').forEach(b => b.onclick = () => { TBL_STATE.region = b.dataset.treg; renderMeView(); });
     root.querySelectorAll('[data-dellt]').forEach(b => b.onclick = () => commit('移除本地工具', d => { d.localTools = (d.localTools || []).filter(x => x.id !== b.dataset.dellt); }));
@@ -4394,11 +5133,13 @@ function renderDrillView() {
     if (!repCands.some(r => r.id === DRILL_STATE.cRep)) DRILL_STATE.cRep = repCands[0]?.id || '';
     const repEnt = DRILL_STATE.cAct === 'replace' && DRILL_STATE.cRep ? BY[DRILL_STATE.cRep] : null;
 
-    const { L, res } = src ? simulateLoss([src.id]) : { L: new Set(), res: {} };
+    const { res } = src ? simulateLoss([src.id]) : { L: new Set(), res: {} };
     const directMap = new Map();
-    [...L].forEach(sid => (OUT[sid] || []).filter(e => e.k !== 'host' && BY[e.b]?.isAcc).forEach(e => { if (!directMap.has(e.b)) directMap.set(e.b, e); }));
+    if (src) (OUT[src.id] || []).filter(e => BY[e.b]?.isAcc).forEach(e => { if (!directMap.has(e.b)) directMap.set(e.b, e); });
     const accIds = [...directMap.keys()];
-    const policyBlocks = src ? activeAnalysis.migrate(src.id).steps.filter(step => (step.blocked || step.priority === 'review') && BY[step.targetId]) : [];
+    const policyBlocks = src ? [...new Map(activeAnalysis.migrate(src.id).steps
+      .filter(step => step.sourceId === src.id && (step.blocked || step.priority === 'review') && BY[step.targetId])
+      .map(s => [s.targetId,s])).values()] : [];
     const block = [...new Set([...policyBlocks.map(step => step.targetId),
       ...accIds.filter(id => ['lost', 'temp', 'self', 'wait', 'appeal', 'unverified'].includes(res[id]?.lv) &&
         ['viaAccount', 'login'].includes(directMap.get(id).k))])];
@@ -4409,13 +5150,13 @@ function renderDrillView() {
       accIds.forEach(a => {
         if (!block.includes(a)) {
           const e = directMap.get(a);
-          steps.push({ key: `acc:${a}:${e.k}`, accId: a, relKind: e.k, srcId: e.a, title: `${shortName(BY[a])} · ${verb}`, hint: `先去原平台改好，再点下面按钮同步到本档案` });
+          steps.push({ key: `acc:${a}:${e.k}`, accId: a, relKind: e.k, srcId: e.a, title: `${shortName(BY[a])} · ${verb} · ${KNS[e.k]}`, hint: `先去原平台改好，再点下面按钮同步到本档案` });
         }
       });
     }
     const dMap = DRILL_STATE.done[`${DRILL_STATE.cSrc}:${DRILL_STATE.cAct}`] = DRILL_STATE.done[`${DRILL_STATE.cSrc}:${DRILL_STATE.cAct}`] || {};
     const doneCnt = steps.filter(s => !!dMap[s.key]).length, pct = steps.length ? Math.round(doneCnt / steps.length * 100) : (block.length ? 0 : 100);
-    const allDone = steps.every(s => !!dMap[s.key]) && !block.length;
+    const allDone = (DRILL_STATE.cAct === 'replace' ? !accIds.length && !(OUT[src?.id]?.length) : steps.every(s => !!dMap[s.key])) && !block.length;
     const addLabel = { net: '＋ 加条新梯子', phone: '＋ 加新手机号', pay: '＋ 加新付款卡', dev: '＋ 加新设备', mail: '＋ 加新备用邮箱', otp: '＋ 加新验证器' }[src?.col] || '＋ 新增替代项';
     const countryChoices = [['US', '美国 (US)'], ['JP', '日本 (JP)'], ['SG', '新加坡 (SG)'], ['TW', '台湾 (TW)'], ['GB', '英国 (GB)'], ['HK', '香港 (HK)'], ['CN', '中国大陆 (CN)']];
 
@@ -4431,6 +5172,7 @@ function renderDrillView() {
 
     root.innerHTML = `<div class="glass-box drill-bar">
         <div class="seg"><button type="button" data-dmode="sim">假如出事</button><button type="button" class="on" data-dmode="change">换绑清单</button></div>
+        <button class="btn sm" data-assist="move" data-ref="${esc(src?.id)}">助手列步骤</button>
         <span class="why">换掉</span>
         <select id="migSrcSel" aria-label="原有项目">${cand.map(n => `<option value="${esc(n.id)}" ${n.id === DRILL_STATE.cSrc ? 'selected' : ''}>${esc(CATS[n.col])}：${esc(labelOf(n))}</option>`).join('')}</select>
         <div class="seg"><button type="button" class="${DRILL_STATE.cAct === 'replace' ? 'on' : ''}" data-cact="replace">换成新项</button><button type="button" class="${DRILL_STATE.cAct === 'stop' ? 'on' : ''}" data-cact="stop">直接停用</button></div>
@@ -4447,28 +5189,28 @@ function renderDrillView() {
       </div>` : ''}
       <div class="glass-box blast-box" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <b>${block.length ? `有 ${block.length} 个账号需先处理阻塞` : `迁移进度 ${doneCnt}/${steps.length}（${pct}%）`}</b>
-          ${repEnt && accIds.length > block.length ? `<button type="button" class="btn sm blue" id="migAllGoBtn">全部已去原平台改好，一键同步到「${esc(shortName(repEnt))}」</button>` : ''}
+          <b>${block.length ? `有 ${block.length} 个账号需先核对` : DRILL_STATE.cAct === 'replace' ? `还有 ${accIds.length} 个账号待换绑` : `核对进度 ${doneCnt}/${steps.length}（${pct}%）`}</b>
+          ${repEnt ? `<span class="why">预览 · ${esc(shortName(src))} → ${esc(shortName(repEnt))}，逐项确认后才会改图</span>` : ''}
         </div>
-        <div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>
-        ${src && accIds.length ? renderMigrateSvg(src, repEnt, accIds, directMap, dMap, block) : '<div class="verdict good">没有其它账号靠它，可直接停用。</div>'}
+        ${DRILL_STATE.cAct === 'stop' ? `<div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>` : ''}
+        ${src && accIds.length ? renderMigrateSvg(src, repEnt, accIds, directMap, dMap, block) : '<div class="verdict good">暂无直接关联账号，请检查设备和其他依赖。</div>'}
       </div>
       <div class="glass-box mig-list">
-        ${policyBlocks.map(step => `<div class="mig-row"><b class="mig-t">${esc(shortName(BY[step.targetId]))} · ${esc(step.action)}</b><span class="tag-lv ${step.blocked ? 'red' : 'orange'}" title="${esc(step.factId)}">${step.blocked ? '阻塞' : '待核实'}</span></div>`).join('')}
+        ${policyBlocks.map(step => `<div class="mig-row"><b class="mig-t">${esc(step.action)}</b><span class="tag-lv ${step.blocked ? 'red' : 'orange'}" title="${esc(step.factId)}">${step.blocked ? '阻塞' : '待核实'}</span><button class="btn sm" data-review-account="${esc(step.targetId)}">核对记录</button></div>`).join('')}
         ${block.filter(id => !policyBlocks.some(step => step.targetId === id)).map(id => `<div class="mig-row"><b class="mig-t">${esc(shortName(BY[id]))} · 需先添加独立登录方式</b><span class="tag-lv red">阻塞</span></div>`).join('')}
         ${steps.map((s, i) => {
           const w = stepWarnOf(s);
           return `<div class="mig-row ${dMap[s.key] ? 'done' : ''}">
-            <label class="tog"><input type="checkbox" data-migchk="${esc(s.key)}" ${dMap[s.key] ? 'checked' : ''}></label>
+            ${DRILL_STATE.cAct === 'stop' ? `<label class="tog"><input type="checkbox" data-migchk="${esc(s.key)}" ${dMap[s.key] ? 'checked' : ''}>已核对</label>` : ''}
             <span class="mig-n">${i + 1}</span>${BY[s.accId] ? hIcon(iconKey(BY[s.accId]), 20) : ''}
             <b class="mig-t">${esc(s.title)}</b>
             ${w ? `<span class="tag-lv orange" title="${esc(w.title + '：' + w.why)}">⚠ ${esc(clip(w.title, 200, 12))}</span>` : ''}
-            ${repEnt ? `<button type="button" class="btn xs" data-migone="${esc(s.accId)}" data-rk="${esc(s.relKind)}" data-src="${esc(s.srcId)}" data-skey="${esc(s.key)}" title="先去原平台改好，再点这里同步到本档案">标为已换</button>` : ''}
+            ${repEnt ? `<button type="button" class="btn xs" data-migone="${esc(s.accId)}" data-rk="${esc(s.relKind)}" data-src="${esc(s.srcId)}" data-skey="${esc(s.key)}" title="先去原平台改好，再点这里同步到本档案">已在平台更改，同步记录</button>` : ''}
           </div>`;
         }).join('')}
         ${src ? `<div class="mig-row lock ${allDone ? 'open' : ''}">
           <span class="mig-n">${allDone ? '🔓' : '🔒'}</span><b class="mig-t">${steps.length + 1}. 标记「${esc(labelOf(src))}」为已停用</b>
-          <span class="mute">${allDone ? '前面都处理完了' : '前面全部打勾后解锁'}</span>
+          <span class="mute">${allDone ? '前面都处理完了' : '请先处理完相关绑定'}</span>
           ${allDone && !src.isAcc ? `<button type="button" class="btn xs ok" id="migMarkRetBtn">✓ 标为已停用</button>` : ''}
         </div>` : ''}
         <div class="mute" style="padding:6px 4px 0;font-size:12px">每一步都先去原平台改好，再点“同步”更新本档案。</div>
@@ -4494,31 +5236,17 @@ function renderDrillView() {
       });
     };
     root.querySelectorAll('[data-cact]').forEach(b => b.onclick = () => { DRILL_STATE.cAct = b.dataset.cact; DRILL_STATE.addOpen = false; renderDrillView(); });
+    root.querySelectorAll('[data-review-account]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.reviewAccount));
     root.querySelectorAll('[data-migchk]').forEach(chk => chk.onchange = () => { dMap[chk.dataset.migchk] = chk.checked; renderDrillView(); });
     root.querySelectorAll('[data-migone]').forEach(b => b.onclick = () => {
       const aid = b.dataset.migone, rk = b.dataset.rk, srcId = b.dataset.src, skey = b.dataset.skey;
+      if (repEnt.id === aid) return showToast('不能把账号换绑到自己');
       const act = rk === 'net' ? { type: 'setNet', accId: aid, newNetId: repEnt.id } : rk === 'pay' ? { type: 'setPay', accId: aid, newPayId: repEnt.id } : { type: 'migrate', accId: aid };
       guardedCommit(act, `把 ${nm(aid)} 换绑到 ${nm(repEnt.id)}`, d => {
-        dMap[skey] = true;
+        delete dMap[skey];
         migrateBinding(d, aid, rk, srcId, repEnt.id);
       }, { who: aid, what: '换绑', recordEvent: true });
     });
-    const ma = document.getElementById('migAllGoBtn');
-    if (ma && repEnt) ma.onclick = () => {
-      const activeAccs = accIds.filter(aid => !block.includes(aid));
-      const warns = [], blocks = [];
-      activeAccs.forEach(aid => {
-        const rk = directMap.get(aid)?.k;
-        const res = rk === 'net' ? evaluateActionGuardrail({ type: 'setNet', accId: aid, newNetId: repEnt.id }) : rk === 'pay' ? evaluateActionGuardrail({ type: 'setPay', accId: aid, newPayId: repEnt.id }) : { blocks: [], warns: [] };
-        blocks.push(...res.blocks); warns.push(...res.warns);
-      });
-      const doBatch = () => {
-        steps.forEach(s => { dMap[s.key] = true; });
-        commit(`批量换绑到 ${nm(repEnt.id)}`, d => activeAccs.forEach(aid => migrateBinding(d, aid, directMap.get(aid).k, directMap.get(aid).a, repEnt.id)), { recordEvent: true });
-      };
-      if (blocks.length || warns.length) openGuardDialog({ blocks, warns }, doBatch);
-      else doBatch();
-    };
     const mr = document.getElementById('migMarkRetBtn');
     if (mr && src) mr.onclick = () => commit(`停用「${shortName(src)}」`, d => { const fb = findBaseRaw(d, src.id); if (fb) { (fb.attrs = fb.attrs || {}).retired = true; fb.status = 'bad'; } });
   }
@@ -4536,6 +5264,7 @@ function renderDrillView() {
 
 /* ==================== Tab 3：关系图 & 全局 Popover / 抽屉 / 弹窗 ==================== */
 const G = {
+  iconZoom: localStorage.getItem('lf27.iconZoom') !== 'off',
   mode: 'full',     // full | mm
   lens: 'all',      // all | login | sole | paynet
   region: 'all',    // all | cn | gl
@@ -4557,8 +5286,8 @@ const G = {
 
 const DRAWER = { id: null, tab: 'rel', stack: [] };
 const APP = {
-  tab: 'kb',      // kb | me | graph | drill
-  meSub: 'accs'   // accs | risks | table
+  tab: 'me',      // kb | me | graph | drill
+  meSub: 'accs'   // accs (merged accounts + subscriptions) | risks | table
 };
 
 /* ---------- Popover 与现代液态玻璃选择器 ---------- */
@@ -4703,9 +5432,15 @@ function openRelationPickerPopover(anchor, cfg) {
 }
 
 function resetGraphSelection() {
-  const def = BY['g1'] || ENT.find(e => e.isAcc) || ENT[0];
-  G.sel = def ? def.id : null;
-  G.center = G.sel;
+  const def = BY.g1 || ENT.find(e => e.isAcc && IN[e.id]?.length && OUT[e.id]?.length)
+    || ENT.find(e => e.isAcc && IN[e.id]?.length) || ENT.find(e => e.isAcc) || ENT[0];
+  G.sel = null;
+  DRILL_STATE.done = {};
+  G.tour = 0; G.losses = []; G.trial = null; G.hideHint = false; G.expanded = false;
+  G.mode = innerWidth < 900 && def ? 'mm' : 'full';
+  G.lens = 'all'; G.region = 'all'; G.foldOne = {}; G.fold = innerWidth >= 900;
+  SUB_STATE.skipped.clear(); SUB_STATE.selectedDay = null;
+  G.center = def?.id;
   G.hist = G.sel ? [G.sel] : [];
   G.view = null;
   G.boxKey = '';
@@ -4754,7 +5489,7 @@ function fullGraphModel() {
   const gk = n => (n.fam && n.fam !== 'other' ? `${n.col}:${n.fam}` : null);
   const cnt = {};
   vis.forEach(id => { const k = gk(BY[id]); if (k) cnt[k] = (cnt[k] || 0) + 1; });
-  const folded = k => cnt[k] > 1 && (G.foldOne[k] ?? G.fold);
+  const folded = k => !G.losses.length && !G.edit && cnt[k] > 1 && (G.foldOne[k] ?? G.fold);
   const map = {}, disp = {};
   vis.forEach(id => { const k = gk(BY[id]); map[id] = k && folded(k) ? `G:${k}` : id; });
   vis.forEach(id => {
@@ -4828,8 +5563,7 @@ function fullGraphModel() {
 function fitBox(svg, b) {
   const r = svg.getBoundingClientRect();
   const rw = r.width || (G.inspOpen ? 760 : 1100), rh = r.height || 580;
-  const k = Math.min(Math.max(280, rw - 24) / b.w, Math.max(240, rh - 20) / b.h) * 0.94;
-  const sc = Math.max(0.36, Math.min(k, 1.16));
+  const sc = Math.min((rw - 16) / b.w, (rh - 16) / b.h, G.tour ? 1.42 : 1.16);
   const w = rw / sc, h = rh / sc;
   return { x: b.w > w ? b.x - 14 : b.x + (b.w - w) / 2, y: b.h > h ? b.y : b.y + (b.h - h) / 2, w, h };
 }
@@ -4839,20 +5573,30 @@ function applySvgView(svg) {
   const zp = document.getElementById('zpct');
   if (zp) {
     const r = svg.getBoundingClientRect();
+    const scale = r.width / G.view.w;
+    const compact = G.iconZoom && scale < .58;
+    svg.dataset.detail = compact ? 'overview' : scale < .76 ? 'icons' : scale < 1.14 ? 'links' : 'detail';
     zp.textContent = `${Math.round(((r.width || 900) / G.view.w) * 100)}%`;
   }
 }
 
 function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
+  const peers = ENT.filter(o => iconKey(o) === iconKey(n));
+  const number = peers.length > 1 ? peers.findIndex(o => o.id === id) + 1 : 0;
   const stC = n.st === 'bad' ? '#ef4444' : n.st === 'warn' ? '#f59e0b' : '#22c55e';
   const stroke = selected ? '#0071e3' : 'var(--svg-card-stroke)';
   const sub = n.isAcc ? (n.fold ? n.sub : (n.loginName || '')) : (n.sub || '');
-  return `<g class="gnode" data-gid="${esc(id)}" style="opacity:${dimmed ? 0.25 : 1};cursor:pointer">
+  return `<g tabindex="0" role="button" aria-label="${esc(shortName(n))}" class="gnode${dimmed ? ' is-dim' : ''}" data-gid="${esc(id)}" style="cursor:pointer">
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--svg-card)" stroke="${stroke}" stroke-width="${selected ? 2.4 : 1.2}"/>
     <circle cx="${x + 10}" cy="${y + 10}" r="3.2" fill="${stC}"/>
-    ${svgIcon(iconKey(n), x + 16, y + (h - 28) / 2, 28)}
+    <g class="node-icon">${svgIcon(iconKey(n), x + 16, y + (h - 28) / 2, 28)}</g>
+    <g transform="translate(${x+w/2} ${y+h/2})"><g class="node-mini">
+      <rect width="56" height="56" x="-28" y="-28" rx="15" fill="var(--svg-card)" stroke="${stroke}" stroke-width="3"/>
+      ${svgIcon(iconKey(n),-25,-25,50)}
+      ${number || n.fold ? `<circle cx="31" cy="-10" r="18" fill="var(--ink)" stroke="var(--glass-card)" stroke-width="2"/><text x="31" y="-1" font-size="26" font-weight="800" fill="var(--glass-card)" text-anchor="middle">${number || '+'}</text>` : ''}
+    </g></g>
     <text x="${x + 50}" y="${y + (sub ? 22 : h / 2 + 5)}" fill="var(--ink)" font-size="13.5" font-weight="700">${esc(clip(shortName(n), w - (n.fold ? 105 : 62), 13.5))}</text>
-    ${sub ? `<text x="${x + 50}" y="${y + 39}" fill="var(--mute)" font-size="11.5">${esc(clip(sub, w - (n.fold ? 105 : 62), 11.5))}</text>` : ''}
+    ${sub ? `<text class="node-sub" x="${x + 50}" y="${y + 39}" fill="var(--mute)" font-size="11.5">${esc(clip(sub, w - (n.fold ? 105 : 62), 11.5))}</text>` : ''}
     ${n.fold ? `<g data-unfold="${esc(n.key)}"><rect x="${x + w - 50}" y="${y + 13}" width="42" height="22" rx="7" fill="var(--blue-bg)"/><text x="${x + w - 29}" y="${y + 28}" text-anchor="middle" fill="var(--blue)" font-size="11.5" font-weight="700">展开</text></g>` : ''}
   </g>`;
 }
@@ -4918,7 +5662,7 @@ function drawFullSvg(svg) {
     const dir = pa[0] <= pb[0], x1 = dir ? pa[0] + CW : pa[0], x2 = dir ? pb[0] : pb[0] + CW, y1 = pa[1] + CH / 2, y2 = pb[1] + CH / 2;
     const d = Math.abs(pa[0] - pb[0]) < 10 ? `M${pa[0] + CW},${y1} C${pa[0] + CW + 45},${y1} ${pa[0] + CW + 45},${y2} ${pb[0] + CW},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
     const col = isAct ? edgeColor(e) : 'var(--svg-edge-dim)';
-    out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
+    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" d="M${pa[0]+CW/2},${y1} L${d.slice(1)} L${pb[0]+CW/2},${y2}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
   });
   Object.keys(disp).forEach(id => {
     const p = pos[id]; if (!p) return;
@@ -4926,38 +5670,46 @@ function drawFullSvg(svg) {
   });
 
   svg.innerHTML = out;
+  G.pos = pos;
   const bKey = `full:${cols.join(',')}:${Object.keys(disp).length}`;
   G.box = { x: 0, y: 0, w: W, h: H };
   if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
   applySvgView(svg);
 
+  // Lightweight O(deg) hover path tracing
+  const adj = new Map();
+  const nodeMap = new Map();
+  const edgeByNode = new Map();
+  svg.querySelectorAll('.gnode').forEach(el => nodeMap.set(el.dataset.gid, el));
+  svg.querySelectorAll('path[data-ea]').forEach(p => {
+    const a = p.dataset.ea, b = p.dataset.eb;
+    if (!adj.has(a)) adj.set(a, new Set());
+    if (!adj.has(b)) adj.set(b, new Set());
+    adj.get(a).add(b); adj.get(b).add(a);
+    if (!edgeByNode.has(a)) edgeByNode.set(a, []);
+    if (!edgeByNode.has(b)) edgeByNode.set(b, []);
+    edgeByNode.get(a).push(p); edgeByNode.get(b).push(p);
+  });
+  let hiEls = [];
+  const clearTrace = () => {
+    svg.classList.remove('is-tracing');
+    for (let i = 0; i < hiEls.length; i++) hiEls[i].classList.remove('is-hi');
+    hiEls = [];
+  };
+  const applyTrace = id => {
+    clearTrace();
+    const gEl = nodeMap.get(id);
+    if (!gEl) return;
+    svg.classList.add('is-tracing');
+    gEl.classList.add('is-hi'); hiEls.push(gEl);
+    const nbs = adj.get(id);
+    if (nbs) nbs.forEach(nid => { const ne = nodeMap.get(nid); if (ne) { ne.classList.add('is-hi'); hiEls.push(ne); } });
+    const eps = edgeByNode.get(id);
+    if (eps) for (let i = 0; i < eps.length; i++) { eps[i].classList.add('is-hi'); hiEls.push(eps[i]); }
+  };
+
   svg.querySelectorAll('[data-unfold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.unfold] = false; renderGraphView(); });
   svg.querySelectorAll('[data-foldbox]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.foldbox] = true; renderGraphView(); });
-  let _lastTapNode = { id: null, t: 0 };
-  svg.querySelectorAll('.gnode').forEach(g => {
-    g.onclick = ev => {
-      if (G.moved) return;
-      ev.stopPropagation();
-      const id = g.dataset.gid;
-      if (G.edit) { handleLinkPick(id); return; }
-      const now = Date.now();
-      if (_lastTapNode.id === id && now - _lastTapNode.t < 420) {
-        _lastTapNode = { id: null, t: 0 };
-        if (id.startsWith('G:')) { G.foldOne[id.slice(2)] = false; renderGraphView(); return; }
-        G.mode = 'mm'; G.center = id; G.sel = id; G.hist = [id]; G.view = null; G.boxKey = ''; renderGraphView();
-        return;
-      }
-      _lastTapNode = { id, t: now };
-      G.sel = id;
-      renderGraphView();
-    };
-    g.ondblclick = ev => {
-      ev.stopPropagation();
-      const id = g.dataset.gid;
-      if (id.startsWith('G:')) { G.foldOne[id.slice(2)] = false; renderGraphView(); return; }
-      G.mode = 'mm'; G.center = id; G.sel = id; G.hist = [id]; G.view = null; G.boxKey = ''; renderGraphView();
-    };
-  });
 }
 
 function drawFocusSvg(svg) {
@@ -4965,18 +5717,19 @@ function drawFocusSvg(svg) {
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
   const upEs = (IN[cid] || []).filter(e => BY[e.a]), dnEs = (OUT[cid] || []).filter(e => BY[e.b]);
+  if (innerWidth < 900) return drawPocketFocus(svg,cid,upEs,dnEs);
   const CW = 216, CH = 48, ROW = 58;
   const maxR = Math.max(upEs.length, dnEs.length, 1);
   const W = 900, H = Math.max(300, maxR * ROW + 90), cx = 342, cy = H / 2 - CH / 2;
   let out = `<text x="150" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">← 靠这些（上游 ${upEs.length}）</text><text x="735" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">靠它的（下游 ${dnEs.length}） →</text>`;
   upEs.forEach((e, i) => {
     const y = 50 + i * ROW, x = 36;
-    out += `<path d="M${x + CW},${y + CH / 2} C${x + CW + 55},${y + CH / 2} ${cx - 55},${cy + CH / 2} ${cx},${cy + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
+    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(cid)}" d="M${x + CW},${y + CH / 2} C${x + CW + 55},${y + CH / 2} ${cx - 55},${cy + CH / 2} ${cx},${cy + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
     out += drawCardSvg(e.a, BY[e.a], x, y, CW, CH, e.a === G.sel, false);
   });
   dnEs.forEach((e, i) => {
     const y = 50 + i * ROW, x = 648;
-    out += `<path d="M${cx + CW},${cy + CH / 2} C${cx + CW + 55},${cy + CH / 2} ${x - 55},${y + CH / 2} ${x},${y + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
+    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(cid)}" data-eb="${esc(e.b)}" d="M${cx + CW},${cy + CH / 2} C${cx + CW + 55},${cy + CH / 2} ${x - 55},${y + CH / 2} ${x},${y + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
     out += drawCardSvg(e.b, BY[e.b], x, y, CW, CH, e.b === G.sel, false);
   });
   out += drawCardSvg(cid, BY[cid], cx, cy, CW, CH, cid === G.sel, false);
@@ -4986,33 +5739,6 @@ function drawFocusSvg(svg) {
   if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
   applySvgView(svg);
 
-  let _lastTapFocus = { id: null, t: 0 };
-  svg.querySelectorAll('.gnode').forEach(g => {
-    g.onclick = ev => {
-      if (G.moved) return;
-      ev.stopPropagation();
-      const id = g.dataset.gid;
-      if (G.edit) { handleLinkPick(id); return; }
-      const now = Date.now();
-      if (_lastTapFocus.id === id && now - _lastTapFocus.t < 420) {
-        _lastTapFocus = { id: null, t: 0 };
-        if (id === G.center) { G.mode = 'full'; G.view = null; G.boxKey = ''; }
-        else { G.center = id; G.sel = id; if (!G.hist.includes(id)) G.hist.push(id); G.view = null; G.boxKey = ''; }
-        renderGraphView();
-        return;
-      }
-      _lastTapFocus = { id, t: now };
-      G.sel = id;
-      renderGraphView();
-    };
-    g.ondblclick = ev => {
-      ev.stopPropagation();
-      const id = g.dataset.gid;
-      if (id === G.center) { G.mode = 'full'; G.view = null; G.boxKey = ''; }
-      else { G.center = id; G.sel = id; if (!G.hist.includes(id)) G.hist.push(id); G.view = null; G.boxKey = ''; }
-      renderGraphView();
-    };
-  });
 }
 
 function openGuardDialog(res, onConfirm, onCancel) {
@@ -5058,23 +5784,53 @@ function guardedCommit(action, txt, fn, opts = {}, onCancel = null) {
 }
 
 function handleLinkPick(id) {
-  if (id.startsWith('G:')) return showToast('请先双击「展开」该组卡片再连线');
-  if (!G.pickFrom) {
-    G.pickFrom = id;
-    renderGraphView();
-    return;
+  if (!BY[id]) return;
+  if (!G.pickFrom) { G.pickFrom = id; return renderGraphView(); }
+  let a = BY[G.pickFrom], b = BY[id];
+  if (a === b) { G.pickFrom = null; return renderGraphView(); }
+  if (!b.isAcc && a?.isAcc) [a,b] = [b,a];
+  if (!a || !b.isAcc) return showToast('请选择一个账号作为另一端');
+  relationSheet(a,b);
+}
+
+function relationSheet(a, b) {
+  const links = (OUT[a.id] || []).filter(e => e.b === b.id);
+  const choices = [];
+  if (b.isAcc) {
+    const caps = getPlatformRuleCapabilities(b, CUR);
+    if ((a.isAcc || ['phone','mail','otp','dev','ext'].includes(a.cat)) && caps.canAddOrLogin && caps.filterLoginCands([a]).length)
+      choices.push(a.isAcc ? 'viaAccount' : 'login');
+    if ((a.isAcc || ['phone','mail','otp','id','ext'].includes(a.cat)) && caps.canAddRecovery && caps.filterRecoveryCands([a]).length) choices.push('recover');
+    if (a.cat === 'pay' || PAY_MEDIATOR_FAMS.has(a.fam)) choices.push('pay');
+    if (a.cat === 'dev' || a.cat === 'net') choices.push(a.cat);
   }
-  if (G.pickFrom === id) { G.pickFrom = null; renderGraphView(); return; }
-  const aId = G.pickFrom, bId = id, a = BY[aId], b = BY[bId];
-  G.pickFrom = null;
-  if (!a || !b) return;
-  if (!b.isAcc) return showToast('目前只能连到右边的账号上，或从账号发起连线');
-  let kind = a.isAcc ? 'viaAccount' : a.cat === 'pay' ? 'pay' : a.cat === 'net' ? 'net' : a.cat === 'dev' ? 'dev' : 'login';
-  if (a.isAcc && PAY_MEDIATOR_FAMS.has(a.fam)) kind = 'viaAccount';
-  const action = kind === 'pay' ? { type: 'setPay', accId: bId, newPayId: aId }
-    : kind === 'net' ? { type: 'setNet', accId: bId, newNetId: aId }
-      : { type: 'addLogin', accId: bId, srcId: aId, mode: 'or' };
-  guardedCommit(action, `连接「${shortName(a)}」→「${shortName(b)}」`, d => applyAdd(d, kind, aId, bId, 'or'));
+  const available = choices.filter(k => !links.some(e => e.k === k));
+  const body = document.getElementById('mapNote');
+  body.classList.add('relation-tools');
+  body.innerHTML = `<b>${esc(shortName(a))} → ${esc(shortName(b))}</b>
+    ${links.map((e,i) => `<p>${esc(KNS[e.k] || e.k)} ${e.groupSize > 1 ? '· 组合验证' : ''}
+      ${b.isAcc ? `<button class="btn sm" data-remove="${i}">移除这条关系</button>` : ''}</p>`).join('')}
+    ${available.map(k => `<button class="btn" data-kind="${k}">${['pay','net'].includes(k) ? '设为当前' : '添加'}${KNS[k]}</button>`).join(' ')}
+    ${!links.length && !available.length ? '<span>当前方向没有匹配的登录、找回或扣款方式。</span>' : ''}
+    ${a.isAcc && b.isAcc ? '<button class="btn sm" id="relReverse">交换方向</button>' : ''}
+    <button class="btn sm" id="relDetails">编辑账号</button>
+    <button class="btn sm" id="relRetry">重选</button><button class="btn sm" id="relEnd">结束</button>`;
+  const reverse = body.querySelector('#relReverse');
+  if (reverse) reverse.onclick = () => relationSheet(b,a);
+  body.querySelector('#relDetails').onclick = () => openAccountDrawer(b.id);
+  body.querySelector('#relRetry').onclick = () => { G.edit = true; G.pickFrom = a.id; G.mode = 'full'; renderGraphView(); };
+  body.querySelector('#relEnd').onclick = () => { G.edit = false; G.pickFrom = null; renderGraphView(); };
+      body.querySelectorAll('[data-remove],[data-kind]').forEach(btn => btn.onclick = () => {
+      const e = links[btn.dataset.remove], k = btn.dataset.kind;
+      const act = e ? { type:'removeLink', relKind:e.k }
+        : k === 'pay' ? { type:'setPay', newPayId:a.id }
+        : k === 'net' ? { type:'setNet', newNetId:a.id }
+        : { type:k === 'recover' ? 'addRecover' : k === 'dev' ? 'addDevice' : 'addLogin', mode:'or' };
+      G.edit = false; G.pickFrom = null; G.sel = b.id;
+      renderGraphView();
+      guardedCommit({ ...act, accId:b.id, srcId:a.id }, `${e ? '移除' : '记录'}${KNS[e?.k || k]} · ${shortName(b)}`,
+        d => e ? applyDel(d,e.k,a.id,b.id,e.pathIdx) : applyAdd(d,k,a.id,b.id,'or'));
+    });
 }
 
 function makePickerItem(o, active = false) {
@@ -5167,45 +5923,47 @@ function renderGraphView() {
   buildGraphIfNeeded(CUR);
 
   const selected = BY[G.sel];
-  const scenario = selected && DKIND.find(([, , cat]) => cat === (selected.isAcc ? 'acc' : selected.cat));
-  const fCnt = (G.region !== 'all' ? 1 : 0) + (G.deepChain ? 1 : 0) + (!G.fold ? 1 : 0) + (G.showBaseLinks ? 1 : 0) + (SHOW_ARCHIVED_ON_GRAPH ? 1 : 0);
+  root.classList.toggle('touring', !!G.tour);
+  root.classList.toggle('following', G.mode === 'mm' && !G.tour);
+  root.classList.toggle('linking', G.edit);
+  root.classList.toggle('picked', !!selected && !G.edit && G.inspOpen);
+  root.classList.toggle('expanded', !!G.expanded);
+  root.classList.toggle('simulating', !!G.losses.length);
+  const fCnt = (G.region !== 'all' ? 1 : 0) + (G.deepChain ? 1 : 0) + (G.fold !== (innerWidth >= 900) ? 1 : 0) + (G.showBaseLinks ? 1 : 0) + (SHOW_ARCHIVED_ON_GRAPH ? 1 : 0);
 
   root.innerHTML = `<div class="g-bar">
-      <div class="seg" role="group" aria-label="关系图范围"><button type="button" class="${G.mode === 'full' ? 'on' : ''}" data-gm="full">全局全景</button><button type="button" class="${G.mode === 'mm' ? 'on' : ''}" data-gm="mm">聚焦导图</button></div>
+      <div class="seg" role="group" aria-label="关系图范围"><button type="button" class="${G.mode === 'full' ? 'on' : ''}" data-gm="full">全图</button><button type="button" class="${G.mode === 'mm' ? 'on' : ''}" data-gm="mm">聚焦</button></div>
       ${G.mode === 'mm' ? `<select id="gCenterSel" class="compact">${ENT.map(a => `<option value="${esc(a.id)}" ${a.id === G.center ? 'selected' : ''}>${esc(shortName(a))}</option>`).join('')}</select>` : ''}
       <div class="seg">${[['all', '全部'], ['login', '只看登录'], ['sole', '没退路'], ['paynet', '钱与梯子']].map(([k, t]) => `<button type="button" class="${G.lens === k ? 'on' : ''}" data-gl="${k}">${t}</button>`).join('')}</div>
       <div class="right">
-        ${scenario ? `<button type="button" class="btn sm blue" id="gSimulate" title="模拟「${esc(shortName(selected))}」失效">${selected.isAcc ? '模拟封号' : '模拟失效'}</button>` : ''}
+        <input type="search" id="gFindInp" class="g-find-inp" value="${esc(G.findQ || '')}" placeholder="找账号" aria-label="搜索并定位关系图节点" autocomplete="off">
+        <button class="btn sm" id="mapAdd">＋ 添加</button>
         <button type="button" class="btn sm ghost hist-btn" data-undo title="撤销 (Ctrl/Cmd + Z)">↩</button>
         <button type="button" class="btn sm ghost hist-btn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)">↪</button>
-        <button type="button" class="btn sm ${G.edit ? 'blue' : ''}" id="gEditBtn">${G.edit ? '✓ 退出连线' : '🔗 连线'}</button>
-        <button type="button" class="btn sm" id="gFilterBtn">${fCnt ? `筛选 (${fCnt}) ▾` : '筛选 ▾'}</button>
+        <button type="button" class="btn sm ${G.edit ? 'blue' : ''}" id="gEditBtn">${G.edit ? '退出连线' : '连线'}</button>
+        <button type="button" class="btn sm" id="gFilterBtn">${fCnt ? `筛选 (${fCnt})` : '筛选'}</button>
         <button type="button" class="btn sm" id="gInspToggle" title="收起/展开右侧">${G.inspOpen ? '⇥' : '⇤'}</button>
       </div>
     </div>
     <div class="map-split ${G.inspOpen ? '' : 'no-insp'}">
       <div class="canvas" id="gCanvas">
         <div class="crumb" id="crumb">${G.mode === 'mm' ? `<button type="button" class="lk" id="crumbFull">全景</button>${G.hist.slice(-3).map(hid => ` › <button type="button" class="lk" data-crumb="${esc(hid)}">${esc(nm(hid))}</button>`).join('')}` : ''}</div>
-        ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，请点击目标账号连线` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
-        <svg id="g"></svg>
+        ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
+        <svg id="g" aria-label="账号关系图"></svg>
+        <div id="mapNote" aria-live="polite"></div>
         <div class="legend-bar"><span class="leg"><i style="border-top-color:#ff3b30"></i>没退路</span><span class="leg"><i style="border-top-color:#0071e3"></i>登录</span><span class="leg"><i style="border-top-color:#5856d6"></i>用主号</span><span class="leg"><i style="border-top-color:#64748b;border-top-style:dashed"></i>找回</span><span class="leg"><i style="border-top-color:#0e7490"></i>扣款</span><span class="leg"><i style="border-top-color:#15803d"></i>梯子</span></div>
         <div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div>
       </div>
       ${G.inspOpen ? '<div class="split-handle" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整关系图和右侧栏的比例，双击恢复"></div>' : ''}
-      <aside class="glass-box inspector">${renderInspectorHtml()}</aside>
+      <aside class="glass-box inspector">${graphTools(selected)}<div class="node-details">${renderInspectorHtml()}</div></aside>
     </div>`;
   bindSplitResizer(root.querySelector('.map-split'), '--insp-w', 'graphInspW', 260, 760);
 
   const svg = document.getElementById('g');
-  const simulate = root.querySelector('#gSimulate');
-  if (simulate) simulate.onclick = () => {
-    Object.assign(DRILL_STATE, { mode: 'sim', k29: scenario[0], selKey: null, banScope: 'all' });
-    if (selected.isAcc) DRILL_STATE.banId = selected.id;
-    else DRILL_STATE.dsel = [selected.id];
-    switchMainTab('drill');
-  };
-  if (G.mode === 'mm') drawFocusSvg(svg);
+  if (G.tour) drawIntro(svg);
+  else if (G.mode === 'mm') drawFocusSvg(svg);
   else drawFullSvg(svg);
+  bindMap(root, svg, selected);
 
   // Pan & Zoom 绑定
   let drag = null;
@@ -5228,24 +5986,66 @@ function renderGraphView() {
   };
   window.onmouseup = () => { drag = null; svg.classList.remove('drag'); setTimeout(() => { G.moved = false; }, 0); };
 
-  const zoom = k => { if (!G.view) return; const v = G.view, nw = v.w * k, nh = v.h * k; v.x += (v.w - nw) / 2; v.y += (v.h - nh) / 2; v.w = nw; v.h = nh; applySvgView(svg); };
+  const zoom = k => { if (!G.view) return; const v = G.view, nw = lgClamp(v.w * k, 180, G.box.w * 5), nh = v.h * nw / v.w; v.x += (v.w - nw) / 2; v.y += (v.h - nh) / 2; v.w = nw; v.h = nh; applySvgView(svg); };
   document.getElementById('zin').onclick = () => zoom(1 / 1.25);
   document.getElementById('zout').onclick = () => zoom(1.25);
   document.getElementById('z100').onclick = () => { if (!G.box) return; const r = svg.getBoundingClientRect(); G.view = { x: G.box.x, y: G.box.y, w: r.width || 960, h: r.height || 600 }; applySvgView(svg); };
   document.getElementById('zfit').onclick = () => { G.view = null; G.boxKey = ''; renderGraphView(); };
 
   root.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => {
-    G.mode = b.dataset.gm;
+    exitIntro(); G.mode = b.dataset.gm;
     if (G.mode === 'mm' && G.sel && BY[G.sel]) {
       G.center = G.sel;
       if (!G.hist.includes(G.sel)) G.hist = [G.sel];
     }
     G.view = null; G.boxKey = ''; renderGraphView();
   });
-  root.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { G.lens = b.dataset.gl; G.view = null; G.boxKey = ''; renderGraphView(); });
-  const cSel = document.getElementById('gCenterSel'); if (cSel) cSel.onchange = () => { G.center = cSel.value; G.sel = cSel.value; G.view = null; G.boxKey = ''; renderGraphView(); };
-  document.getElementById('gEditBtn').onclick = () => { G.edit = !G.edit; G.pickFrom = null; renderGraphView(); };
+  root.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { exitIntro(); G.mode = 'full'; G.lens = b.dataset.gl; G.view = null; G.boxKey = ''; renderGraphView(); });
+  const cSel = document.getElementById('gCenterSel'); if (cSel) { cSel.onchange = () => { G.center = cSel.value; G.sel = cSel.value; G.view = null; G.boxKey = ''; renderGraphView(); }; enhanceGlassSelect(cSel, '聚焦中心节点'); }
+  document.getElementById('gEditBtn').onclick = () => { exitIntro(); G.edit = !G.edit; G.pickFrom = null; if (G.edit) G.mode = 'full'; renderGraphView(); };
   document.getElementById('gInspToggle').onclick = () => { G.inspOpen = !G.inspOpen; G.view = null; G.boxKey = ''; renderGraphView(); };
+  const gfInp = document.getElementById('gFindInp');
+  if (gfInp) {
+    gfInp.oninput = () => { G.findQ = gfInp.value; };
+    gfInp.onkeydown = ev => {
+      if (ev.key === 'Escape') { G.findQ = ''; gfInp.value = ''; gfInp.blur(); return; }
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const q = gfInp.value.trim().toLowerCase();
+      if (!q) return;
+      const scored = ENT.map(e => {
+        const name = shortName(e).toLowerCase();
+        const hay = `${name} ${(e.platform || '').toLowerCase()} ${(e.loginName || '').toLowerCase()} ${(e.sub || '').toLowerCase()} ${(e.note || '').toLowerCase()}`;
+        const score = name === q ? 3 : name.startsWith(q) ? 2 : hay.includes(q) ? 1 : 0;
+        return { e, score };
+      }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+      const hit = scored[0]?.e;
+      if (!hit) return showToast('关系图里没找到匹配的节点');
+      if (hit.fam && hit.fam !== 'other') G.foldOne[`${hit.col}:${hit.fam}`] = false;
+      exitIntro();
+      if (G.edit) return handleLinkPick(hit.id);
+      G.sel = hit.id; G.inspOpen = true;
+      if (innerWidth < 900) G.mode = 'mm';
+      if (G.mode === 'mm') {
+        G.center = hit.id;
+        if (!G.hist.includes(hit.id)) G.hist.push(hit.id);
+        G.view = null; G.boxKey = '';
+        renderGraphView();
+      } else {
+        renderGraphView();
+        const p = G.pos?.[hit.id];
+        const svgNow = document.getElementById('g');
+        if (p && svgNow && G.view) {
+          const nw = Math.min(G.view.w, svgNow.clientWidth * 1.35), nh = nw * G.view.h / G.view.w;
+          G.view = { x: p[0] + 118 - nw / 2, y: p[1] + 25 - nh / 2, w: nw, h: nh };
+          applySvgView(svgNow);
+          const gNode = svgNow.querySelector(`.gnode[data-gid="${CSS.escape(hit.id)}"]`);
+          if (gNode) { gNode.classList.add('is-pulse'); setTimeout(() => gNode.classList.remove('is-pulse'), 950); }
+        }
+      }
+      showToast(`已定位到「${shortName(hit)}」`);
+    };
+  }
   const cf = document.getElementById('crumbFull'); if (cf) cf.onclick = () => { G.mode = 'full'; G.view = null; G.boxKey = ''; renderGraphView(); };
   root.querySelectorAll('[data-crumb]').forEach(b => b.onclick = () => { G.center = b.dataset.crumb; G.sel = G.center; G.view = null; G.boxKey = ''; renderGraphView(); });
 
@@ -5256,16 +6056,30 @@ function renderGraphView() {
   }
   fb.onclick = e => {
     e.stopPropagation();
+    if (G.tour || G.mode === 'mm') { exitIntro(); G.mode = 'full'; G.view = null; renderGraphView(); document.getElementById('gFilterBtn').click(); return; }
     togglePop27('gFilterPop', fb, `
+      ${innerWidth < 900 ? `<div class="pop-sec">显示关系</div>
+      <div class="seg">${[['all','全部'],['login','登录'],['sole','单点'],['paynet','付款与网络']].map(([k,t]) => `<button class="${k === G.lens ? 'on' : ''}" data-lens="${k}">${t}</button>`).join('')}</div>` : ''}
       <div class="pop-sec">区域筛选</div>
       <div class="seg">${Object.entries(REG).map(([k, t]) => `<button type="button" class="${G.region === k ? 'on' : ''}" data-greg="${k}">${t}</button>`).join('')}</div>
       <div class="pop-sec">画面选项</div>
+      <label class="tog"><input type="checkbox" id="gfIcons" ${G.iconZoom ? 'checked' : ''}> 缩远时自动收为图标</label>
       <label class="tog"><input type="checkbox" id="gfDeep" ${G.deepChain ? 'checked' : ''}> 显示整条上下游链</label>
       <label class="tog"><input type="checkbox" id="gfFold" ${G.fold ? 'checked' : ''}> 同平台多个号收起</label>
       <label class="tog"><input type="checkbox" id="gfBase" ${G.showBaseLinks ? 'checked' : ''}> 显示设备内部连线</label>
       <label class="tog"><input type="checkbox" id="gfArch" ${SHOW_ARCHIVED_ON_GRAPH ? 'checked' : ''}> 显示已封 / 已注销账号</label>
     `, pop => {
+      pop.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => {
+        G.lens = b.dataset.lens; G.view = null;
+        pop.querySelectorAll('[data-lens]').forEach(el => el.classList.toggle('on',el === b));
+        renderGraphView();
+      });
       pop.querySelectorAll('[data-greg]').forEach(b => b.onclick = () => { G.region = b.dataset.greg; pop.querySelectorAll('[data-greg]').forEach(x => x.classList.toggle('on', x === b)); G.view = null; renderGraphView(); });
+      pop.querySelector('#gfIcons').onchange = ev => {
+        G.iconZoom = ev.target.checked;
+        localStorage.setItem('lf27.iconZoom',G.iconZoom ? 'on' : 'off');
+        applySvgView(document.getElementById('g'));
+      };
       pop.querySelector('#gfDeep').onchange = ev => { G.deepChain = ev.target.checked; renderGraphView(); };
       pop.querySelector('#gfFold').onchange = ev => { G.fold = ev.target.checked; G.foldOne = {}; G.view = null; renderGraphView(); };
       pop.querySelector('#gfBase').onchange = ev => { G.showBaseLinks = ev.target.checked; renderGraphView(); };
@@ -5274,7 +6088,7 @@ function renderGraphView() {
   };
 
   // 右侧详情绑定
-  const ih = document.getElementById('inspHideBtn'); if (ih) ih.onclick = () => { G.inspOpen = false; G.view = null; G.boxKey = ''; renderGraphView(); };
+  const ih = document.getElementById('inspHideBtn'); if (ih) ih.onclick = () => { G.sel = null; G.expanded = false; renderGraphView(); };
   const iu = document.getElementById('inspUnfoldBtn'); if (iu && G.sel) iu.onclick = () => { G.foldOne[G.sel.slice(2)] = false; renderGraphView(); };
   const ifb = document.getElementById('inspFocusBtn'); if (ifb && G.sel) ifb.onclick = () => { if (G.mode === 'mm' && G.center === G.sel) G.mode = 'full'; else { G.mode = 'mm'; G.center = G.sel; G.hist = [G.sel]; } G.view = null; G.boxKey = ''; renderGraphView(); };
   const idb = document.getElementById('inspDrawerBtn'); if (idb && G.sel) idb.onclick = () => openAccountDrawer(G.sel, 'rel');
@@ -5490,8 +6304,9 @@ function renderAccountDrawer() {
             <div class="insp-kv-val">${curPayEnt ? `${hIcon(iconKey(curPayEnt), 16)}<span class="cjump" data-drjump="${esc(curPayEnt.id)}" style="cursor:pointer;overflow:hidden;text-overflow:ellipsis">${esc(curPayEnt.isAcc ? payMediatorLabel(curPayEnt) : labelOf(curPayEnt))}</span>` : '<span class="mute">免费 / 不绑卡</span>'}</div>
             <button type="button" class="btn sm ghost" id="drPayPickBtn" style="min-height:26px;padding:2px 8px">更换</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 74px 64px 82px;gap:6px">
+          <div style="display:grid;grid-template-columns:minmax(72px,1fr) 64px 72px 58px 82px;gap:6px">
             <select id="drPlanType" class="compact">${PLAN_TYPES.map(t => `<option ${(pl.type || '免费') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <select id="drPlanCurrency" class="compact" aria-label="币种">${['¥', 'US$', 'HK$', '€', '£'].map(c => `<option value="${c}" ${(pl.currency || (n.region === 'cn' ? '¥' : 'US$')) === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
             <input type="text" id="drPlanPrice" value="${esc(pl.price || '')}" placeholder="金额">
             <select id="drPlanCycle" class="compact">${['月', '年', '次'].map(c => `<option value="${c}" ${(pl.cycle || '月') === c ? 'selected' : ''}>/${c}</option>`).join('')}</select>
             <input type="text" id="drPlanDay" value="${esc(pl.renewDay || '')}" placeholder="MM-DD">
@@ -5644,9 +6459,14 @@ function renderAccountDrawer() {
       };
       const savePlan = () => commit(`更新 ${shortName(n)} 费用设置`, d => {
         const a = findAccRaw(d, id); if (!a) return;
-        a.plan = { ...(a.plan || {}), type: document.getElementById('drPlanType').value, price: document.getElementById('drPlanPrice').value.trim(), cycle: document.getElementById('drPlanCycle').value, renewDay: document.getElementById('drPlanDay').value.trim() };
+        const typeVal = document.getElementById('drPlanType').value;
+        const curVal = document.getElementById('drPlanCurrency')?.value || (a.region === 'cn' ? '¥' : 'US$');
+        const priceVal = document.getElementById('drPlanPrice').value.trim();
+        const cycleVal = document.getElementById('drPlanCycle').value;
+        const dayVal = document.getElementById('drPlanDay').value.trim();
+        a.plan = { ...(a.plan || {}), type: typeVal, currency: curVal, price: priceVal, cycle: cycleVal, renewDay: dayVal };
       });
-      ['drPlanType', 'drPlanPrice', 'drPlanCycle', 'drPlanDay'].forEach(pid => { const el = document.getElementById(pid); if (el) el.onchange = savePlan; });
+      ['drPlanType', 'drPlanCurrency', 'drPlanPrice', 'drPlanCycle', 'drPlanDay'].forEach(pid => { const el = document.getElementById(pid); if (el) el.onchange = savePlan; });
       const nsB = document.getElementById('drNetPickBtn'); if (nsB) nsB.onclick = e => {
         e.stopPropagation();
         openRelationPickerPopover(nsB, {
@@ -6294,6 +7114,7 @@ function renderDsw() {
   if (localStorage.getItem('lf27.data.copy')) opts.unshift(['copy', '快照的可编辑副本']);
   if (DATA === 'snapshot') opts.unshift(['snapshot', '只读快照']);
   el.innerHTML = opts.map(([k, t]) => `<option value="${k}" ${DATA === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  enhanceGlassSelect(el, '切换档案');
 }
 
 function renderAll() {
@@ -6328,7 +7149,9 @@ document.querySelectorAll('.nav-tab').forEach(t => {
 });
 document.getElementById('undoBtn').onclick = undoLast;
 document.getElementById('redoBtn').onclick = redoLast;
-document.getElementById('dswSel').onchange = e => useData(e.target.value);
+const _dswSel = document.getElementById('dswSel');
+_dswSel.onchange = e => useData(e.target.value);
+enhanceGlassSelect(_dswSel, '切换档案');
 document.getElementById('addBtn').onclick = () => {
   if (['heavy', 'light'].includes(DATA)) useData('mine');
   openAddDialog();
@@ -6348,11 +7171,11 @@ document.getElementById('mobMoreBtn').onclick = e => {
   const isD = document.documentElement.dataset.theme === 'dark';
   const pal = PALETTES.find(p => p.id === (document.documentElement.dataset.palette || DEFAULT_PALETTE)) || PALETTES[0];
   togglePop27('mobMorePop', btn, `
-    <button type="button" class="pop-item" data-mm="cmd"><span>🔍 全站 1 秒快查</span></button>
+    <button type="button" class="pop-item" data-mm="cmd"><span>搜索账号与平台</span></button>
     <button type="button" class="pop-item" data-mm="pal"><span><span class="pal-dot" style="margin-right:6px;vertical-align:-2px"></span>外观与色卡（${esc(pal.name)}）</span></button>
     <button type="button" class="pop-item" data-mm="theme"><span>${isD ? '☀ 切到浅色' : '☾ 切到纯黑深色'}</span></button>
-    <button type="button" class="pop-item" data-mm="bk"><span>⇅ 备份 / 恢复与撤销记录</span></button>
-    <button type="button" class="pop-item" data-mm="ab"><span>? 说明与名词解释</span></button>
+    <button type="button" class="pop-item" data-mm="bk"><span>备份与恢复</span></button>
+    <button type="button" class="pop-item" data-mm="ab"><span>使用指南</span></button>
   `, (pop, close) => pop.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => {
     close();
     const m = b.dataset.mm;
@@ -6373,8 +7196,24 @@ window.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdDialog(); return; }
   const tag = (document.activeElement?.tagName || '').toUpperCase();
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoLast(); }
-  else if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')) { e.preventDefault(); redoLast(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoLast(); return; }
+  if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')) { e.preventDefault(); redoLast(); return; }
+  if (APP.tab === 'graph' && !document.querySelector('dialog[open]') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    const k = e.key;
+    if (k === '/') { e.preventDefault(); const inp = document.getElementById('gFindInp'); if (inp) { inp.focus(); inp.select(); } }
+    else if (k === '+' || k === '=') { e.preventDefault(); document.getElementById('zin')?.click(); }
+    else if (k === '-' || k === '_') { e.preventDefault(); document.getElementById('zout')?.click(); }
+    else if (k === '0') { e.preventDefault(); document.getElementById('zfit')?.click(); }
+    else if (k.toLowerCase() === 'f') {
+      e.preventDefault();
+      exitIntro();
+      G.mode = G.mode === 'full' ? 'mm' : 'full';
+      if (G.mode === 'mm' && G.sel && BY[G.sel]) { G.center = G.sel; if (!G.hist.includes(G.sel)) G.hist = [G.sel]; }
+      G.view = null; G.boxKey = ''; renderGraphView();
+    } else if (k === 'Escape' && G.edit) {
+      e.preventDefault(); G.edit = false; G.pickFrom = null; renderGraphView();
+    }
+  }
 });
 document.querySelectorAll('dialog').forEach(dlg => {
   if (dlg.getAttribute('closedby') !== 'any') return;
@@ -6398,7 +7237,7 @@ renderMeView = function () {
   if (APP.meSub !== 'accs') return;
   const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
   if (!accs.length) return;
-  root.querySelector('.me-top')?.insertAdjacentHTML('afterend',
+  root.insertAdjacentHTML('beforeend',
     `<details class="me-overview"><summary>档案统计</summary>${meStats29(accs)}</details>`);
   root.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
 };
@@ -6432,9 +7271,9 @@ function meStats29(accs) {
   const c3 = `<div class="sc29 lg"><h3>它一出事，牵连最多</h3>${top.map(([id, n]) => `
       <button type="button" class="hb29" data-mst="${esc(id)}">${hIcon(iconKey(BY[id]), 20)}<span class="hb29-n">${esc(shortName(BY[id]))}</span><span class="hb29-t"><i style="width:${n / max3 * 100}%"></i></span><b>${n}</b></button>`).join('') || '<p class="mute29">没有号靠别的号登录</p>'}</div>`;
 
-  // 4 每月花费
+  // 4 每月花费（与订阅日历同源，含付费与共享车）
   const toUsd = { 'US$': 1, '$': 1, 'HK$': 0.128, '¥': 0.14, '€': 1.08, '£': 1.27 };
-  const spend = accs.filter(a => a.plan?.type === '付费' && a.plan.price).map(a => {
+  const spend = accs.filter(a => recurringPlan(a) && +a.plan.price > 0).map(a => {
     const m = Number(a.plan.price) * (a.plan.cycle === '年' ? 1 / 12 : 1);
     return { a, m, usd: m * (toUsd[a.plan.currency] ?? 1) };
   }).sort((x, y) => y.usd - x.usd);
@@ -6502,7 +7341,13 @@ renderDrillView = function () {
   const order = { dead: 0, save: 1, minor: 2 };
   hits.sort((a, b) => order[a.tier] - order[b.tier]);
   const n = t => hits.filter(h => h.tier === t).length;
-  const money = hits.filter(h => h.tier !== 'save' && BY[h.id]?.plan?.type === '付费').map(h => BY[h.id].plan).reduce((m, p) => { m[p.currency || ''] = (m[p.currency || ''] || 0) + Number(p.price || 0); return m; }, {});
+  const money = hits.filter(h => h.tier !== 'save' && ['付费', '共享车'].includes(BY[h.id]?.plan?.type) && BY[h.id]?.plan?.price)
+    .map(h => BY[h.id].plan)
+    .reduce((m, p) => {
+      const monthly = Number(p.price || 0) * (p.cycle === '年' ? 1 / 12 : 1);
+      m[p.currency || ''] = (m[p.currency || ''] || 0) + monthly;
+      return m;
+    }, {});
   const moneyTxt = Object.entries(money).map(([c, v]) => c + Math.round(v)).join(' + ');
   const sel = hits.find(h => h.key === DRILL_STATE.selKey) || hits[0] || null;
   DRILL_STATE.selKey = sel?.key || null;
@@ -6511,14 +7356,18 @@ renderDrillView = function () {
 
   root.innerHTML = `<div class="dr29">
     <div class="dr29-top">
-      <div class="seg29 big"><button type="button" class="on" data-dmode="sim">假如出事</button><button type="button" data-dmode="change">换绑清单</button></div>
+      <div class="seg29 big"><button type="button" class="on" data-dmode="sim">假如出事</button><button type="button" data-dmode="change">换绑清单</button></div><button class="btn sm" data-assist="loss" data-ref="${esc(picked[0])}">问助手怎么恢复</button>
     </div>
+    <details class="scenario-pick lg" ${DRILL_STATE.choosing || !picked.length ? 'open' : ''}>
+      <summary>${hIcon(iconKey(BY[picked[0]] || {}),28)}<b>${esc(originName || '选择对象')}</b><span>${esc(DKIND.find(x=>x[0]===kind)?.[1])}　⌄</span></summary>
     <h2 class="dr29-h">出了什么事</h2>
     <div class="opt29">${DKIND.filter(([k]) => counts[k]).map(([k, t]) => `<button type="button" class="ochip29 lg ${k === kind ? 'on' : ''}" data-dk="${k}"><span>${t}</span></button>`).join('')}</div>
     <h2 class="dr29-h">是哪个${col !== 'acc' ? '<em>可以多选</em>' : ''}</h2>
     <div class="opt29">${cands.filter((c, i) => DRILL_STATE.allC || i < 12 || picked.includes(c.id)).map(c => `<button type="button" class="ochip29 lg ${picked.includes(c.id) ? 'on' : ''}" data-dc="${esc(c.id)}">${hIcon(iconKey(c), 22)}<span>${esc(shortName(c))}</span></button>`).join('')}${cands.length > 12 ? `<button type="button" class="ochip29 lg more" id="dr29More"><span>${DRILL_STATE.allC ? '收起' : `还有 ${cands.length - 12} 个`}</span></button>` : ''}</div>
     ${scopes.length > 1 ? `<div class="seg29">${scopes.map(([k, t]) => `<button type="button" class="${k === DRILL_STATE.banScope ? 'on' : ''}" data-dsc="${k}">${esc(t)}</button>`).join('')}</div>` : ''}
 
+      <button class="btn sm blue" id="runScenario">查看影响</button>
+    </details>
     <div class="stat29 lg dr29-stat">
       <div class="red"><b>${n('dead')}</b><span>登录中断</span></div>
       <div class="orange"><b>${n('save')}</b><span>可尝试找回</span></div>
@@ -6545,9 +7394,22 @@ renderDrillView = function () {
         ${sel.id && BY[sel.id] ? `<button type="button" class="cta29" id="dr29Open">核对 ${esc(sel.title)} 的登录和找回方式</button>` : ''}`
       : '<p class="mute29">选一个受影响的号，看它怎么办。</p>'}</div>
     </div>
-    ${picked.some(id => BY[id]) ? '<button type="button" class="btn sm" id="copyRescueContext">复制影响清单给助手</button>' : ''}
+    ${picked.some(id => BY[id]) ? `<div class="dr29-actions"><button type="button" class="btn sm" id="copyRescueContext">复制影响清单给助手</button><button type="button" class="btn sm blue" id="exportRescueCard">导出离线急救卡</button></div>` : ''}
   </div>`;
 
+  const selector = root.querySelector('.scenario-pick');
+  selector.ontoggle = () => { if (selector.isConnected) DRILL_STATE.choosing = selector.open; };
+  root.querySelector('#runScenario').onclick = () => { selector.open = false; DRILL_STATE.choosing = false; };
+  const expRescue = root.querySelector('#exportRescueCard');
+  if (expRescue) {
+    expRescue.onclick = () => downloadOfflineRescueCard({
+      title: `${originName} ${col === 'acc' ? '被封' : '失效'}`,
+      kindLabel: DKIND.find(x => x[0] === kind)?.[1] || '',
+      moneyTxt,
+      counts: { dead: n('dead'), save: n('save'), minor: n('minor'), ok: okN },
+      hits
+    });
+  }
   const copyRescue = root.querySelector('#copyRescueContext');
   if (copyRescue) {
     guideMark('drill');
@@ -6561,10 +7423,10 @@ renderDrillView = function () {
   }
 
   root.querySelectorAll('[data-dmode]').forEach(b => b.onclick = () => { DRILL_STATE.mode = b.dataset.dmode; renderDrillView(); });
-  root.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { DRILL_STATE.k29 = b.dataset.dk; DRILL_STATE.dsel = []; DRILL_STATE.banScope = 'all'; DRILL_STATE.selKey = null; renderDrillView(); });
+  root.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { DRILL_STATE.choosing = true; DRILL_STATE.k29 = b.dataset.dk; DRILL_STATE.dsel = []; DRILL_STATE.banScope = 'all'; DRILL_STATE.selKey = null; renderDrillView(); });
   root.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => {
     const id = b.dataset.dc; DRILL_STATE.selKey = null;
-    if (col === 'acc') { DRILL_STATE.banId = id; DRILL_STATE.banScope = 'all'; }
+    if (col === 'acc') { DRILL_STATE.choosing = false; DRILL_STATE.banId = id; DRILL_STATE.banScope = 'all'; }
     else DRILL_STATE.dsel = DRILL_STATE.dsel.includes(id) ? (DRILL_STATE.dsel.length > 1 ? DRILL_STATE.dsel.filter(x => x !== id) : DRILL_STATE.dsel) : [...DRILL_STATE.dsel, id];
     renderDrillView();
   });
@@ -6639,183 +7501,84 @@ function drillSvg29(origin, hits, sel, okN) {
   return `<svg class="dsvg29" viewBox="0 0 ${W} ${H}" width="100%" style="max-height:${Math.max(320, H)}px">${s}</svg>`;
 }
 
-/* ==================== V4 Liquid Glass Sliding Indicator (Nav & Segmented) ==================== */
-const liquidGroups = '#navTabs, .seg, .seg29, .mode-seg';
-const liquidThumbs = new WeakMap();
-const lensMap = document.getElementById('lf-lens-map');
-let lensSize;
-function updateLiquidLens(width, height) {
-  const key = `${width}x${height}`;
-  if (key === lensSize) return;
-  const canvas = Object.assign(document.createElement('canvas'), { width, height });
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const map = context.createImageData(width, height);
-  const radius = Math.min(width, height) / 2;
-  const distance = (x, y) => {
-    const dx = Math.abs(x - width / 2) - width / 2 + radius;
-    const dy = Math.abs(y - height / 2) - height / 2 + radius;
-    return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - radius;
-  };
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      const strength = 102 * Math.max(0, 1 - Math.abs(distance(x, y)) / 9);
-      map.data[i] = 128 - strength * (distance(x + .5, y) - distance(x - .5, y));
-      map.data[i + 1] = 128 - strength * (distance(x, y + .5) - distance(x, y - .5));
-      map.data[i + 3] = 255;
+/* ---------- 离线可打印急救卡（零密码、断网可查、支持一键打印/存 PDF） ---------- */
+function buildOfflineRescueCardHtml(simCtx = null) {
+  buildGraphIfNeeded(CUR);
+  const ds = CUR || {};
+  const activeAccs = (ds.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
+  const radarCands = ENT.filter(e => (!e.isAcc && ['phone', 'mail', 'otp', 'pay', 'dev'].includes(e.cat) && !e.attrs?.retired) || (e.isAcc && e.isIdp && (e.lifecycle || 'active') === 'active'));
+  const radarTop = radarCands.map(ent => {
+    const { res } = simulateLoss([ent.id]);
+    let dead = 0, total = 0;
+    const names = [];
+    for (const k of Object.keys(res)) {
+      if (k === ent.id || res[k].lv === 'ok') continue;
+      total++;
+      if (res[k].lv === 'lost' || res[k].lv === 'appeal') dead++;
+      if (names.length < 8) names.push(shortName(BY[k] || { name: k }));
     }
-  }
-  context.putImageData(map, 0, 0);
-  lensMap.setAttribute('href', canvas.toDataURL());
-  lensSize = key;
+    return { ent, dead, total, names };
+  }).filter(x => x.total > 0).sort((a, b) => (b.dead - a.dead) || (b.total - a.total)).slice(0, 5);
+
+  const paidSubs = activeAccs.filter(a => ['付费', '共享车'].includes(a.plan?.type) && a.plan?.price);
+  const redIssues = allIssuesUnified(ds).filter(x => x.lv === 'red').slice(0, 12);
+  const payHint = a => {
+    const curPay = (a.pays || []).find(p => p.cur);
+    const pEnt = curPay ? BY[curPay.ref] : null;
+    if (!pEnt) return '未登记扣款渠道';
+    if (pEnt.isAcc && pEnt.fam === 'apple') return `Apple ID (${shortName(pEnt)}) · iPhone 设置→Apple ID→订阅`;
+    if (pEnt.isAcc && pEnt.fam === 'google') return `Google Play (${shortName(pEnt)}) · 商店→付款和订阅`;
+    return `${shortName(pEnt)} · 官网账单页取消`;
+  };
+  const dt = today();
+  const simSec = simCtx ? `<section>
+    <h2>一、当前模拟事故：${esc(simCtx.title)}</h2>
+    <p class="meta">登录中断 <b>${simCtx.counts.dead}</b> · 可尝试找回 <b>${simCtx.counts.save}</b> · 受点影响 <b>${simCtx.counts.minor}</b> · 未见影响 <b>${simCtx.counts.ok}</b>${simCtx.moneyTxt ? ` · 每月受影响订阅 <b>${esc(simCtx.moneyTxt)}</b>` : ''}</p>
+    ${simCtx.hits.length ? `<table><thead><tr><th>受影响账号</th><th>分级</th><th>原因</th><th>优先动作</th></tr></thead><tbody>${simCtx.hits.map(h => `<tr><td><b>${esc(h.title)}</b></td><td>${esc(TIER[h.tier]?.[0] || h.tier)} (${esc(h.sub)})</td><td>${esc(h.why || '—')}</td><td>${esc(h.step || '核对备用登录与官方申诉入口')}</td></tr>`).join('')}</tbody></table>` : '<p>已记录关系中未见受影响账号。</p>'}
+  </section>` : '';
+
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生命线 Lifeline · 离线急救卡 (${dt})</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;max-width:920px;margin:24px auto;padding:0 18px 40px;color:#111827;line-height:1.55;background:#f8fafc}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px}
+  h1{margin:0;font-size:22px} h2{font-size:16px;margin:20px 0 8px;border-left:4px solid #0071e3;padding-left:8px}
+  .warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:8px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
+  .meta{color:#475569;font-size:13.5px;margin:0 0 10px}
+  section{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid #e2e8f0;padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#f1f5f9;font-weight:700}
+  .pbtn{padding:8px 16px;border-radius:999px;border:0;background:#0071e3;color:#fff;font-weight:700;cursor:pointer}
+  @media print{body{background:#fff;margin:0;padding:12px} .pbtn{display:none} section{border:1px solid #cbd5e1}}
+</style></head><body>
+<div class="top"><div><h1>生命线 · 个人账号离线急救卡</h1><div class="meta">生成日期：${dt} · 在用账号 ${activeAccs.length} 个 · 底层资产 ${(ds.bases || []).length} 项</div></div><button class="pbtn" onclick="window.print()">打印 / 另存 PDF</button></div>
+<div class="warn">隐私声明：本急救卡仅含别名、依赖关系与止损动作，不含任何密码、验证码或完整证件/卡号；断网可用，建议存放在 U 盘或另一台设备。</div>
+${simSec}
+<section><h2>${simCtx ? '二' : '一'}、最怕出事的单点清单（按实算影响排名）</h2>
+${radarTop.length ? `<table><thead><tr><th>#</th><th>单点资产 / 主号</th><th>波及账号数</th><th>直接进不去</th><th>主要依赖账号</th></tr></thead><tbody>${radarTop.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(shortName(r.ent))}</b></td><td>${r.total}</td><td>${r.dead}</td><td>${esc(r.names.join('、'))}${r.total > r.names.length ? ' 等' : ''}</td></tr>`).join('')}</tbody></table>` : '<p>暂无高风险单点。</p>'}</section>
+<section><h2>${simCtx ? '三' : '二'}、付费订阅与快速退订入口（${paidSubs.length} 项）</h2>
+${paidSubs.length ? `<table><thead><tr><th>服务</th><th>金额 / 周期</th><th>续费日</th><th>扣款与退订路径</th></tr></thead><tbody>${paidSubs.map(a => `<tr><td><b>${esc(shortName(a))}</b>${a.plan?.cancelIntent === 'cancel' ? '（计划退订）' : ''}</td><td>${esc((a.plan.currency || '') + a.plan.price)} / ${esc(a.plan.cycle || '月')}</td><td>${a.plan.renewDay ? `每月 ${a.plan.renewDay} 号` : '未记'}</td><td>${esc(payHint(a))}</td></tr>`).join('')}</tbody></table>` : '<p>当前未登记付费订阅。</p>'}</section>
+<section><h2>${simCtx ? '四' : '三'}、当前红线隐患（优先加固）</h2>
+${redIssues.length ? `<table><thead><tr><th>账号 / 资产</th><th>风险</th><th>建议动作</th></tr></thead><tbody>${redIssues.map(it => `<tr><td><b>${esc(shortName(BY[it.id] || { name: it.id }))}</b></td><td>${esc(it.title)}</td><td>${esc(it.act)}</td></tr>`).join('')}</tbody></table>` : '<p>当前没有红线隐患。</p>'}</section>
+</body></html>`;
 }
 
-function attachLiquidThumb(container) {
-  const thumb = document.createElement('span');
-  thumb.className = 'lg-thumb';
-  thumb.setAttribute('aria-hidden', 'true');
-  container.classList.add('has-lg-thumb');
-  container.prepend(thumb);
-  const isNav = container.id === 'navTabs';
-  let press;
-  let suppressClick = false;
-  const place = (item, axis, center) => {
-    thumb.style.width = `${item.offsetWidth}px`;
-    thumb.style.height = `${item.offsetHeight}px`;
-    const x = axis === 'x' ? center - item.offsetWidth / 2 : item.offsetLeft;
-    const y = axis === 'y' ? center - item.offsetHeight / 2 : item.offsetTop;
-    thumb.style.transform = `translate3d(${x}px, ${y}px, 0) scale(var(--lg-scale, 1))`;
-    thumb.classList.add('ready');
-  };
-  const buttons = () => [...container.querySelectorAll(':scope > button')];
-  const sync = () => {
-    if (press) return;
-    const items = buttons();
-    for (const item of items) {
-      const selected = item.classList.contains('on');
-      if (isNav) {
-        if (selected) item.setAttribute('aria-current', 'page');
-        else item.removeAttribute('aria-current');
-        if (!item.hasAttribute('aria-label')) item.setAttribute('aria-label', item.querySelector('span').textContent);
-      } else item.setAttribute('aria-pressed', String(selected));
-    }
-    const selected = items.find(item => item.classList.contains('on') && item.offsetWidth);
-    if (selected) place(selected);
-    else thumb.classList.remove('ready');
-  };
-  liquidThumbs.set(container, sync);
-  container.addEventListener('pointerdown', (e) => {
-    const item = e.target.closest('button');
-    if (!e.isPrimary || e.button !== 0 || item?.parentElement !== container || item.disabled) return;
-    suppressClick = false;
-    const axis = isNav && matchMedia('(min-width: 900px)').matches ? 'y' : 'x';
-    const coordinate = axis === 'y' ? e.clientY : e.clientX;
-    press = { id: e.pointerId, axis, coordinate, item, over: item, moved: false,
-      items: buttons().filter(button => !button.disabled && button.offsetWidth) };
-    updateLiquidLens(item.offsetWidth, item.offsetHeight);
-    thumb.classList.add('is-dragging');
-    item.classList.add('lg-over');
-    place(item);
-  });
-  container.addEventListener('pointermove', (e) => {
-    if (press?.id !== e.pointerId) return;
-    const { axis, coordinate, items } = press;
-    const vertical = axis === 'y';
-    const point = vertical ? e.clientY : e.clientX;
-    if (!press.moved) {
-      if (Math.abs(point - coordinate) < 5) return;
-      press.moved = true;
-      container.setPointerCapture(e.pointerId);
-      container.classList.add('lg-follow');
-    }
-    const rect = container.getBoundingClientRect();
-    const local = vertical ? point - rect.top - container.clientTop + container.scrollTop
-      : point - rect.left - container.clientLeft + container.scrollLeft;
-    const center = item => vertical ? item.offsetTop + item.offsetHeight / 2 : item.offsetLeft + item.offsetWidth / 2;
-    const nearest = items.reduce((best, item) => Math.abs(center(item) - local) < Math.abs(center(best) - local) ? item : best);
-    if (nearest !== press.over) {
-      press.over.classList.remove('lg-over');
-      press.over = nearest;
-      nearest.classList.add('lg-over');
-    }
-    place(nearest, axis, Math.max(center(items[0]), Math.min(center(items.at(-1)), local)));
-  });
-  function endPress(e) {
-    if (press?.id !== e.pointerId) return;
-    if (e.type === 'lostpointercapture' && e.target !== container) return;
-    const { moved, over } = press;
-    if (e.type === 'pointerleave' && moved) return;
-    press = null;
-    thumb.classList.remove('is-dragging');
-    container.classList.remove('lg-follow');
-    over.classList.remove('lg-over');
-    suppressClick = moved;
-    if (moved && e.type === 'pointerup') {
-      const from = thumb.getBoundingClientRect();
-      const scope = container.closest('.view, dialog, .pop27');
-      const option = [...over.attributes].find(attr => attr.name.startsWith('data-'));
-      over.focus({ preventScroll: true });
-      over.click();
-      if (!over.isConnected && scope && option) {
-        const replacement = scope.querySelector(`button[${option.name}="${CSS.escape(option.value)}"]`);
-        const group = replacement?.parentElement;
-        if (group?.matches(liquidGroups)) {
-          (liquidThumbs.get(group) || attachLiquidThumb(group))();
-          replacement.focus({ preventScroll: true });
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const nextThumb = group.querySelector('.lg-thumb');
-            const to = nextThumb.getBoundingClientRect();
-            if (to.width) nextThumb.animate([
-              { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) ${nextThumb.style.transform}` },
-              { transform: nextThumb.style.transform },
-            ], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' });
-          }
-        }
-      }
-    }
-    sync();
-  }
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
-    container.addEventListener(event, endPress);
-  }
-  container.addEventListener('click', e => {
-    if (suppressClick && e.detail) {
-      suppressClick = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-  }, true);
-  return sync;
+function downloadOfflineRescueCard(simCtx = null) {
+  const html = buildOfflineRescueCardHtml(simCtx);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `生命线-离线急救卡-${today()}.html`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('✓ 已生成零密码离线急救卡 (.html)，断网可打开/打印');
 }
-function syncLiquidThumbs() {
-  document.querySelectorAll(liquidGroups).forEach(el => {
-    (liquidThumbs.get(el) || attachLiquidThumb(el))();
-  });
-}
-syncLiquidThumbs();
-let liquidFrame = 0;
-function scheduleLiquidThumbs() {
-  if (liquidFrame) return;
-  liquidFrame = requestAnimationFrame(() => {
-    liquidFrame = 0;
-    syncLiquidThumbs();
-  });
-}
-const _v4ThumbMo = new MutationObserver(records => {
-  if (records.some(({ type, target, addedNodes }) => type === 'attributes'
-    ? target.matches('.view, dialog, body') || (target.tagName === 'BUTTON' && target.parentElement?.matches(liquidGroups))
-    : [...addedNodes].some(node => node.nodeType === 1 && !node.matches('.lg-thumb')))) scheduleLiquidThumbs();
-});
-_v4ThumbMo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });
-window.addEventListener('resize', scheduleLiquidThumbs);
-if (typeof ResizeObserver === 'function') new ResizeObserver(scheduleLiquidThumbs).observe(document.getElementById('navTabs'));
-document.fonts.ready.then(scheduleLiquidThumbs);
 
 window.__LF_V27__ = {
   APP, KB_STATE, ME_STATE, RISK_STATE, TBL_STATE, DRILL_STATE, G, DRAWER,
   switchMainTab, openAccountDrawer, commit, undoLast, redoLast, allIssuesUnified,
-  findMatchingHardFix, collectReminders, simulateLoss, simulateBan,
+  findMatchingHardFix, collectReminders, simulateLoss, simulateBan, buildOfflineRescueCardHtml,
   smartParsePasteLines, analyzeBrowserCsv, applyTheme, applyPalette, setAppearanceMode, getAppearance, PALETTES,
   evaluateActionGuardrail, guardedCommit, loadR006, counterFor, get R006() { return R006; }, WIZ, openAddDialog, renderDrillView, renderKbView, renderGraphView, getCnRestriction, getPlatformRuleCapabilities,
   applyDel, useData, DEMOS, get EDGES() { return EDGES; },

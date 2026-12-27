@@ -1,18 +1,30 @@
 /* ==================== v29_profile_io: lifeline-profile/0.1 双向适配器 · 拖拽导入 · PWA ==================== */
   function guideGet() { try { return JSON.parse(localStorage.getItem('lf27.guide') || '{}'); } catch (e) { return {}; } }
   function guideMark(k) { try { const g = guideGet(); g[k] = 1; localStorage.setItem('lf27.guide', JSON.stringify(g)); } catch (e) { /* ignore */ } }
-  function openAssistant() {
+  function openAssistant(context = {}) {
     if (rejectSnapshotEdit()) return;
-    if (DATA !== 'copy' && DATA !== 'mine') useData('mine');
-    openBackupDialog('assistant');
+    if (DATA !== 'copy' && DATA !== 'mine') {
+      useData('mine');
+      context = { assist: context.assist };
+    }
+    openBackupDialog('assistant', context);
   }
 
-  function prepareAssistant(dlg, paste) {
+  function prepareAssistant(dlg, paste, context) {
     const profile = internalDSToProfile(CUR, 'full');
     const shape = JSON.stringify([profile.accounts.map(a => a.id), profile.assets.map(a => a.id), profile.links.map(linkKey)]);
     const previous = lget('assistant', {});
     const prefix = previous.shape === shape ? previous.prefix : 'ref' + Date.now().toString(36) + '_';
     const task = assistantTask(profile, prefix);
+    const focus = task.names.get(context?.ref);
+    const instruction = {
+      audit:'核对登录和找回方式，先问最重要的一个问题。',
+      loss:'梳理失效后的恢复顺序，分别说明已知条件和还需要确认的条件。',
+      move:'列出换绑顺序和不能直接停用的理由。逐项问我是否真的完成。',
+      bill:'帮我核对订阅来源、扣款渠道和取消入口，金额和日期由我自行补充，不猜测。',
+      link:'核对账号绑定，区分登录、找回和扣款，先问我哪一项需要调整。'
+    }[context?.assist];
+    if (instruction) task.prompt += `\n本次重点${focus ? '（' + focus + '）' : ''}：${instruction}只在我确认变更后生成更新。`;
     const count = task.names.size;
     const section = paste.closest('.field-blk');
     for (const block of dlg.querySelectorAll('.sh-body > .field-blk')) if (block !== section) block.style.display = 'none';
@@ -23,7 +35,7 @@
     const intro = document.createElement('div');
     intro.className = 'field-blk';
     intro.innerHTML = `<div class="field-hdr">${count ? '让助手帮你更新关系图' : '跟助手聊几句，画出第一张图'}</div>
-      <p class="why">复制到你常用的助手，再说一句「我的旧手机号用来找回工作邮箱」。不用安装插件，也不用给真实号码或密码。</p>
+      <p class="why">${instruction || '复制到常用助手，再说一句「我的旧手机号用来找回工作邮箱」。无需插件、真实号码或密码。'}</p>
       <button type="button" class="btn blue" id="assistantCopy">${count ? '复制任务和现有关系' : '复制建图任务'}</button>
       <p class="why">${count ? '含平台、入口类型和连线，用代号替代账号名称。' : '只复制整理说明。'}不会自动发送。</p>
       <details><summary>查看要复制的内容</summary><textarea readonly rows="5" aria-label="发给助手的内容" style="width:100%"></textarea></details>
@@ -284,7 +296,7 @@
   }
 
   // Upgrade openBackupDialog with lifeline-profile/0.1 import/export, clipboard copy & paste-to-render
-  openBackupDialog = function (mode) {
+  openBackupDialog = function (mode, context) {
     const assistant = mode === 'assistant';
     const dlg = document.getElementById('dlgBackup');
     const hist = lget('hist', []);
@@ -423,7 +435,7 @@
     };
     const paste = document.getElementById('bkPasteInp');
     const preview = document.getElementById('bkPatchPreview');
-    const task = assistant && prepareAssistant(dlg, paste);
+    const task = assistant && prepareAssistant(dlg, paste, context);
     const stored = localStorage.getItem(lsk('data'));
     paste.oninput = () => {
       preview.replaceChildren();
@@ -608,78 +620,315 @@
     }
   }
 
-  // Mobile-friendly floating focus bar + touch pan/pinch-zoom
-  function injectQuickFocusCss() {
-    if (document.getElementById('lfQuickFocusCss')) return;
-    const st = document.createElement('style');
-    st.id = 'lfQuickFocusCss';
-    st.textContent = `
-      .lf-qbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 20px);padding:5px 8px 5px 12px;border-radius:999px;background:var(--glass-card,rgba(255,255,255,.92));border:1px solid var(--line,rgba(15,23,42,.12));box-shadow:0 8px 24px rgba(15,23,42,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:12.5px}
-      .lf-qbar-name{font-weight:600;color:var(--ink,#0f172a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
-      .lf-qbar .btn{min-height:28px;padding:2px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
-      @media (max-width:640px){.lf-qbar{top:8px;bottom:auto;max-width:calc(100% - 16px)}.lf-qbar-name{max-width:110px}}
-    `;
-    document.head.appendChild(st);
+  function drawPocketFocus(svg,cid,incoming,outgoing) {
+    let paths = '', cards = '', labels = '';
+    function side(edges,up) {
+      const grouped = new Map();
+      for (const e of edges) {
+        const id = up ? e.a : e.b;
+        if (!grouped.has(id)) grouped.set(id,[]);
+        grouped.get(id).push(e);
+      }
+      const entries = [...grouped];
+      const rank = ([id,list]) => Number(G.losses.includes(id))*100 + Number(list.some(e => e.k === 'login' || e.k === 'viaAccount'))*10 + Number(!!BY[id].starred);
+      entries.sort((a,b) => rank(b)-rank(a));
+      if (!entries.length) return;
+      const y = up ? 36 : 266, line = up ? 20 : 350;
+      labels += `<text x="8" y="${line}" font-size="13" fill="var(--sub)">${up ? '它依赖的入口' : '依赖它的账号'}</text>`;
+      if (entries.length > 2) labels += `<g role="button" tabindex="0" data-more="${up ? 'up' : 'down'}">
+        <rect x="220" y="${line-20}" width="124" height="30" rx="15" fill="var(--blue-bg)"/>
+        <text x="282" y="${line}" text-anchor="middle" font-size="13" fill="var(--accent)">查看全部 ${entries.length} 项 ›</text></g>`;
+      entries.slice(0,2).forEach(([id,links],idx) => {
+        const x = entries.length === 1 ? 94 : idx ? 184 : 4;
+        const e = links[0], label = [...new Set(links.map(l => l.groupSize > 1 ? '组合登录' : l.k === 'viaAccount' ? '用它登录' : KNS[l.k] || l.k))].join(' · ');
+        const sx = x+81, tx = entries.length === 1 ? 175 : idx ? 224 : 126;
+        const d = up ? `M${sx},94 C${sx},130 ${tx},117 ${tx},148` : `M${tx},209 C${tx},242 ${sx},230 ${sx},263`;
+        paths += `<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="${d}" stroke="${edgeColor(e)}" marker-end="url(#mapArrow)" fill="none" stroke-width="2.1"/>`;
+        labels += `<text class="pocket-label" x="${(tx+sx)/2}" y="${up ? 126 : 240}" font-size="13" fill="var(--ink)" text-anchor="middle">${esc(label)}</text>`;
+        cards += drawCardSvg(id,BY[id],x,y,162,58,id === G.sel,false);
+      });
+    }
+    side(incoming,true); side(outgoing,false);
+    svg.innerHTML = `<defs><marker id="mapArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="context-stroke" d="M0 0 L10 5 L0 10Z"/></marker></defs>` + paths + labels + cards + drawCardSvg(cid,BY[cid],71,151,208,58,!G.sel || G.sel === cid,false);
+    const top = incoming.length ? -5 : 145, end = outgoing.length ? 365 : 214;
+    G.box = { x:0, y:top, w:350, h:end-top };
+    const key = `compact:${cid}:${top}:${end}:${!!G.losses.length}:${!!G.sel}`;
+    if (!G.view || G.boxKey !== key) {
+      const w = svg.clientWidth, h = svg.clientHeight;
+      const upper = G.losses.length ? 134 : 54, lower = G.sel ? 154 : 62;
+      const scale = Math.max(.61,Math.min((w-6)/350,(h-upper-lower)/G.box.h,1.38));
+      G.view = { x:175-w/(2*scale), y:(top+end)/2-(h+upper-lower)/(2*scale), w:w/scale,h:h/scale };
+      G.boxKey = key;
+    }
+    applySvgView(svg);
   }
 
-  function enhanceGraphTouchAndQuickBar() {
-    const canvas = document.getElementById('gCanvas');
-    const svg = document.getElementById('g');
-    if (!canvas || !svg) return;
+  function exitIntro() {
+    if (!G.tour) return;
+    guideMark('triedMap');
+    G.tour = 0; G.losses = []; G.trial = null; G.view = null;
+  }
 
-    // 1. Floating quick focus capsule
-    const oldBar = document.getElementById('lfQuickFocus');
-    if (oldBar) oldBar.remove();
-    if (!G.edit) {
-      let barHtml = '';
-      if (G.mode === 'full' && G.sel && BY[G.sel]) {
-        const node = BY[G.sel];
-        barHtml = `<span class="lf-qbar-name">已选：${esc(shortName(node))}</span><button type="button" class="btn sm blue" id="lfQFocusBtn">🎯 聚焦</button><button type="button" class="btn sm" id="lfQEditBtn">编辑</button>`;
-      } else if (G.mode === 'mm' && G.center && BY[G.center]) {
-        const node = BY[G.center];
-        barHtml = `<span class="lf-qbar-name">聚焦：${esc(shortName(node))}</span><button type="button" class="btn sm blue" id="lfQFullBtn">← 返回全景</button><button type="button" class="btn sm" id="lfQEditBtn">编辑</button>`;
+  function drawIntro(svg) {
+    const positions = { cm:[102,19], qq:[9,163], g1:[196,163], o1:[196,300] };
+    const extra = G.tour === 3;
+    const path = (a,b,d,label,x,y) => `<path data-ea="${a}" data-eb="${b}" d="${d}" stroke="var(--blue)" stroke-width="2" fill="none"/>
+      <text class="demo-label" x="${x}" y="${y}" text-anchor="middle">${label}</text>`;
+    svg.innerHTML = path('cm','qq','M182 75 C182 120 89 108 89 163','登录',90,108)
+      + path('cm','g1','M182 75 C182 120 276 108 276 163','登录条件之一',287,108)
+      + path('g1','o1','M276 219 V300','用 Google 登录',276,264)
+      + (extra ? `<path d="M89 300 V219" stroke="var(--green-ink)" stroke-width="2" stroke-dasharray="5 4"/><text class="demo-label" x="89" y="264" text-anchor="middle">可尝试找回</text>
+        <rect x="9" y="300" width="160" height="56" rx="16" stroke="var(--green-ink)" fill="var(--green-bg)"/><text x="89" y="333" font-size="15" text-anchor="middle" fill="var(--green-ink)">＋ 备用邮箱</text>` : '')
+      + Object.entries(positions).map(([id,[x,y]]) => drawCardSvg(id,BY[id],x,y,160,56,id === 'cm',false)).join('');
+    G.box = { x:0, y:0, w:365, h:375 };
+    if (!G.view || G.boxKey !== 'intro') G.view = fitBox(svg,G.box);
+    G.boxKey = 'intro'; applySvgView(svg);
+  }
+
+  function graphTools(n) {
+    const demo = DATA === 'heavy' || DATA === 'light';
+    if (!n || G.tour) return '';
+    const migratable = n.isIdp || ['phone','mail','pay','net','dev','otp'].includes(n.cat);
+    const count = (IN[n.id]?.length || 0) + (OUT[n.id]?.length || 0);
+    const question = n.isAcc && !G.hideHint && !G.losses.length && (
+      recurringPlan(n) && !n.pays?.some(p => p.cur) ? ['inspPickPayBtn','从哪里扣款？']
+      : !n.loginPaths?.length ? ['inspAddLoginBtn','平时用什么登录？']
+      : !n.recIds?.length && getPlatformRuleCapabilities(n).canAddRecovery ? ['inspAddRecBtn','有备用找回方式吗？'] : null);
+    return `<button id="pullMap" aria-expanded="${!!G.expanded}"><b>${esc(shortName(n))}</b><span>${count} 条关系 · ${n.st === 'bad' ? '高风险' : n.st === 'warn' ? '需留意' : '查看详情'} ${G.expanded ? '⌄' : '⌃'}</span></button>
+      <div class="map-acts">
+        <button class="btn blue" id="gSimulate">${G.losses.includes(n.id) ? '恢复此项' : G.losses.length ? '同时失效' : '模拟失效'}</button>
+        <button class="btn" id="mapLink">连线</button>
+        ${migratable ? '<button class="btn" id="mapMove">换绑</button>' : ''}
+        <button class="btn" id="mapEdit">编辑</button>
+        <button class="btn" id="mapFocus">${G.mode === 'mm' && G.center === n.id ? '全景' : '聚焦'}</button>
+      </div>
+      ${question ? `<div class="ghost-q"><button class="lk" data-hint="${question[0]}">＋ ${question[1]}</button><button class="lk" id="hideHint">暂不提示</button></div>` : ''}
+      ${demo ? '' : `<button class="lk" data-assist="${G.losses.length ? 'loss' : 'link'}" data-ref="${esc(n.id)}">让助手${G.losses.length ? '梳理恢复顺序' : '核对绑定'}</button>`}`;
+  }
+
+  function mapImpact() {
+    const picks = G.losses;
+    if (!picks.length) return null;
+    if (!G.trial) return traceLoss(activeProfile,picks,activeDependencies);
+    const { account, rel } = G.trial;
+    const from = 'preview_' + Date.now();
+    const preview = { ...activeProfile,
+      assets:[...activeProfile.assets,{id:from,kind:'email',label:'假设独立邮箱'}],
+      links:[...activeProfile.links,{from,to:account,rel}] };
+    return traceLoss(preview,picks);
+  }
+
+  function bestAction() {
+    // Rank single-route accounts by transitive login dependencies.
+    const candidates = ENT.filter(n => n.isAcc && n.loginPaths?.length === 1 && n.loginPaths[0].length &&
+      (n.lifecycle || 'active') === 'active' && getPlatformRuleCapabilities(n).filterLoginCands([{cat:'mail',col:'mail',id:'preview'}]).length);
+    const score = n => {
+      const reach = new Set([n.id]);
+      for (const id of reach) for (const edge of OUT[id] || []) {
+        if (edge.k === 'viaAccount' && BY[edge.b]?.loginPaths?.length === 1) reach.add(edge.b);
       }
-      if (barHtml) {
-        const bar = document.createElement('div');
-        bar.id = 'lfQuickFocus';
-        bar.className = 'lf-qbar';
-        bar.innerHTML = barHtml;
-        canvas.appendChild(bar);
-        const fBtn = document.getElementById('lfQFocusBtn');
-        if (fBtn) {
-          fBtn.onclick = (ev) => {
-            ev.stopPropagation();
-            if (!G.sel || !BY[G.sel]) return;
-            G.mode = 'mm';
-            G.center = G.sel;
-            G.hist = [G.sel];
-            G.view = null;
-            G.boxKey = '';
-            renderGraphView();
-          };
-        }
-        const fullBtn = document.getElementById('lfQFullBtn');
-        if (fullBtn) {
-          fullBtn.onclick = (ev) => {
-            ev.stopPropagation();
-            G.mode = 'full';
-            G.view = null;
-            G.boxKey = '';
-            renderGraphView();
-          };
-        }
-        const eBtn = document.getElementById('lfQEditBtn');
-        if (eBtn) {
-          eBtn.onclick = (ev) => {
-            ev.stopPropagation();
-            const targetId = G.mode === 'mm' ? (G.sel || G.center) : G.sel;
-            if (targetId && BY[targetId]) openAccountDrawer(targetId, 'rel');
-          };
-        }
-      }
+      return reach.size;
+    };
+    const scores = new Map(candidates.map(n => [n.id,score(n)]));
+    candidates.sort((a,b) => scores.get(b.id) - scores.get(a.id));
+    const n = candidates[0];
+    if (!n) return null;
+    const id = n.loginPaths[0][0];
+    return BY[id] ? { id, account:n.id, rel:'loginEmail' } : null;
+  }
+
+  function paintImpact(svg, impact) {
+    const depth = new Map(G.losses.map(id => [id, 0]));
+    for (const [id,link] of impact.lost) depth.set(id,(depth.get(link.from) || 0) + 1);
+    const mark = (el,cls,id) => {
+      el.style.setProperty('--delay', Math.min(6,depth.get(id) || 0) * 160 + 'ms');
+      el.classList.add(cls);
+    };
+    svg.querySelectorAll('[data-gid]').forEach(el => {
+      const id = el.dataset.gid;
+      if (impact.down.has(id)) mark(el,'cut',id);
+      else if (impact.degraded.has(id) || impact.payment.has(id)) mark(el,'affected',id);
+      else if (G.trial?.account === id) mark(el,'spared',id);
+    });
+    svg.querySelectorAll('path[data-ea]').forEach(el => {
+      const {ea,eb,rel} = el.dataset;
+      if (impact.down.has(ea)) mark(el,'cut',ea);
+      else if (impact.recoveries.get(eb)?.some(l => l.from === ea) ||
+          (['viaAccount','login'].includes(rel) && impact.degraded.has(eb) &&
+            impact.loginPaths[eb]?.some(p => p.status === 'available' && p.conditions.includes(ea)))) mark(el,'spared',eb);
+    });
+  }
+
+  function rehearseBackup(action) {
+    if (!action) return;
+    exitIntro();
+    G.trial = action; G.losses = [action.id]; G.sel = action.account;
+    G.center = G.sel; G.mode = 'mm'; G.view = null; G.inspOpen = true; G.edit = false;
+    switchMainTab('graph');
+  }
+
+  function mapNote(note,impact,n) {
+    const demo = ['heavy','light'].includes(DATA);
+    const start = '<button id="mapStart" class="btn sm">建我的图</button>';
+    const assistant = '<button data-assist="link" class="btn sm">请助手建图</button>';
+    const on = (id,fn) => { const el = note.querySelector('#'+id); if (el) el.onclick = fn; };
+    const reset = () => { exitIntro(); G.losses = []; G.trial = null; G.sel = null; G.view = null; renderGraphView(); };
+    if (G.tour) {
+      const step = G.tour;
+      note.innerHTML = `<div><small>互动示例　${step} / 3</small><b>${[
+        '', '如果这个手机号突然不能用了？','QQ、Google 和 ChatGPT 的登录都会受影响',
+        'QQ 多了一条找回途径，登录仍受影响'
+      ][step]}</b></div><div class="note-buttons">${step < 3 ? `<button class="btn blue" id="tourNext">${step === 1 ? '试试看' : '试加备用邮箱'}</button>` : assistant}${start}<button id="tourSkip" class="lk">${step === 3 ? '看全图' : '跳过'}</button></div>`;
+      on('tourNext', () => {
+        G.tour++; G.losses = ['cm'];
+        if (G.tour === 3) G.trial = {account:'qq', rel:'recover'};
+        renderGraphView();
+      });
+      on('tourSkip',reset);
+    } else if (impact) {
+      const saved = G.trial ? traceLoss(activeProfile,G.losses,activeDependencies).lost.size - impact.lost.size : 0;
+      note.innerHTML = `<div><small>全档案模拟 · ${G.losses.length} 项失效</small><b>${impact.lost.size} 个登录中断 · ${impact.payment.size} 个扣款受影响</b>
+        ${G.trial ? `假设 ${esc(nm(G.trial.account))} 可用独立邮箱登录，少影响 ${saved} 个账号` : '点其他节点可叠加'}</div>
+        <div class="note-buttons"><button class="btn sm" id="lossList">明细</button><button class="btn sm" id="lossUndo">撤一步</button><button class="btn sm" id="lossExit">退出</button></div>`;
+      on('lossList', () => sheet29(`<h3>模拟影响</h3>${G.losses.map(id => `<p>假设失效 · ${esc(nm(id))}</p>`).join('')}
+        ${[...impact.lost.keys()].map(id => `<p>${esc(nm(id))} · 登录中断${impact.recoveries.get(id)?.length ? '，可尝试找回' : ''}</p>`).join('')}
+        ${[...impact.payment.keys()].map(id => `<p>${esc(nm(id))} · 扣款受影响</p>`).join('')}
+        ${[...impact.degraded.keys()].map(id => `<p>${esc(nm(id))} · 部分条件受影响</p>`).join('')}`));
+      on('lossUndo', () => { if (G.trial) G.trial = null; else G.losses.pop(); renderGraphView(); });
+      on('lossExit', reset);
+    } else if (!G.edit && !n) {
+      const action = G.mode === 'full' ? bestAction() : null;
+      note.innerHTML = `<div><small>${demo ? '示例档案' : '我的档案'}</small><b>${action ? `今天先核对 ${esc(nm(action.account))} 的备用登录` : ENT.length ? G.mode === 'mm' ? '点一次查看，再点沿线探索' : '点账号，查看谁依赖谁' : '从一个常用账号开始'}</b></div>
+        <div class="note-buttons">${action ? '<button class="btn sm blue" id="tryBackup">试算影响</button>' : ''}
+        ${demo || !ENT.length ? start + assistant : '<button class="btn sm" data-assist="audit">助手核对</button>'}</div>`;
+      on('tryBackup', () => rehearseBackup(action));
     }
+    on('mapStart', () => hasMineAny() ? useData('mine') : openOnboarding());
+  }
 
-    // 2. Touch pan & pinch-zoom on #g
+function bindMap(root, svg, n) {
+    const on = (id,fn) => { const el = root.querySelector('#'+id); if (el) el.onclick = fn; };
+    const redraw = () => renderGraphView();
+    const add = () => openAddDialog('single');
+    const pick = (id, expand = false) => {
+      if (id.startsWith('G:')) { G.foldOne[id.slice(2)] = false; G.view = null; return redraw(); }
+      if (id.startsWith('store:')) id = id.slice(6);
+      if (!BY[id]) return;
+      if (G.edit) return handleLinkPick(id);
+      const focus = (G.sel === id && !expand);
+      const intro = G.tour;
+      exitIntro(); G.sel = id; G.expanded = expand; G.inspOpen = true;
+      if (intro || (innerWidth < 900 && G.mode === 'full' && !focus)) {
+        G.mode = 'mm'; G.center = id; G.hist = [id]; G.view = null;
+      }
+      if (focus) {
+        G.mode = G.mode === 'mm' && G.center === id ? 'full' : 'mm';
+        G.center = id; G.hist = [...G.hist.filter(x => x !== id),id];
+        G.view = null;
+      }
+      redraw();
+    };
+    G.losses = G.losses.filter(id => BY[id]);
+    const impact = mapImpact();
+    if (!G.edit) mapNote(root.querySelector('#mapNote'),impact,n);
+    if (G.tour) { G.view = fitBox(svg,G.box); applySvgView(svg); }
+    on('mapAdd',add);
+    on('mapEdit',() => openAccountDrawer(n.id));
+    on('mapFocus',() => pick(n.id));
+    on('mapLink',() => {
+      if (rejectSnapshotEdit()) return;
+      G.edit = true; G.pickFrom = n.id; G.mode = 'full'; G.lens = 'all'; G.region = 'all'; G.view = null; redraw();
+    });
+    on('mapMove',() => {
+      Object.assign(DRILL_STATE,{ mode:'change', cSrc:n.id, cRep:'', cAct:'replace', addOpen:false });
+      switchMainTab('drill');
+    });
+    on('gSimulate',() => {
+      G.losses = G.losses.includes(n.id) ? G.losses.filter(x => x !== n.id) : [...G.losses,n.id];
+      G.trial = null; G.expanded = false;
+      // Keep the current chain in view so a failure can be traced through it.
+      redraw();
+    });
+    on('hideHint',() => { G.hideHint = true; redraw(); });
+    const hint = root.querySelector('[data-hint]');
+    if (hint) hint.onclick = () => {
+      const button = root.querySelector('#'+hint.dataset.hint);
+      if (!button) return openAccountDrawer(n.id);
+      G.expanded = true; root.classList.add('expanded'); button.click();
+    };
+    const pull = root.querySelector('#pullMap');
+    if (pull) {
+      let y;
+      pull.onclick = () => { G.expanded = !G.expanded; redraw(); };
+      pull.onpointerdown = e => { y = e.clientY; pull.setPointerCapture(e.pointerId); };
+      pull.onpointerup = e => {
+        if (Math.abs(e.clientY - y) < 20) return;
+        if (e.clientY > y) { G.sel = null; G.expanded = false; }
+        else G.expanded = true;
+        redraw();
+      };
+    }
+    G.moved = false;
+    let hold, down;
+    svg.oncontextmenu = e => e.preventDefault();
+    svg.onpointerdown = e => {
+      clearTimeout(hold);
+      down = e;
+      if (e.isPrimary && !e.button && !G.tour) {
+        const target = e.target.closest('[data-gid]');
+        hold = setTimeout(() => {
+          if (G.moved || !svg.isConnected || APP.tab !== 'graph') return;
+          if (target) pick(target.dataset.gid,true);
+          else if (e.target === svg) add();
+        }, 540);
+      }
+    };
+    svg.onpointermove = e => {
+      if (down && Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY) > 6) clearTimeout(hold);
+    };
+    svg.onpointercancel = svg.onpointerleave = svg.onpointerup = () => { clearTimeout(hold); down = null; };
+    svg.onkeydown = e => {
+      if (['Enter',' '].includes(e.key)) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click',{bubbles:true})); }
+    };
+    svg.onclick = e => {
+      if (G.moved) return;
+      const more = e.target.closest('[data-more]');
+      if (more) {
+        const up = more.dataset.more === 'up';
+        const ids = [...new Set((up ? IN[G.center] : OUT[G.center]).map(link => up ? link.a : link.b))];
+        return sheet29(`<h3>${up ? '依赖的入口' : '依赖它的账号'}</h3>${ids.map((id,i) => `<button class="cluster-item" data-index="${i}">${hIcon(iconKey(BY[id]),26)}${esc(nm(id))}</button>`).join('')}`, body => {
+          body.querySelectorAll('[data-index]').forEach(btn => btn.onclick = () => { closeSheet29();
+            const id = ids[btn.dataset.index];
+            G.center = id; G.view = null; G.sel = null;
+            pick(id); });
+        });
+      }
+      const node = e.target.closest('[data-gid]');
+      if (node) return pick(node.dataset.gid);
+      const link = e.target.closest('[data-ea]');
+      if (link && !G.tour && !G.edit) {
+        const { ea,eb } = link.dataset;
+        if (ea.startsWith('G:') || eb.startsWith('G:')) return pick(ea.startsWith('G:') ? ea : eb);
+        if (eb.startsWith('store:')) return pick(eb);
+        const source = BY[ea.replace(/^store:/,'')];
+        if (source && BY[eb]) return relationSheet(source,BY[eb]);
+      }
+      if (n || G.edit) { G.sel = null; G.expanded = false; G.pickFrom = null; G.edit = false; redraw(); }
+    };
+    if (!G.tour) svg.querySelectorAll('path[data-ea]').forEach(path => {
+      const {ea,eb,rel} = path.dataset;
+      const hit = path.cloneNode();
+      hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
+      hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
+      path.after(hit);
+      if (G.mode === 'mm' && innerWidth < 900) return;
+      if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
+      const point = path.getPointAtLength(path.getTotalLength() * .5);
+      path.insertAdjacentHTML('afterend',`<text class="edge-name" text-anchor="middle" x="${point.x}" y="${point.y+4}">${esc(KNS[rel] || '付款')}</text>`);
+    });
+    if (impact) paintImpact(svg,impact);
+
+    // Touch pan and pinch zoom.
     svg.style.touchAction = 'none';
     let touchState = null;
     const distOf = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -731,28 +980,38 @@
         const nh = (nw * touchState.v.h) / touchState.v.w;
         const px = (touchState.cx - r.left) / r.width;
         const py = (touchState.cy - r.top) / r.height;
-        G.view.x = touchState.v.x + (touchState.v.w - nw) * px;
-        G.view.y = touchState.v.y + (touchState.v.h - nh) * py;
+        G.view.x = touchState.v.x + (touchState.v.w - nw) * px - ((a.clientX + b.clientX) / 2 - touchState.cx) * nw / r.width;
+        G.view.y = touchState.v.y + (touchState.v.h - nh) * py - ((a.clientY + b.clientY) / 2 - touchState.cy) * nh / r.height;
         G.view.w = nw;
         G.view.h = nh;
         applySvgView(svg);
       }
     }, { passive: false });
 
-    svg.addEventListener('touchend', (e) => {
-      if (e.touches.length === 0) {
-        touchState = null;
-        setTimeout(() => { G.moved = false; }, 60);
-      }
-    });
+    svg.ontouchcancel = svg.ontouchend = e => {
+      if (!e.touches.length) { touchState = null; return; }
+      const t = e.touches[0];
+      touchState = { kind:'pan', x:t.clientX, y:t.clientY, v:{ ...G.view } };
+    };
   }
 
-  injectQuickFocusCss();
-  const _origRenderGraphViewIo = renderGraphView;
-  renderGraphView = function () {
-    _origRenderGraphViewIo();
-    enhanceGraphTouchAndQuickBar();
-  };
+  document.addEventListener('click', e => {
+    const button = e.target.closest('[data-assist]');
+    if (!button) return;
+    const { platform, assist, ref } = button.dataset;
+    if (assist === 'platform' && dgKey(platform)) {
+      const prompt = `请查阅 ${dgName(platform)} 的公开帮助文档，核对登录、找回和付款规则。给出原文链接、核对日期、适用范围，并标明未确认或冲突的说法。`;
+      return sheet29('<h3>请助手查原文</h3><p>仅包含公开平台名称。</p><textarea rows="5" readonly></textarea><button class="btn blue">复制问题</button>', body => {
+        const box = body.querySelector('textarea');
+        box.value = prompt;
+        body.querySelector('button').onclick = async () => {
+          try { await navigator.clipboard.writeText(prompt); body.querySelector('button').textContent = '已复制'; }
+          catch { box.select(); }
+        };
+      });
+    }
+    openAssistant({ assist, ref });
+  });
 
   async function checkUrlHashProfile() {
     const match = /[#&](pz?)=([A-Za-z0-9_-]+)/.exec(location.hash);
@@ -885,49 +1144,41 @@
       const st = document.createElement('style');
       st.id = 'lfGuideCss';
       st.textContent = `
-        .gd{max-width:800px;margin:0 auto;padding:8px 0 24px;color:var(--ink29)}
-        .gd h2{font-size:18px;font-weight:700;color:var(--ink);margin:28px 0 12px}
-        .gd h1{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
-        .gd-lead{font-size:16px;line-height:26px;color:var(--sub29);margin:0 0 14px}
-        .gd-toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding-bottom:4px;scrollbar-width:none}
-        .gd-toc button{flex:none;border:0;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;color:var(--ink29);background:rgba(120,120,128,.12);cursor:pointer}
-        .gd-prog{display:flex;align-items:center;gap:10px;margin:26px 6px 10px;font-size:13px;font-weight:600;color:var(--sub29)}
-        .gd-prog-bar{flex:1;height:6px;border-radius:3px;background:rgba(120,120,128,.18);overflow:hidden}
-        .gd-prog-bar i{display:block;height:100%;background:var(--green29);border-radius:3px;transition:width .3s}
-        .gd-step{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:16px;border-radius:22px;margin-bottom:10px}
-        .gd-num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--blue29);color:#fff}
-        .gd-step.done .gd-num{background:var(--green29)}
-        .gd-step-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-        .gd-step-t b{font-size:16.5px}
-        .gd-time{font-size:11.5px;color:var(--sub29);background:rgba(120,120,128,.14);border-radius:6px;padding:1px 7px}
-        .gd-step p{margin:6px 0 0;font-size:14px;line-height:22px;color:var(--sub29)}
-        .gd-go{height:36px;white-space:nowrap}
-        .gd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .gd-card{border-radius:20px;padding:16px}
-        .gd-card h3{margin:0 0 8px;font-size:15px}
-        .gd-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:22px;color:var(--sub29)}
-        .gd-card.yes h3{color:#1f8a3b}.gd-card.no h3{color:var(--red29)}
-        .gd-box{border-radius:22px;padding:16px 18px}
-        .gd-box p{margin:0 0 10px;font-size:14px;line-height:23px;color:var(--sub29)}
-        .gd-lgs{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:12px 0}
-        .gd-lg{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:19px}
-        .gd-lg i{flex:none;width:30px;margin-top:9px;height:0}
-        .gd-lg b{display:block;font-size:13.5px}.gd-lg span{color:var(--sub29)}
-        .gd-rcp{border-radius:18px;margin-bottom:10px;overflow:hidden}
-        .gd-rcp summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;font-size:15px}
-        .gd-rcp summary::-webkit-details-marker{display:none}
-        .gd-rcp .chev29{transition:transform .2s}.gd-rcp[open] .chev29{transform:rotate(90deg)}
-        .gd-rcp-b{padding:0 16px 16px}
-        .gd-rcp-b ol{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:24px;color:var(--sub29)}
-        .gd-rcp-b li{margin-bottom:4px}.gd-rcp-b li b{color:var(--ink29)}
-        .gd-note{margin:0 0 10px;font-size:13px;line-height:20px;color:var(--orange29)}
-        .gd code{font-size:12.5px;background:rgba(120,120,128,.14);border-radius:5px;padding:1px 5px}
-        .gd-sub{font-size:12px;color:var(--sub29);margin:14px 6px 8px;font-weight:600}
-        @media (max-width:560px){
-          .gd h1{font-size:27px;line-height:33px}
-          .gd-step{grid-template-columns:34px 1fr}
-          .gd-step .gd-go{grid-column:1 / -1;width:100%}
-          .gd-two,.gd-lgs{grid-template-columns:1fr}
+        .gd{max-width:780px;margin:0 auto;padding:10px 0 32px;color:var(--ink29)}
+        .gd h1{font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.025em;margin:0 0 8px}
+        .gd-lead{font-size:15px;line-height:24px;color:var(--sub29);margin:0 0 22px;max-width:60ch}
+        .gd h2{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--mute);margin:26px 0 10px 6px}
+        .gd-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+        .gd-step{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px}
+        .gd-step-top{display:flex;align-items:center;gap:9px}
+        .gd-num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--accent);color:var(--accent-ink);flex:none}
+        .gd-step.done .gd-num{background:var(--green29);color:#fff}
+        .gd-step b{font-size:15.5px;line-height:1.3}
+        .gd-step p{margin:0;font-size:13.5px;line-height:21px;color:var(--sub29);flex:1}
+        .gd-step .btn{align-self:flex-start}
+        .gd-box{border-radius:20px;padding:18px 20px}
+        .gd-box p{margin:0 0 12px;font-size:14px;line-height:22px;color:var(--sub29)}
+        .gd-lgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin:0}
+        .gd-lg{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:18px}
+        .gd-lg i{flex:none;width:22px;margin-top:8px;height:0}
+        .gd-lg b{display:block;font-size:13px;color:var(--ink29)}.gd-lg span{color:var(--sub29)}
+        .gd-group{border-radius:20px;overflow:hidden}
+        .gd-item{border:0;border-radius:0 !important;box-shadow:none !important;margin:0}
+        .gd-item + .gd-item{border-top:1px solid var(--line)}
+        .gd-item summary{display:flex !important;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px !important;border-radius:0 !important;font-size:14.5px;font-weight:600;color:var(--ink29);width:100%}
+        .gd-item summary::before{display:none !important;content:none !important}
+        .gd-item summary:hover{background:var(--lg-well)}
+        .gd .chev{width:16px;height:16px;flex:none;color:var(--mute);transition:transform 200ms cubic-bezier(.22,1,.36,1)}
+        .gd-item[open] .chev{transform:rotate(90deg)}
+        .gd-item-b{padding:0 18px 16px;font-size:13.5px;line-height:22px;color:var(--sub29)}
+        .gd-item-b ol{margin:0 0 10px;padding-left:18px}
+        .gd-item-b li{margin-bottom:4px}
+        .gd-item-b p{margin:0 0 10px}
+        .gd-item-b .btn{margin-top:4px}
+        .gd code{font-size:12.5px;background:var(--lg-well);border-radius:6px;padding:1px 6px}
+        @media (max-width:720px){
+          .gd h1{font-size:24px}
+          .gd-steps,.gd-lgs{grid-template-columns:1fr}
         }
       `;
       document.head.appendChild(st);
@@ -944,114 +1195,68 @@
       const target = guideDS.bases.find(b => b.cat === 'phone');
       const sample = target && traceLoss(internalDSToProfile(guideDS, 'full'), [target.id]);
       const affected = sample ? new Set([...sample.lost.keys(), ...sample.payment.keys(), ...sample.degraded.keys()]).size : 0;
-      const exampleName = DATA === 'light' ? '小林' : '阿杰';
       const done = { drill: !!g.drill, build: hasMine, backup: hasMine && !!g.mineExported };
-      const doneCnt = Object.values(done).filter(Boolean).length;
 
-      const step = (n, key, title, time, body, goKey, goText) => `
+      const chevSvg = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+      const step = (n, key, title, body, goKey, goText) => `
         <div class="gd-step lg ${done[key] ? 'done' : ''}">
-          <div class="gd-num">${done[key] ? ic29('check', 18) : n}</div>
-          <div><div class="gd-step-t"><b>${title}</b><span class="gd-time">${time}</span></div><p>${body}</p></div>
-          <button type="button" class="btn29 gd-go" data-go="${goKey}">${goText}</button>
+          <div class="gd-step-top"><span class="gd-num">${done[key] ? ic29('check', 15) : n}</span><b>${title}</b></div>
+          <p>${body}</p>
+          <button type="button" class="btn sm blue" data-go="${goKey}">${goText}</button>
         </div>`;
-      const lgd = (color, dashed, name, desc) => `<div class="gd-lg"><i style="border-top:3px ${dashed ? 'dashed' : 'solid'} ${color}"></i><div><b>${name}</b><span>${desc}</span></div></div>`;
-      const rcp = (title, steps, go, goText, note) => `
-        <details class="gd-rcp lg"><summary><b>${title}</b><i class="chev29">›</i></summary>
-          <div class="gd-rcp-b"><ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
-          ${note ? `<p class="gd-note">${note}</p>` : ''}
-          ${go ? `<button type="button" class="btn29" data-go="${go}">${goText}</button>` : ''}</div>
-        </details>`;
-      const faq = (q, a) => `<details class="gd-rcp lg"><summary><b>${q}</b><i class="chev29">›</i></summary><div class="gd-rcp-b"><p style="margin:0;font-size:14px;line-height:23px;color:var(--sub29)">${a}</p></div></details>`;
+
+      const item = (title, bodyHtml) => `<details class="gd-item"><summary><span>${title}</span>${chevSvg}</summary><div class="gd-item-b">${bodyHtml}</div></details>`;
 
       root.innerHTML = `<div class="gd">
-        <h1>停用旧号，会影响谁？</h1>
-        <p class="gd-lead">Lifeline 帮你记住每个账号靠什么登录、找回和付款。先用示例试一次，再画自己的图。推演只在本机计算，不会真的停号。</p>
-        <nav class="gd-toc" aria-label="指南目录">
-          <button type="button" data-toc="gd-steps">从这里开始</button>
-          <button type="button" data-toc="gd-how">换绑和应急</button>
-          <button type="button" data-toc="gd-read">读懂关系图</button>
-          <button type="button" data-toc="gd-atlas">查资料与 AI</button>
-          <button type="button" data-toc="gd-safe">备份和隐私</button>
-        </nav>
-        <div class="gd-prog" id="gd-steps"><span>上手进度 · ${doneCnt}/3</span><div class="gd-prog-bar"><i style="width:${doneCnt / 3 * 100}%"></i></div></div>
-        ${step(1, 'drill', '先试一次停号', '示例档案',
-          `切换到「${exampleName}」的示例，看看停用「${esc(target?.name || '主力手机号')}」会影响哪 ${affected} 个账号。你的个人档案会保留。`, 'drill', '用示例演练')}
-        ${step(2, 'build', hasMine ? '回到自己的关系图' : '只记一条关系', '个人档案',
-          hasMine ? '点选一个号码或邮箱，模拟它失效。打开受影响的账号，核实备用登录和找回方式。' : '比如「旧手机号 → 工作邮箱」。只填别名就行。用途不确定时选不清楚，以后再补。', 'mine', hasMine ? '看我的图' : '画第一条线')}
-        ${step(3, 'backup', '留一份能恢复的备份', '个人档案',
-          '用加密备份把个人档案存到另一台设备。口令另存，丢失无法找回。重新导入时先看只读副本。', 'personalBackup', hasMine ? '备份我的图' : '先建个人档案')}
+        <h1>使用指南</h1>
+        <p class="gd-lead">Lifeline 帮你理清每个账号靠什么登录、找回和扣费；所有推演只在本地计算，不会上传你的个人数据。</p>
 
-        <h2 id="gd-how">现在要解决什么？</h2>
-        <div class="gd-two">
-          <button type="button" class="door29 lg blue" data-go="change"><b>准备换号或换卡</b><span>列出要逐个核实的平台</span></button>
-          <button type="button" class="door29 lg red" data-go="loss"><b>已经登不进去了</b><span>找出仍可用的备用入口</span></button>
+        <h2>三步上手</h2>
+        <div class="gd-steps">
+          ${step(1, 'drill', '试一次停号演练', `用示例看看停用「${esc(target?.name || '主力手机号')}」会波及哪 ${affected} 个号。`, 'drill', '开始演练')}
+          ${step(2, 'build', hasMine ? '查看我的关系图' : '记下第一条关系', hasMine ? '随时补充备用找回与扣款日，补齐红线死穴。' : '只填别名，如「旧号 → 工作邮箱」，不用写密码。', 'mine', hasMine ? '打开我的图' : '开始建图')}
+          ${step(3, 'backup', '留一份加密备份', '换设备或重装前导出加密 JSON，口令自己另存。', 'personalBackup', '打开备份')}
         </div>
-        <p class="gd-lead" style="font-size:14px;margin:10px 0">这两项使用你的个人档案。还没建图时，先记下一个账号和它的入口。</p>
-        ${rcp('换绑前后，要检查什么？', [
-          '选中要换的号码、邮箱或卡，按清单逐个打开对应平台。',
-          '保留旧入口，先绑定新入口，再在另一台设备上验证登录和找回。',
-          '确认新入口能用后再停旧号，回图中更新关系。'
-        ], 'change', '查看换绑清单')}
-        ${rcp('模拟失效以后，怎么看结果？', [
-          '先看已知登录路径全部中断的账号，核对还有没有备用码、已登录设备或找回邮箱。',
-          '有找回线索也要去平台确认。待核实表示资料不足，不能据此判断肯定能救回。',
-          '推演只覆盖已记录的关系。没有显示影响的账号也可能漏记。'
-        ], 'loss', '模拟我的账号')}
 
-        <h2 id="gd-read">读懂这张图</h2>
+        <h2>顺着箭头看依赖</h2>
         <div class="gd-box lg">
-          <p><b>最关键的一个概念：退路。</b>一个号能靠几条路登录、丢了能靠什么找回，就是它的退路。<b>只有一条登录路、又没登记找回方式 = 没退路</b>，图上显示为红线——这就是要优先补的死穴。补法：打开这个号，加一个备用邮箱或备用码。</p>
-          <div class="gd-lgs">
-            ${lgd('#ff3b30', false, '红线 · 没退路', '这条路断了，这个号就进不去')}
-            ${lgd('#0071e3', false, '蓝线 · 登录', '用邮箱 / 手机号登录')}
-            ${lgd('#5856d6', false, '紫线 · 用主号登录', '例如「用 Google 登录」')}
-            ${lgd('#64748b', true, '虚线 · 找回', '备用邮箱 / 恢复码')}
-            ${lgd('#0e7490', false, '青线 · 扣款', '哪张卡在给它付钱')}
-            ${lgd('#15803d', false, '绿线 · 梯子', '它常用的网络节点')}
-          </div>
-          <p style="margin:0"><b>怎么操作：</b>点一下节点＝选中，右侧显示「靠谁登录 / 出事找回 / 谁靠着它」；再点「聚焦」（或连点两下）＝只看这个号的上下游；两指捏合缩放、单指拖动平移。</p>
+          <div class="guide-path"><b>${hIcon('phone',30)}手机号</b><span>登录</span><b>${hIcon('google',30)}Google</b><span>授权登录</span><b>${hIcon('openai',30)}ChatGPT</b></div>
+          <p>假如这个号码停用，先检查 Google 还有哪些登录方式，再看 ChatGPT 能否继续使用。</p>
+          <p>点节点选「模拟失效」，再点其他节点可以叠加。退出模拟，原有记录不变。</p>
+          <button class="btn sm blue" data-go="graph">去关系图试试</button>
         </div>
 
-        ${rcp('我已经有一堆账号，怎么批量导入、不想一个个填？', [
-          '点「＋」→ 选「<b>导入清单</b>」，选择已删掉密码等敏感列的 CSV',
-          '表头使用 <code>url,username</code>，可加 <code>name</code>。核对后勾选要导入的账号',
-          '或选「<b>粘贴笔记</b>」：每行写一条，如 <code>ChatGPT demo@example.com</code>，自动识别平台和邮箱'
-        ], 'add', '去录入 →', '请使用不含密码、验证码、备注的站点清单。')}
-        <h2 id="gd-atlas">需要助手帮忙吗？</h2>
-        <div class="gd-box lg">
-          <p>点「找助手帮忙」，把任务复制到常用的聊天助手里，说说你有哪些账号。把整段回答粘回来，核对新连线，再确认保存。</p>
-          <p>不用安装插件。任务用编号代替名字，包含平台和关系。请不要提供密码、验证码或完整号码。</p>
-          <button class="btn29" data-go="copyprompt">找助手帮忙</button>
+        <h2>常见用法</h2>
+        <div class="gd-group lg">
+          ${item('批量导入已有账号，不想一个个填', `
+            <ol>
+              <li>点「＋ 录入」→ 选「导入清单」，上传已删掉密码列的 <code>url,username</code> CSV；</li>
+              <li>或选「粘贴笔记」，每行写一条（如 <code>ChatGPT demo@example.com</code>）自动识别；</li>
+              <li>也可以把整理任务发给你的 AI 助手，把回复粘回来自动预览。</li>
+            </ol>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="add">去批量录入</button><button type="button" class="btn sm" data-go="copyprompt">找助手帮忙</button></div>
+          `)}
+          ${item('准备换手机号、换卡，或已经登不进去', `
+            <p>打开「假如出事」：选「换绑清单」可按顺序逐个核实要改绑的平台；选「模拟失效」可排查还有哪些备用登录与找回入口。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="change">查看换绑清单</button><button type="button" class="btn sm" data-go="loss">模拟账号失效</button></div>
+          `)}
+          ${item('离线安装到手机桌面与脱敏分享', `
+            <p>在手机浏览器选「添加到主屏幕」即可离线使用；想发帖求助时，在「备份」里选「导出纯拓扑」或「复制脱敏直达链接」，自动隐藏个人标签和尾号。</p>
+            <button type="button" class="btn sm" data-go="backup">打开备份与导出</button>
+          `)}
+          ${item('隐私边界与「待核实」说明', `
+            <p>个人档案只保存在你当前浏览器的本地存储中，网页不会自动上传。标为「待核实」的平台规则表示来源不足或存在争议，操作前请先以平台官网为准。</p>
+          `)}
         </div>
-        ${rcp('我想确认平台是否允许换绑', [
-          '在「查平台」选你要查的服务，点「查来源」看原文。',
-          '如果发现资料有变化，可以单独核实一条公开规则。无需提供你的账号，也可以只查不提交。'
-        ], 'atlas', '核实平台规则')}
-        <h2 id="gd-safe">备份和隐私</h2>
-        ${rcp('把它装到手机桌面，断网也能应急查', [
-          '<b>iPhone（Safari）</b>：点底部分享按钮 → 「添加到主屏幕」',
-          '<b>安卓（Chrome）</b>：右上角菜单 → 「安装应用」或「添加到主屏幕」',
-          '之后从桌面图标打开即可，无网络也能查看你上次保存的图'
-        ])}
-        ${rcp('想发帖求助，又怕泄露账号信息', [
-          '点「⇅ 备份」，选「<b>导出纯拓扑</b>」（标签和尾号全部抹掉，只剩平台与连线结构）',
-          '或点「<b>复制脱敏直达链接</b>」，别人点开链接就能看到你的结构图（数据在链接里，不经过任何服务器）'
-        ], 'backup', '去导出 →')}
-        ${rcp('换设备或重装前怎么备份？', [
-          '在原设备选择加密备份，妥善保存文件和口令。',
-          '在新设备打开备份窗口，选择 JSON 文件，解锁后核对只读副本，再另存为可编辑副本。'
-        ], 'backup', '打开备份窗口')}
-        ${faq('哪些数据会离开设备？', '浏览器本地档案是明文。网页不会自动上传个人图。复制给 AI、共享链接或向 GitHub 提交时，请先逐项核对内容。')}
-        ${faq('资料为什么会显示待核实？', '缺少可信来源、核验过期或有争议时，请保留原入口，先到平台核实。在线版重新打开会获取已发布的资料，离线文件需要重新下载。')}
 
-        <h2 id="gd-fb">反馈与开源</h2>
+        <h2>资料核查与更多</h2>
         <div class="list29 lg">
-          <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>反馈页面 Bug 或体验建议</b><span>在 GitHub 提交问题或想法（需要 GitHub 账号）</span></div><i class="chev29">›</i></a>
-          <button type="button" class="row29 tap" data-go="atlas"><div class="row29-b"><b>核实平台规则</b><span>在 Atlas 查看来源或提交纠错提案</span></div><i class="chev29">›</i></button>
-          <a class="row29 tap" href="https://github.com/RenEleanore/lifeline" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>开源仓库与 AI Skill</b><span>RenEleanore/lifeline：规则库、推演引擎、SKILL.md</span></div><i class="chev29">›</i></a>
+          <button type="button" class="row29 tap" data-go="atlas"><div class="row29-b"><b>核实平台规则（Atlas）</b><span>查看平台官方出处或提交公开纠错</span></div>${chevSvg}</button>
+          <a class="row29 tap" href="https://github.com/RenEleanore/lifeline/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>反馈 Bug 或体验建议</b><span>在 GitHub Issues 提交问题</span></div>${chevSvg}</a>
+          <a class="row29 tap" href="https://github.com/RenEleanore/lifeline" target="_blank" rel="noopener" style="text-decoration:none"><div class="row29-b"><b>开源仓库与 AI Skill</b><span>RenEleanore/lifeline · 规则库与推演引擎</span></div>${chevSvg}</a>
         </div>
 
-        <details class="more29d" style="margin-top:22px">
+        <details class="more29d" style="margin-top:18px">
           <summary>名词解释</summary>
           <div class="list29 lg">
             ${Object.entries(GLOSS).map(([w, d]) => `<div class="row29"><div class="row29-b"><b>${esc(w)}</b><span>${esc(d)}</span></div></div>`).join('')}
@@ -1117,13 +1322,12 @@
   const hasProfileHash = /[#&]pz?=/.test(location.hash);
   if (hasProfileHash) checkUrlHashProfile();
   else {
-    if (!/#tab=\w+/.test(location.hash)) switchMainTab('graph');
+    if (!/#tab=\w+/.test(location.hash)) {
+      if (!window.__LIFELINE_LOCAL_SYNC__ && !hasMineAny() && DATA === 'heavy' && !localStorage.getItem('lf27.data.heavy') && !guideGet().triedMap) G.tour = 1;
+      switchMainTab('graph');
+    }
     if (window.__LIFELINE_LOCAL_SYNC__) startLocalSyncIfAvailable();
     else if (!hasMineAny() && localStorage.getItem('lf27.assistant.mine')) useData('mine');
-    else if (!hasMineAny() && !sessionStorage.getItem('lf27.onboarding')) {
-      sessionStorage.setItem('lf27.onboarding', '1');
-      openOnboarding();
-    }
   }
 
   if (window.__LF_V27__) {

@@ -78,7 +78,7 @@ try {
     const url = (/^(?:file|http):/.test(file) ? file : pathToFileURL(join(root, 'demo', file)).href) + query;
     await send('Page.navigate', { url });
     for (let i = 0; i < 120; i++) {
-      const ok = await evaluate(() => document.readyState === 'complete' && !!window.__LF_V27__);
+      const ok = await evaluate(url => location.href.split('#')[0] === url.split('#')[0] && document.readyState === 'complete' && !!window.__LF_V27__,url);
       if (ok) return;
       await delay(50);
     }
@@ -99,7 +99,17 @@ try {
   await open('index.html', 360, 740, true);
   await delay(400);
   await screenshot('360-start-here.png', 0);
-  await evaluate(() => document.getElementById('onboardAssistant').click());
+  assert.deepEqual(await evaluate(() => {
+    const app = window.__LF_V27__, el = id => document.getElementById(id);
+    const start = [app.APP.tab, !!document.querySelector('dialog[open]'),document.documentElement.scrollWidth <= innerWidth];
+    const before = JSON.stringify(app.CUR);
+    el('tourNext').click();
+    start.push(document.querySelectorAll('#g .gnode.cut').length);
+    el('tourNext').click();
+    start.push(el('g').textContent.includes('备用邮箱'), before === JSON.stringify(app.CUR));
+    el('mapStart').click(); el('onboardAssistant').click();
+    return start;
+  }), ['graph',false,true,4,true,true]);
   await screenshot('360-ask-assistant.png', 300);
   const assistant = await evaluate(async () => {
     const el = id => document.getElementById(id), app = window.__LF_V27__;
@@ -150,20 +160,25 @@ try {
   const firstRun = await evaluate(() => {
     const app = window.__LF_V27__;
     const dlg = document.querySelector('#dlgOnboarding');
+    document.getElementById('mapStart').click();
     const fits = dlg.open && dlg.scrollWidth <= dlg.clientWidth;
     document.querySelector('#firstService').value = '工作邮箱';
     document.querySelector('#firstRole').value = 'login';
     document.querySelector('#firstLink').requestSubmit();
     const before = JSON.stringify(app.CUR);
     document.querySelector('#gSimulate').click();
+    if (!document.getElementById('mapNote').textContent.includes('1 个登录中断')) throw Error('In-place loss preview');
+    const picks = [...app.G.losses];
+    document.getElementById('lossExit').click();
+    if (app.G.losses.length) throw Error('Impact preview did not reset');
     const csv = app.analyzeBrowserCsv('url,username\nhttps://github.com,one\nhttps://github.com,two');
     const bad = app.analyzeBrowserCsv('url,username,password\nhttps://github.com,one,SECRET');
-    return { fits, tab: app.APP.tab, picks: app.DRILL_STATE.dsel, accounts: app.CUR.accs.length,
+    return { fits, tab: app.APP.tab, picks, accounts: app.CUR.accs.length,
       saved: JSON.parse(localStorage.getItem('lf27.data.mine')).accs[0].loginPaths,
       unchanged: before === JSON.stringify(app.CUR), users: csv.items.map(x => x.selUser),
       rejected: !!bad.error && !JSON.stringify(bad).includes('SECRET') };
   });
-  assert.deepEqual(firstRun, { fits: true, tab: 'drill', picks: ['first_source'], accounts: 1,
+  assert.deepEqual(firstRun, { fits: true, tab: 'graph', picks: ['first_source'], accounts: 1,
     saved: [['first_source']], unchanged: true, users: ['one', 'two'], rejected: true });
   const backup = await evaluate(async () => {
     const get = id => document.getElementById(id);
@@ -302,6 +317,27 @@ try {
   await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   console.log('First graph, loss simulation, CSV privacy and multi-account import passed');
 
+  await open('index.html',442,889,true,'?mobile=442');
+  await evaluate(()=>window.__LF_V27__.useData('heavy'));
+  for(const tab of ['me','drill','graph','help']){
+    await evaluate(tab=>{window.__LF_V27__.switchMainTab(tab);scrollTo(0,0)},tab);
+    await screenshot('442-'+tab+'.png',600);
+    assert.ok(await evaluate(()=>{
+      const nav = document.querySelector('#navTabs');
+      const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width/2;
+      return document.documentElement.scrollWidth<=innerWidth &&
+        document.querySelector('button.dsw-sel').offsetWidth===40 &&
+        Math.abs(center(nav.querySelector('.nav-tab.on'))-center(nav.querySelector('.lg-thumb')))<2;
+    }), 'Mobile layout and dock alignment: '+tab);
+  }
+  await evaluate(()=>{window.__LF_V27__.switchMainTab('graph'); document.querySelector('[data-gm="full"]').click()});
+  await screenshot('442-full.png');
+  assert.ok(await evaluate(()=>{
+    const node=document.querySelector('#g .gnode');
+    return getComputedStyle(node.querySelector('rect')).opacity==='0' && getComputedStyle(node.querySelector('.node-mini')).opacity==='1';
+  }));
+  await evaluate(()=>document.querySelector('button.dsw-sel').click());
+  await screenshot('442-avatar.png',500);
   // 1. Desktop 1440x900: verify all 7 palettes x light/dark
   await open('index.html', 1440, 900, false);
   await evaluate(() => {
@@ -503,6 +539,110 @@ try {
   await touch('touchEnd');
   assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Release commits the nearest tab');
   await screenshot('390-dock-3-release.png');
+  const month = () => evaluate(() => document.querySelector('.sub-cal-live .sub-cal-ym').textContent);
+  const initial = await month();
+  const pt = await point('.sub-grid');
+  await touch('touchStart', pt);
+  await touch('touchMove',{x:pt.x-32,y:pt.y});
+  await delay(130);
+  assert.equal(await month(),initial);
+  assert.ok(await evaluate(() => !!document.querySelector('.sub-curl-overlay polygon[points]')));
+  await touch('touchEnd');
+  await delay(370);
+  assert.equal(await month(),initial);
+  await touch('touchStart', {x:pt.x+85,y:pt.y});
+  await touch('touchMove',{x:pt.x-80,y:pt.y});
+  await screenshot('390-turn.png',30);
+  await touch('touchEnd');
+  await delay(650);
+  await screenshot('390-ended.png',0);
+  assert.equal(errors.length,0,JSON.stringify(errors));
+  assert.notEqual(await month(),initial);
+  await evaluate(() => document.getElementById('subPrevBtn').click());
+  await delay(700);
+  assert.equal(await month(),initial);
+  assert.deepEqual(await evaluate(() => {
+    const before = JSON.stringify(window.__LF_V27__.CUR);
+    const cost = () => document.querySelector('.cost-receipt strong').textContent;
+    document.querySelector('[data-cost="receipt"]').click();
+    const total = cost();
+    document.querySelector('[data-skip]:enabled').click();
+    const different = total !== cost();
+    document.getElementById('resetCost').click();
+    return [different,total === cost(),before === JSON.stringify(window.__LF_V27__.CUR)];
+  }),[true,true,true]);
+  await screenshot('390-receipt.png');
+  await evaluate(() => { const app=window.__LF_V27__; app.useData('heavy'); app.switchMainTab('graph'); });
+  await screenshot('390-overview.png');
+  assert.equal(await evaluate(() => {
+    const bar = document.querySelector('.g-bar');
+    return bar.scrollWidth <= bar.clientWidth + 1;
+  }),true,'Mobile controls fit the viewport');
+  assert.deepEqual(await evaluate(() => {
+    const paths = [...document.querySelectorAll('#g path[data-ea]:not(.edge-hit)')];
+    const edges = window.__LF_V27__.EDGES;
+    return [paths.length > 1,paths.every(p => edges.some(e => e.a === p.dataset.ea && e.b === p.dataset.eb && e.k === p.dataset.rel))];
+  }),[true,true]);
+  await touch('touchStart',await point('#g [data-gid="cm"]'));
+  await touch('touchEnd');
+  await delay(180);
+  await screenshot('390-selected.png');
+  await evaluate(() => document.getElementById('gSimulate').click());
+  await screenshot('390-impact.png');
+  await evaluate(() => document.getElementById('mapFocus').click());
+  await screenshot('390-focused.png');
+  assert.deepEqual(await evaluate(() => {
+    const app = window.__LF_V27__, before = JSON.stringify(app.CUR);
+    const click = el => el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    const el = id => document.getElementById(id);
+    el('lossExit').click();
+    document.querySelector('[data-gm="full"]').click();
+    el('tryBackup').click();
+    const computed = el('mapNote').textContent.includes('少影响');
+    el('lossExit').click();
+    document.querySelector('[data-gm="full"]').click();
+    click(document.querySelector('#g [data-gid="cm"]'));
+    el('gSimulate').click();
+    click(document.querySelector('#g [data-gid]:not([data-gid="cm"])'));
+    el('gSimulate').click();
+    const count = app.G.losses.length;
+    el('lossUndo').click();
+    const undo = app.G.losses.length;
+    el('lossExit').click();
+    return [computed,count,undo,JSON.stringify(app.CUR) === before];
+  }),[true,2,1,true]);
+  assert.deepEqual(await evaluate(() => {
+    const app = window.__LF_V27__;
+    const before = JSON.stringify(app.CUR);
+    const click = el => el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    const id = name => document.getElementById(name);
+    document.querySelector('[data-gm="full"]').click();
+    const pick = key => click(document.querySelector('#g [data-gid="'+key+'"]'));
+    pick('cm'); id('mapMove').click();
+    const move = app.DRILL_STATE.cSrc === 'cm' && app.DRILL_STATE.mode === 'change';
+    app.switchMainTab('graph');
+    id('mapLink').click();
+    pick('g1');
+    const choices = !document.querySelector('dialog[open]') && document.querySelectorAll('#mapNote [data-remove]').length > 0;
+    id('relEnd').click();
+    return [move, choices, JSON.stringify(app.CUR) === before];
+  }), [true,true,true]);
+  assert.deepEqual(await evaluate(() => {
+    const app = window.__LF_V27__;
+    app.useData('light');
+    app.commit('月末测试',ds => {
+      ds.accs[0].plan = { type:'付费', price:'30', currency:'¥', cycle:'月',renewDay:'01-31' };
+      ds.accs[1].plan = { type:'付费', price:'100', currency:'¥', cycle:'年',renewDay:'02-29' };
+      ds.accs[2].plan = { type:'付费', price:'20', currency:'¥', cycle:'次',renewDay:'01-01' };
+    });
+    app.switchMainTab('me');
+    document.querySelector('[data-cost="receipt"]').click();
+    const total = document.querySelector('.cost-receipt strong').textContent;
+    const rows = document.querySelectorAll('[data-skip]').length;
+    document.querySelector('[data-cost="calendar"]').click();
+    app.undoLast();
+    return [total,rows];
+  }),['¥460',2]);
 
   await open('index.html', 1440, 900, false, '?theme=dark&palette=apricot-glow#tab=graph');
   await delay(250);
@@ -790,7 +930,7 @@ try {
     for (let i = 0; i < 60 && !saved().accounts.find(acc => acc.id === oldId).label.includes('网页联动'); i++) await delay(50);
     const changed = saved();
     const account = changed.accounts.find(acc => acc.id === oldId);
-    assert.ok(account.label.includes('网页联动'), 'Browser edit writes to the linked file');
+    assert.ok(account.label.includes('网页联动'), 'Browser edit writes to the linked file ' + JSON.stringify([errors,await evaluate(() => document.querySelector('.toast').innerText)]));
     account.label = account.label.replace('网页联动', '磁盘联动');
     account.ui.tag = '磁盘联动';
     writeFileSync(linkedPath, JSON.stringify(changed));
