@@ -4182,10 +4182,7 @@ html[data-theme="dark"] .sub-day-more {
 @media (max-width: 720px) { .g-find-inp { width: 118px; } }
 svg#g .gnode.is-dim { opacity: 0.25; }
 svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !important; }
-svg#g.is-tracing .gnode { opacity: 0.2 !important; transition: opacity 140ms ease; }
-svg#g.is-tracing .gnode.is-hi { opacity: 1 !important; }
-svg#g.is-tracing path[data-ea] { opacity: 0.08; transition: opacity 140ms ease; }
-svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
+
 .dr29-actions {
   display: flex;
   gap: 8px;
@@ -4294,7 +4291,26 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
 #g path[data-ea]:not(.edge-hit){stroke-width:2.7}
 #g[data-detail="icons"] .gnode>text {font-size:17px;font-weight:650}
 #g[data-detail="detail"] .gnode>rect {filter:drop-shadow(0 4px 6px #10294119)}
-#g[data-detail="overview"] path[data-ea]:not(.edge-hit) {vector-effect:non-scaling-stroke;stroke-width:1.45;opacity:.64}
+#g[data-detail="overview"] path[data-ea]:not(.edge-hit) {vector-effect:non-scaling-stroke;stroke-width:1.35;opacity:.74}
+#vGraph:not(.simulating) #g[data-detail="overview"] .map-lines:has([data-trace="all"]) {opacity:.38}
+#vGraph:not(.simulating) #g[data-detail="overview"] path[data-trace="all"]:not(.edge-hit) {stroke:var(--sub);stroke-dasharray:none;opacity:1}
+#vGraph.following #mapNote:has(#closeMapTip) {padding-right:36px!important}
+#vGraph.following #closeMapTip {top:50%;transform:translateY(-50%)}
+@media(max-width:899px){
+  #vGraph:not(.following) #mapNote:has(#closeMapTip) {padding:9px 32px;gap:5px}
+  #mapNote:has(#closeMapTip) small {display:none}
+  #mapNote:has(#closeMapTip) b {font-size:13px}
+  #vGraph:not(.expanded) .ghost-q {display:none}
+  #vGraph.picked:not(.following):not(.simulating) #g[data-detail="overview"] {position:relative;bottom:38px}
+  #vGraph:not(.following) #g[data-detail="overview"] .gnode.is-dim {opacity:.16}
+}
+#vGraph:not(.simulating) #g path[data-trace="dim"] {visibility:hidden}
+#vGraph:not(.simulating) #g path[data-trace="active"]:not(.edge-hit) {stroke:var(--accent);stroke-width:2.2;vector-effect:non-scaling-stroke;opacity:1}
+#g[data-detail="overview"] .gnode .node-mini {stroke-linejoin:round}
+#g[data-detail="overview"] .node-mini>rect:first-child {stroke-width:4}
+#mapNote:has(#closeMapTip) {padding-inline:38px}
+#closeMapTip,#clearMapPick {position:absolute;z-index:1;right:2px;top:2px;width:36px;height:36px;border:0;background:transparent;font:22px/1 system-ui;color:var(--sub);cursor:pointer}
+#clearMapPick {display:none}
 #vGraph.simulating #g .gnode {opacity:1!important}
 #vGraph.simulating #g path:not(.edge-hit)[data-ea] {opacity:.78}
 #g .cut {--impact:#f05254}
@@ -4327,6 +4343,8 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
   #pullMap {display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;
     height:39px;flex:none;border:none;background:none;touch-action:none;color:var(--ink);font:inherit;padding:9px 6px 0}
   #pullMap:before {content:'';position:absolute;top:0;left:calc(50% - 18px);width:36px;height:4px;background:var(--line);border-radius:4px}
+  #clearMapPick {display:block;top:10px;right:6px}
+  #pullMap {padding-right:38px}
   #pullMap span {font-size:12px;color:var(--sub);flex:none}
   #pullMap b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #vGraph:not(.expanded) .node-details {display:none}
@@ -4376,7 +4394,8 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
 }
 /* Keep the press target stable while the lens moves below it. */
 #navTabs .nav-tab {transform:none!important;scale:1!important}
-#navTabs .nav-tab:focus:not(:focus-visible) {outline:none!important;box-shadow:none!important}
+#navTabs .nav-tab:focus {box-shadow:none!important}
+#navTabs .nav-tab:focus-visible:not(:active) {text-decoration:underline;text-underline-offset:3px}
 #navTabs .nav-tab.lg-over .ic-g {transform:scale(1.12)}
 #navTabs .ic-g {transition:transform .24s var(--ease-spring)}
 #navTabs .lg-thumb {transform-origin:center;transition:background-color .18s,box-shadow .24s,opacity .15s!important}
@@ -10808,6 +10827,7 @@ function renderDrillView() {
 
 /* ==================== Tab 3：关系图 & 全局 Popover / 抽屉 / 弹窗 ==================== */
 const G = {
+  tips: localStorage.getItem('lf27.mapTips') !== 'off',
   iconZoom: localStorage.getItem('lf27.iconZoom') !== 'off',
   mode: 'full',     // full | mm
   lens: 'all',      // all | login | sole | paynet
@@ -11107,21 +11127,33 @@ function fullGraphModel() {
 function fitBox(svg, b) {
   const r = svg.getBoundingClientRect();
   const rw = r.width || (G.inspOpen ? 760 : 1100), rh = r.height || 580;
-  const sc = Math.min((rw - 16) / b.w, (rh - 16) / b.h, G.tour ? 1.42 : 1.16);
+  const reserve = innerWidth < 900 && G.mode === 'full' && !G.tour ? Math.min(180, rh * .36) : 16;
+  const sc = Math.min((rw - 16) / b.w, (rh - reserve) / b.h, G.tour ? 1.42 : 1.16);
   const w = rw / sc, h = rh / sc;
   return { x: b.w > w ? b.x - 14 : b.x + (b.w - w) / 2, y: b.h > h ? b.y : b.y + (b.h - h) / 2, w, h };
 }
 function applySvgView(svg) {
   if (!svg || !G.view || !G.box) return;
-  svg.setAttribute('viewBox', `${G.view.x.toFixed(1)} ${G.view.y.toFixed(1)} ${G.view.w.toFixed(1)} ${G.view.h.toFixed(1)}`);
-  const zp = document.getElementById('zpct');
-  if (zp) {
-    const r = svg.getBoundingClientRect();
-    const scale = r.width / G.view.w;
-    const compact = G.iconZoom && scale < .58;
-    svg.dataset.detail = compact ? 'overview' : scale < .76 ? 'icons' : scale < 1.14 ? 'links' : 'detail';
-    zp.textContent = `${Math.round(((r.width || 900) / G.view.w) * 100)}%`;
+  const scale = svg.clientWidth / G.view.w;
+  const detail = G.iconZoom && scale < .58 ? 'overview' : scale < .76 ? 'icons' : scale < 1.14 ? 'links' : 'detail';
+  if (svg.dataset.detail !== detail) {
+    svg.dataset.detail = detail;
+    for (const path of svg.querySelectorAll('path[data-compact]')) {
+      path.setAttribute('d', detail === 'overview' ? path.dataset.compact : path.dataset.card);
+    }
   }
+  const zp = document.getElementById('zpct'), pct = Math.round(scale * 100) + '%';
+  if (zp && zp.textContent !== pct) zp.textContent = pct;
+  svg.setAttribute('viewBox', `${G.view.x.toFixed(1)} ${G.view.y.toFixed(1)} ${G.view.w.toFixed(1)} ${G.view.h.toFixed(1)}`);
+}
+
+function queueSvgView(svg) {
+  if (svg.viewPending) return;
+  svg.viewPending = true;
+  requestAnimationFrame(() => {
+    svg.viewPending = false;
+    if (svg.isConnected) applySvgView(svg);
+  });
 }
 
 function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
@@ -11136,6 +11168,7 @@ function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
     <g class="node-icon">${svgIcon(iconKey(n), x + 16, y + (h - 28) / 2, 28)}</g>
     <g transform="translate(${x+w/2} ${y+h/2})"><g class="node-mini">
       <rect width="56" height="56" x="-28" y="-28" rx="15" fill="var(--svg-card)" stroke="${stroke}" stroke-width="3"/>
+      <rect x="-66" y="-30" width="132" height="60" fill="transparent"/>
       ${svgIcon(iconKey(n),-25,-25,50)}
       ${number || n.fold ? `<circle cx="31" cy="-10" r="18" fill="var(--ink)" stroke="var(--glass-card)" stroke-width="2"/><text x="31" y="-1" font-size="26" font-weight="800" fill="var(--glass-card)" text-anchor="middle">${number || '+'}</text>` : ''}
     </g></g>
@@ -11147,7 +11180,7 @@ function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
 
 function drawFullSvg(svg) {
   const { disp, es, cols, colGroups } = fullGraphModel();
-  const CW = 236, CH = 50, ROW = 60, GAP = 166, TOP = 54, PAD = 34;
+  const CW = 236, CH = 50, ROW = 60, GAP = innerWidth < 900 ? 100 : 166, TOP = 54, PAD = 34;
   const colNames = { base: '① 手机·设备·邮箱', idp: '② 主账号', acct: '③ 各平台账号', pn: '④ 付款与梯子' };
   const xs = []; let cx = PAD;
   cols.forEach(() => { xs.push(cx); cx += CW + GAP; });
@@ -11172,6 +11205,14 @@ function drawFullSvg(svg) {
     if (y > maxY) maxY = y;
   });
   const H = maxY + 34;
+  // Spread short columns over the same vertical span without splitting groups.
+  if (innerWidth < 900) for (const x of xs) {
+    const nodes = Object.values(pos).filter(p => p[0] === x);
+    if (!nodes.length) continue;
+    const offset = (maxY - nodes.at(-1)[1] - ROW - 30) / 2;
+    for (const p of nodes) p[1] += offset;
+    for (const box of boxes) if (box.x === x - 10) box.y += offset;
+  }
 
   const sel = G.sel && disp[G.sel] ? G.sel : null;
   const related = new Set();
@@ -11200,14 +11241,42 @@ function drawFullSvg(svg) {
     out += `<text x="${bx.x + 12}" y="${bx.y + 21}" fill="var(--mute)" font-size="12" font-weight="700">${esc(bx.title)}</text>`;
     if (bx.collapsible) out += `<text x="${bx.x + bx.w - 12}" y="${bx.y + 21}" text-anchor="end" fill="var(--blue)" font-size="12" style="cursor:pointer" data-foldbox="${esc(bx.key)}">收起 ▴</text>`;
   });
+  // Cross an intermediate column through a gap between groups, never through an icon.
+  const step = CW + GAP;
+  const passages = sel && new Map(xs.map(x => {
+    const ys = Object.values(pos).filter(p => p[0] === x).map(p => p[1] + CH/2);
+    const gaps = [];
+    if (ys.length) {
+      gaps.push(ys[0]-53,ys.at(-1)+53);
+      for (let i=1;i<ys.length;i++) if (ys[i]-ys[i-1] >= 98) gaps.push((ys[i]+ys[i-1])/2);
+    }
+    return [x+CW/2,gaps];
+  }));
+  out += '<g class="map-lines">';
   es.forEach((e, i) => {
     const pa = pos[e.a], pb = pos[e.b]; if (!pa || !pb) return;
     const isAct = !sel || activeEdges.has(i);
     const dir = pa[0] <= pb[0], x1 = dir ? pa[0] + CW : pa[0], x2 = dir ? pb[0] : pb[0] + CW, y1 = pa[1] + CH / 2, y2 = pb[1] + CH / 2;
     const d = Math.abs(pa[0] - pb[0]) < 10 ? `M${pa[0] + CW},${y1} C${pa[0] + CW + 45},${y1} ${pa[0] + CW + 45},${y2} ${pb[0] + CW},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+    const a = pa[0] + CW/2, b = pb[0] + CW/2;
+    const bend = a === b ? 105 : (b-a)*.43;
+    let compact = `M${a},${y1} C${a+bend},${y1} ${a===b ? b+bend : b-bend},${y2} ${b},${y2}`;
+    if (sel && isAct && Math.abs(b-a) > step) {
+      compact = `M${a},${y1}`;
+      const dx = Math.sign(b-a)*step;
+      let y = y1;
+      for (let x=a+dx; x!==b+dx; x+=dx) {
+        const mid = y1+(y2-y1)*(x-a)/(b-a);
+        const next = x===b ? y2 : passages.get(x).reduce((best,v) => Math.abs(v-mid)<Math.abs(best-mid) ? v : best,Infinity);
+        const end = Number.isFinite(next) ? next : mid;
+        compact += ` C${x-dx/2},${y} ${x-dx/2},${end} ${x},${end}`;
+        y=end;
+      }
+    }
     const col = isAct ? edgeColor(e) : 'var(--svg-edge-dim)';
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" d="M${pa[0]+CW/2},${y1} L${d.slice(1)} L${pb[0]+CW/2},${y2}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
+    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-card="${d}" data-compact="${compact}" data-trace="${sel ? (isAct ? 'active' : 'dim') : 'all'}" d="${d}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
   });
+  out += '</g>';
   Object.keys(disp).forEach(id => {
     const p = pos[id]; if (!p) return;
     out += drawCardSvg(id, disp[id], p[0], p[1], CW, CH, id === sel || id === G.pickFrom, sel && !related.has(id));
@@ -11220,37 +11289,7 @@ function drawFullSvg(svg) {
   if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
   applySvgView(svg);
 
-  // Lightweight O(deg) hover path tracing
-  const adj = new Map();
-  const nodeMap = new Map();
-  const edgeByNode = new Map();
-  svg.querySelectorAll('.gnode').forEach(el => nodeMap.set(el.dataset.gid, el));
-  svg.querySelectorAll('path[data-ea]').forEach(p => {
-    const a = p.dataset.ea, b = p.dataset.eb;
-    if (!adj.has(a)) adj.set(a, new Set());
-    if (!adj.has(b)) adj.set(b, new Set());
-    adj.get(a).add(b); adj.get(b).add(a);
-    if (!edgeByNode.has(a)) edgeByNode.set(a, []);
-    if (!edgeByNode.has(b)) edgeByNode.set(b, []);
-    edgeByNode.get(a).push(p); edgeByNode.get(b).push(p);
-  });
-  let hiEls = [];
-  const clearTrace = () => {
-    svg.classList.remove('is-tracing');
-    for (let i = 0; i < hiEls.length; i++) hiEls[i].classList.remove('is-hi');
-    hiEls = [];
-  };
-  const applyTrace = id => {
-    clearTrace();
-    const gEl = nodeMap.get(id);
-    if (!gEl) return;
-    svg.classList.add('is-tracing');
-    gEl.classList.add('is-hi'); hiEls.push(gEl);
-    const nbs = adj.get(id);
-    if (nbs) nbs.forEach(nid => { const ne = nodeMap.get(nid); if (ne) { ne.classList.add('is-hi'); hiEls.push(ne); } });
-    const eps = edgeByNode.get(id);
-    if (eps) for (let i = 0; i < eps.length; i++) { eps[i].classList.add('is-hi'); hiEls.push(eps[i]); }
-  };
+
 
   svg.querySelectorAll('[data-unfold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.unfold] = false; renderGraphView(); });
   svg.querySelectorAll('[data-foldbox]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.foldbox] = true; renderGraphView(); });
@@ -11517,7 +11556,7 @@ function renderGraphView() {
     const r = svg.getBoundingClientRect(), v = G.view, px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
     const k = e.deltaY > 0 ? 1.12 : 1 / 1.12, nw = Math.min(Math.max(v.w * k, 220), G.box.w * 4), nh = nw * v.h / v.w;
     v.x += (v.w - nw) * px; v.y += (v.h - nh) * py; v.w = nw; v.h = nh;
-    applySvgView(svg);
+    queueSvgView(svg);
   };
   svg.onmousedown = e => { drag = { x: e.clientX, y: e.clientY, v: { ...G.view } }; G.moved = false; };
   window.onmousemove = e => {
@@ -11526,7 +11565,7 @@ function renderGraphView() {
     if (Math.abs(dx) + Math.abs(dy) > 4) { G.moved = true; svg.classList.add('drag'); }
     G.view.x = drag.v.x - dx * drag.v.w / r.width;
     G.view.y = drag.v.y - dy * drag.v.h / r.height;
-    applySvgView(svg);
+    queueSvgView(svg);
   };
   window.onmouseup = () => { drag = null; svg.classList.remove('drag'); setTimeout(() => { G.moved = false; }, 0); };
 
@@ -11607,6 +11646,7 @@ function renderGraphView() {
       <div class="pop-sec">区域筛选</div>
       <div class="seg">${Object.entries(REG).map(([k, t]) => `<button type="button" class="${G.region === k ? 'on' : ''}" data-greg="${k}">${t}</button>`).join('')}</div>
       <div class="pop-sec">画面选项</div>
+      <label class="tog"><input type="checkbox" id="gfTips" ${G.tips ? 'checked' : ''}> 显示关系图提示</label>
       <label class="tog"><input type="checkbox" id="gfIcons" ${G.iconZoom ? 'checked' : ''}> 缩远时自动收为图标</label>
       <label class="tog"><input type="checkbox" id="gfDeep" ${G.deepChain ? 'checked' : ''}> 显示整条上下游链</label>
       <label class="tog"><input type="checkbox" id="gfFold" ${G.fold ? 'checked' : ''}> 同平台多个号收起</label>
@@ -11619,6 +11659,11 @@ function renderGraphView() {
         renderGraphView();
       });
       pop.querySelectorAll('[data-greg]').forEach(b => b.onclick = () => { G.region = b.dataset.greg; pop.querySelectorAll('[data-greg]').forEach(x => x.classList.toggle('on', x === b)); G.view = null; renderGraphView(); });
+      pop.querySelector('#gfTips').onchange = ev => {
+        G.tips = ev.target.checked;
+        localStorage.setItem('lf27.mapTips',G.tips ? 'on' : 'off');
+        renderGraphView();
+      };
       pop.querySelector('#gfIcons').onchange = ev => {
         G.iconZoom = ev.target.checked;
         localStorage.setItem('lf27.iconZoom',G.iconZoom ? 'on' : 'off');
@@ -13361,7 +13406,7 @@ function attachLiquidThumb(container) {
   const targetScales = (held, ax) => {
     if (!held || lgReduced()) return [1, 1];
     // On mobile floating bottom dock, inflate taller & wider so the clear water droplet visibly bulges past dock edges
-    if (isNav && ax === 'x') return [1.19, 1.34];
+    if (isNav && ax === 'x') return [1.12, 1.14];
     if (isNav && ax === 'y') return [1.05, 1.14];
     return [1.08, 1.16];
   };
@@ -13595,7 +13640,7 @@ function attachLiquidThumb(container) {
     sync(immediate = false) {
       if (press) return;
       const target = activeItem();
-      if (!immediate && target && target === currentItem && target.offsetWidth === st.tw && target.offsetHeight === st.th &&
+      if (!immediate && st.tsx === 1 && st.tsy === 1 && target && target === currentItem && target.offsetWidth === st.tw && target.offsetHeight === st.th &&
           Math.abs(target.offsetLeft-st.tx)<1 && Math.abs(target.offsetTop-st.ty)<1) return;
       place(target, immediate, false);
     },
@@ -14435,7 +14480,7 @@ function openAtlas(platform) {
       recurringPlan(n) && !n.pays?.some(p => p.cur) ? ['inspPickPayBtn','从哪里扣款？']
       : !n.loginPaths?.length ? ['inspAddLoginBtn','平时用什么登录？']
       : !n.recIds?.length && getPlatformRuleCapabilities(n).canAddRecovery ? ['inspAddRecBtn','有备用找回方式吗？'] : null);
-    return `<button id="pullMap" aria-expanded="${!!G.expanded}"><b>${esc(shortName(n))}</b><span>${count} 条关系 · ${n.st === 'bad' ? '高风险' : n.st === 'warn' ? '需留意' : '查看详情'} ${G.expanded ? '⌄' : '⌃'}</span></button>
+    return `<button type="button" id="clearMapPick" aria-label="取消选择">×</button><button id="pullMap" aria-expanded="${!!G.expanded}"><b>${esc(shortName(n))}</b><span>${count} 条关系 · ${n.st === 'bad' ? '高风险' : n.st === 'warn' ? '需留意' : '查看详情'} ${G.expanded ? '⌄' : '⌃'}</span></button>
       <div class="map-acts">
         <button class="btn blue" id="gSimulate">${G.losses.includes(n.id) ? '恢复此项' : G.losses.length ? '同时失效' : '模拟失效'}</button>
         <button class="btn" id="mapLink">连线</button>
@@ -14537,11 +14582,19 @@ function openAtlas(platform) {
         ${[...impact.degraded.keys()].map(id => `<p>${esc(nm(id))} · 部分条件受影响</p>`).join('')}`));
       on('lossUndo', () => { if (G.trial) G.trial = null; else G.losses.pop(); renderGraphView(); });
       on('lossExit', reset);
-    } else if (!G.edit && !n) {
+    } else if (!G.edit && !n && (G.tips || !ENT.length)) {
       const action = G.mode === 'full' ? bestAction() : null;
       note.innerHTML = `<div><small>${demo ? '示例档案' : '我的档案'}</small><b>${action ? `今天先核对 ${esc(nm(action.account))} 的备用登录` : ENT.length ? G.mode === 'mm' ? '点一次查看，再点沿线探索' : '点账号，查看谁依赖谁' : '从一个常用账号开始'}</b></div>
         <div class="note-buttons">${action ? '<button class="btn sm blue" id="tryBackup">试算影响</button>' : ''}
         ${demo || !ENT.length ? start + assistant : '<button class="btn sm" data-assist="audit">助手核对</button>'}</div>`;
+      if (ENT.length) {
+        note.insertAdjacentHTML('beforeend','<button id="closeMapTip" aria-label="关闭关系图提示" title="关闭提示，可在筛选中恢复">×</button>');
+        on('closeMapTip', () => {
+          G.tips = false;
+          note.replaceChildren();
+          localStorage.setItem('lf27.mapTips','off');
+        });
+      }
       on('tryBackup', () => rehearseBackup(action));
     }
     on('mapStart', () => hasMineAny() ? useData('mine') : openOnboarding());
@@ -14559,7 +14612,7 @@ function bindMap(root, svg, n) {
       const focus = (G.sel === id && !expand);
       const intro = G.tour;
       exitIntro(); G.sel = id; G.expanded = expand; G.inspOpen = true;
-      if (intro || (innerWidth < 900 && G.mode === 'full' && !focus)) {
+      if (intro) {
         G.mode = 'mm'; G.center = id; G.hist = [id]; G.view = null;
       }
       if (focus) {
@@ -14573,6 +14626,7 @@ function bindMap(root, svg, n) {
     const impact = mapImpact();
     if (!G.edit) mapNote(root.querySelector('#mapNote'),impact,n);
     if (G.tour) { G.view = fitBox(svg,G.box); applySvgView(svg); }
+    on('clearMapPick', () => { G.sel = null; G.expanded = false; redraw(); });
     on('mapAdd',add);
     on('mapEdit',() => openAccountDrawer(n.id));
     on('mapFocus',() => pick(n.id));
@@ -14662,6 +14716,7 @@ function bindMap(root, svg, n) {
       hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
       path.after(hit);
+      if (G.mode === 'full' && innerWidth < 900) return;
       if (G.mode === 'mm' && innerWidth < 900) return;
       if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
       const point = path.getPointAtLength(path.getTotalLength() * .5);
@@ -14710,7 +14765,7 @@ function bindMap(root, svg, n) {
           e.preventDefault();
           G.view.x = touchState.v.x - (dx * touchState.v.w) / r.width;
           G.view.y = touchState.v.y - (dy * touchState.v.h) / r.height;
-          applySvgView(svg);
+          queueSvgView(svg);
         }
       } else if (touchState.kind === 'pinch' && e.touches.length === 2) {
         e.preventDefault();
@@ -14725,7 +14780,7 @@ function bindMap(root, svg, n) {
         G.view.y = touchState.v.y + (touchState.v.h - nh) * py - ((a.clientY + b.clientY) / 2 - touchState.cy) * nh / r.height;
         G.view.w = nw;
         G.view.h = nh;
-        applySvgView(svg);
+        queueSvgView(svg);
       }
     }, { passive: false });
 

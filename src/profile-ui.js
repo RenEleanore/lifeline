@@ -694,7 +694,7 @@
       recurringPlan(n) && !n.pays?.some(p => p.cur) ? ['inspPickPayBtn','从哪里扣款？']
       : !n.loginPaths?.length ? ['inspAddLoginBtn','平时用什么登录？']
       : !n.recIds?.length && getPlatformRuleCapabilities(n).canAddRecovery ? ['inspAddRecBtn','有备用找回方式吗？'] : null);
-    return `<button id="pullMap" aria-expanded="${!!G.expanded}"><b>${esc(shortName(n))}</b><span>${count} 条关系 · ${n.st === 'bad' ? '高风险' : n.st === 'warn' ? '需留意' : '查看详情'} ${G.expanded ? '⌄' : '⌃'}</span></button>
+    return `<button type="button" id="clearMapPick" aria-label="取消选择">×</button><button id="pullMap" aria-expanded="${!!G.expanded}"><b>${esc(shortName(n))}</b><span>${count} 条关系 · ${n.st === 'bad' ? '高风险' : n.st === 'warn' ? '需留意' : '查看详情'} ${G.expanded ? '⌄' : '⌃'}</span></button>
       <div class="map-acts">
         <button class="btn blue" id="gSimulate">${G.losses.includes(n.id) ? '恢复此项' : G.losses.length ? '同时失效' : '模拟失效'}</button>
         <button class="btn" id="mapLink">连线</button>
@@ -796,11 +796,19 @@
         ${[...impact.degraded.keys()].map(id => `<p>${esc(nm(id))} · 部分条件受影响</p>`).join('')}`));
       on('lossUndo', () => { if (G.trial) G.trial = null; else G.losses.pop(); renderGraphView(); });
       on('lossExit', reset);
-    } else if (!G.edit && !n) {
+    } else if (!G.edit && !n && (G.tips || !ENT.length)) {
       const action = G.mode === 'full' ? bestAction() : null;
       note.innerHTML = `<div><small>${demo ? '示例档案' : '我的档案'}</small><b>${action ? `今天先核对 ${esc(nm(action.account))} 的备用登录` : ENT.length ? G.mode === 'mm' ? '点一次查看，再点沿线探索' : '点账号，查看谁依赖谁' : '从一个常用账号开始'}</b></div>
         <div class="note-buttons">${action ? '<button class="btn sm blue" id="tryBackup">试算影响</button>' : ''}
         ${demo || !ENT.length ? start + assistant : '<button class="btn sm" data-assist="audit">助手核对</button>'}</div>`;
+      if (ENT.length) {
+        note.insertAdjacentHTML('beforeend','<button id="closeMapTip" aria-label="关闭关系图提示" title="关闭提示，可在筛选中恢复">×</button>');
+        on('closeMapTip', () => {
+          G.tips = false;
+          note.replaceChildren();
+          localStorage.setItem('lf27.mapTips','off');
+        });
+      }
       on('tryBackup', () => rehearseBackup(action));
     }
     on('mapStart', () => hasMineAny() ? useData('mine') : openOnboarding());
@@ -818,7 +826,7 @@ function bindMap(root, svg, n) {
       const focus = (G.sel === id && !expand);
       const intro = G.tour;
       exitIntro(); G.sel = id; G.expanded = expand; G.inspOpen = true;
-      if (intro || (innerWidth < 900 && G.mode === 'full' && !focus)) {
+      if (intro) {
         G.mode = 'mm'; G.center = id; G.hist = [id]; G.view = null;
       }
       if (focus) {
@@ -832,6 +840,7 @@ function bindMap(root, svg, n) {
     const impact = mapImpact();
     if (!G.edit) mapNote(root.querySelector('#mapNote'),impact,n);
     if (G.tour) { G.view = fitBox(svg,G.box); applySvgView(svg); }
+    on('clearMapPick', () => { G.sel = null; G.expanded = false; redraw(); });
     on('mapAdd',add);
     on('mapEdit',() => openAccountDrawer(n.id));
     on('mapFocus',() => pick(n.id));
@@ -921,6 +930,7 @@ function bindMap(root, svg, n) {
       hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
       path.after(hit);
+      if (G.mode === 'full' && innerWidth < 900) return;
       if (G.mode === 'mm' && innerWidth < 900) return;
       if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
       const point = path.getPointAtLength(path.getTotalLength() * .5);
@@ -969,7 +979,7 @@ function bindMap(root, svg, n) {
           e.preventDefault();
           G.view.x = touchState.v.x - (dx * touchState.v.w) / r.width;
           G.view.y = touchState.v.y - (dy * touchState.v.h) / r.height;
-          applySvgView(svg);
+          queueSvgView(svg);
         }
       } else if (touchState.kind === 'pinch' && e.touches.length === 2) {
         e.preventDefault();
@@ -984,7 +994,7 @@ function bindMap(root, svg, n) {
         G.view.y = touchState.v.y + (touchState.v.h - nh) * py - ((a.clientY + b.clientY) / 2 - touchState.cy) * nh / r.height;
         G.view.w = nw;
         G.view.h = nh;
-        applySvgView(svg);
+        queueSvgView(svg);
       }
     }, { passive: false });
 

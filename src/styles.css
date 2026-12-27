@@ -4173,10 +4173,7 @@ html[data-theme="dark"] .sub-day-more {
 @media (max-width: 720px) { .g-find-inp { width: 118px; } }
 svg#g .gnode.is-dim { opacity: 0.25; }
 svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !important; }
-svg#g.is-tracing .gnode { opacity: 0.2 !important; transition: opacity 140ms ease; }
-svg#g.is-tracing .gnode.is-hi { opacity: 1 !important; }
-svg#g.is-tracing path[data-ea] { opacity: 0.08; transition: opacity 140ms ease; }
-svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
+
 .dr29-actions {
   display: flex;
   gap: 8px;
@@ -4285,7 +4282,26 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
 #g path[data-ea]:not(.edge-hit){stroke-width:2.7}
 #g[data-detail="icons"] .gnode>text {font-size:17px;font-weight:650}
 #g[data-detail="detail"] .gnode>rect {filter:drop-shadow(0 4px 6px #10294119)}
-#g[data-detail="overview"] path[data-ea]:not(.edge-hit) {vector-effect:non-scaling-stroke;stroke-width:1.45;opacity:.64}
+#g[data-detail="overview"] path[data-ea]:not(.edge-hit) {vector-effect:non-scaling-stroke;stroke-width:1.35;opacity:.74}
+#vGraph:not(.simulating) #g[data-detail="overview"] .map-lines:has([data-trace="all"]) {opacity:.38}
+#vGraph:not(.simulating) #g[data-detail="overview"] path[data-trace="all"]:not(.edge-hit) {stroke:var(--sub);stroke-dasharray:none;opacity:1}
+#vGraph.following #mapNote:has(#closeMapTip) {padding-right:36px!important}
+#vGraph.following #closeMapTip {top:50%;transform:translateY(-50%)}
+@media(max-width:899px){
+  #vGraph:not(.following) #mapNote:has(#closeMapTip) {padding:9px 32px;gap:5px}
+  #mapNote:has(#closeMapTip) small {display:none}
+  #mapNote:has(#closeMapTip) b {font-size:13px}
+  #vGraph:not(.expanded) .ghost-q {display:none}
+  #vGraph.picked:not(.following):not(.simulating) #g[data-detail="overview"] {position:relative;bottom:38px}
+  #vGraph:not(.following) #g[data-detail="overview"] .gnode.is-dim {opacity:.16}
+}
+#vGraph:not(.simulating) #g path[data-trace="dim"] {visibility:hidden}
+#vGraph:not(.simulating) #g path[data-trace="active"]:not(.edge-hit) {stroke:var(--accent);stroke-width:2.2;vector-effect:non-scaling-stroke;opacity:1}
+#g[data-detail="overview"] .gnode .node-mini {stroke-linejoin:round}
+#g[data-detail="overview"] .node-mini>rect:first-child {stroke-width:4}
+#mapNote:has(#closeMapTip) {padding-inline:38px}
+#closeMapTip,#clearMapPick {position:absolute;z-index:1;right:2px;top:2px;width:36px;height:36px;border:0;background:transparent;font:22px/1 system-ui;color:var(--sub);cursor:pointer}
+#clearMapPick {display:none}
 #vGraph.simulating #g .gnode {opacity:1!important}
 #vGraph.simulating #g path:not(.edge-hit)[data-ea] {opacity:.78}
 #g .cut {--impact:#f05254}
@@ -4318,6 +4334,8 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
   #pullMap {display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;
     height:39px;flex:none;border:none;background:none;touch-action:none;color:var(--ink);font:inherit;padding:9px 6px 0}
   #pullMap:before {content:'';position:absolute;top:0;left:calc(50% - 18px);width:36px;height:4px;background:var(--line);border-radius:4px}
+  #clearMapPick {display:block;top:10px;right:6px}
+  #pullMap {padding-right:38px}
   #pullMap span {font-size:12px;color:var(--sub);flex:none}
   #pullMap b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #vGraph:not(.expanded) .node-details {display:none}
@@ -4367,7 +4385,8 @@ svg#g.is-tracing path[data-ea].is-hi { opacity: 1; stroke-width: 2.5; }
 }
 /* Keep the press target stable while the lens moves below it. */
 #navTabs .nav-tab {transform:none!important;scale:1!important}
-#navTabs .nav-tab:focus:not(:focus-visible) {outline:none!important;box-shadow:none!important}
+#navTabs .nav-tab:focus {box-shadow:none!important}
+#navTabs .nav-tab:focus-visible:not(:active) {text-decoration:underline;text-underline-offset:3px}
 #navTabs .nav-tab.lg-over .ic-g {transform:scale(1.12)}
 #navTabs .ic-g {transition:transform .24s var(--ease-spring)}
 #navTabs .lg-thumb {transform-origin:center;transition:background-color .18s,box-shadow .24s,opacity .15s!important}

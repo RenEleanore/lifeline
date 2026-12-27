@@ -230,7 +230,7 @@ function attachLiquidThumb(container) {
   const targetScales = (held, ax) => {
     if (!held || lgReduced()) return [1, 1];
     // On mobile floating bottom dock, inflate taller & wider so the clear water droplet visibly bulges past dock edges
-    if (isNav && ax === 'x') return [1.19, 1.34];
+    if (isNav && ax === 'x') return [1.12, 1.14];
     if (isNav && ax === 'y') return [1.05, 1.14];
     return [1.08, 1.16];
   };
@@ -464,7 +464,7 @@ function attachLiquidThumb(container) {
     sync(immediate = false) {
       if (press) return;
       const target = activeItem();
-      if (!immediate && target && target === currentItem && target.offsetWidth === st.tw && target.offsetHeight === st.th &&
+      if (!immediate && st.tsx === 1 && st.tsy === 1 && target && target === currentItem && target.offsetWidth === st.tw && target.offsetHeight === st.th &&
           Math.abs(target.offsetLeft-st.tx)<1 && Math.abs(target.offsetTop-st.ty)<1) return;
       place(target, immediate, false);
     },

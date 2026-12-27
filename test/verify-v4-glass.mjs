@@ -331,12 +331,22 @@ try {
     }), 'Mobile layout and dock alignment: '+tab);
   }
   await evaluate(()=>{window.__LF_V27__.switchMainTab('graph'); document.querySelector('[data-gm="full"]').click()});
+  await screenshot('442-tip.png');
+  await evaluate(()=>{document.querySelector('#closeMapTip').click();document.querySelector('[data-gm="full"]').click()});
   await screenshot('442-full.png');
+  assert.ok(await evaluate(()=>!document.querySelector('#mapNote').textContent && document.querySelector('#g path[data-compact]').getAttribute('d')===document.querySelector('#g path[data-compact]').dataset.compact));
   assert.ok(await evaluate(()=>{
     const node=document.querySelector('#g .gnode');
     return getComputedStyle(node.querySelector('rect')).opacity==='0' && getComputedStyle(node.querySelector('.node-mini')).opacity==='1';
   }));
-  await evaluate(()=>document.querySelector('button.dsw-sel').click());
+  await evaluate(()=>document.querySelector('#g [data-gid="cm"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+  await screenshot('442-trace.png');
+  assert.ok(await evaluate(()=>{
+    const panel = document.querySelector('#vGraph .inspector').getBoundingClientRect();
+    return [...document.querySelectorAll('#g .node-mini>rect:first-child')].every(icon=>icon.getBoundingClientRect().bottom<panel.top);
+  }), 'Fitted icons must clear the action panel');
+  assert.ok(await evaluate(()=>getComputedStyle(document.querySelector('#g path[data-trace="dim"]')).visibility==='hidden'));
+  await evaluate(()=>{document.querySelector('#clearMapPick').click();localStorage.removeItem('lf27.mapTips');document.querySelector('button.dsw-sel').click()});
   await screenshot('442-avatar.png',500);
   // 1. Desktop 1440x900: verify all 7 palettes x light/dark
   await open('index.html', 1440, 900, false);
@@ -522,6 +532,31 @@ try {
   await delay(250);
   const from = await point('#navTabs [data-tab="graph"]');
   const to = await point('#navTabs [data-tab="me"]');
+  await evaluate(()=>{window.__LF_V27__.useData('heavy'); document.querySelector('[data-gm="full"]').click()});
+  await delay(500);
+  const apple = '#g .gnode[aria-label*="Apple ID 美区"] .node-mini rect';
+  await touch('touchStart',await point(apple));
+  await touch('touchEnd');
+  await screenshot('390-apple.png',400);
+  assert.ok(await evaluate(()=>[...document.querySelectorAll('#g [data-compact]')].every(p=>!/(NaN|Infinity)/.test(p.getAttribute('d')))));
+  assert.match(await evaluate(()=>document.querySelector('#pullMap')?.textContent || ''),/Apple ID 美区/);
+  await evaluate(()=>document.querySelector('#clearMapPick').click());
+  const beforePan = await evaluate(()=>document.querySelector('#g').getAttribute('viewBox'));
+  await touch('touchStart',{x:87,y:390});
+  for(let i=1;i<=12;i++) await touch('touchMove',{x:87+i*4,y:390+i*4});
+  await touch('touchEnd');
+  await delay(150);
+  assert.notEqual(await evaluate(()=>document.querySelector('#g').getAttribute('viewBox')),beforePan);
+  await evaluate(()=>document.querySelector('#zfit').click());
+  await touch('touchStart', from);
+  await delay(250);
+  await touch('touchEnd');
+  await delay(750);
+  assert.ok(await evaluate(()=>{
+    const lens=document.querySelector('#navTabs .lg-thumb').getBoundingClientRect();
+    const tab=document.querySelector('#navTabs .on').getBoundingClientRect();
+    return Math.abs(lens.height-tab.height)<1 && Math.abs(lens.width-tab.width)<1;
+  }), 'Pressing the active tab must release the lens');
   await touch('touchStart', from);
   await assertLens('#navTabs');
   await screenshot('390-dock-1-press.png', 0);

@@ -5264,6 +5264,7 @@ function renderDrillView() {
 
 /* ==================== Tab 3：关系图 & 全局 Popover / 抽屉 / 弹窗 ==================== */
 const G = {
+  tips: localStorage.getItem('lf27.mapTips') !== 'off',
   iconZoom: localStorage.getItem('lf27.iconZoom') !== 'off',
   mode: 'full',     // full | mm
   lens: 'all',      // all | login | sole | paynet
@@ -5563,21 +5564,33 @@ function fullGraphModel() {
 function fitBox(svg, b) {
   const r = svg.getBoundingClientRect();
   const rw = r.width || (G.inspOpen ? 760 : 1100), rh = r.height || 580;
-  const sc = Math.min((rw - 16) / b.w, (rh - 16) / b.h, G.tour ? 1.42 : 1.16);
+  const reserve = innerWidth < 900 && G.mode === 'full' && !G.tour ? Math.min(180, rh * .36) : 16;
+  const sc = Math.min((rw - 16) / b.w, (rh - reserve) / b.h, G.tour ? 1.42 : 1.16);
   const w = rw / sc, h = rh / sc;
   return { x: b.w > w ? b.x - 14 : b.x + (b.w - w) / 2, y: b.h > h ? b.y : b.y + (b.h - h) / 2, w, h };
 }
 function applySvgView(svg) {
   if (!svg || !G.view || !G.box) return;
-  svg.setAttribute('viewBox', `${G.view.x.toFixed(1)} ${G.view.y.toFixed(1)} ${G.view.w.toFixed(1)} ${G.view.h.toFixed(1)}`);
-  const zp = document.getElementById('zpct');
-  if (zp) {
-    const r = svg.getBoundingClientRect();
-    const scale = r.width / G.view.w;
-    const compact = G.iconZoom && scale < .58;
-    svg.dataset.detail = compact ? 'overview' : scale < .76 ? 'icons' : scale < 1.14 ? 'links' : 'detail';
-    zp.textContent = `${Math.round(((r.width || 900) / G.view.w) * 100)}%`;
+  const scale = svg.clientWidth / G.view.w;
+  const detail = G.iconZoom && scale < .58 ? 'overview' : scale < .76 ? 'icons' : scale < 1.14 ? 'links' : 'detail';
+  if (svg.dataset.detail !== detail) {
+    svg.dataset.detail = detail;
+    for (const path of svg.querySelectorAll('path[data-compact]')) {
+      path.setAttribute('d', detail === 'overview' ? path.dataset.compact : path.dataset.card);
+    }
   }
+  const zp = document.getElementById('zpct'), pct = Math.round(scale * 100) + '%';
+  if (zp && zp.textContent !== pct) zp.textContent = pct;
+  svg.setAttribute('viewBox', `${G.view.x.toFixed(1)} ${G.view.y.toFixed(1)} ${G.view.w.toFixed(1)} ${G.view.h.toFixed(1)}`);
+}
+
+function queueSvgView(svg) {
+  if (svg.viewPending) return;
+  svg.viewPending = true;
+  requestAnimationFrame(() => {
+    svg.viewPending = false;
+    if (svg.isConnected) applySvgView(svg);
+  });
 }
 
 function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
@@ -5592,6 +5605,7 @@ function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
     <g class="node-icon">${svgIcon(iconKey(n), x + 16, y + (h - 28) / 2, 28)}</g>
     <g transform="translate(${x+w/2} ${y+h/2})"><g class="node-mini">
       <rect width="56" height="56" x="-28" y="-28" rx="15" fill="var(--svg-card)" stroke="${stroke}" stroke-width="3"/>
+      <rect x="-66" y="-30" width="132" height="60" fill="transparent"/>
       ${svgIcon(iconKey(n),-25,-25,50)}
       ${number || n.fold ? `<circle cx="31" cy="-10" r="18" fill="var(--ink)" stroke="var(--glass-card)" stroke-width="2"/><text x="31" y="-1" font-size="26" font-weight="800" fill="var(--glass-card)" text-anchor="middle">${number || '+'}</text>` : ''}
     </g></g>
@@ -5603,7 +5617,7 @@ function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
 
 function drawFullSvg(svg) {
   const { disp, es, cols, colGroups } = fullGraphModel();
-  const CW = 236, CH = 50, ROW = 60, GAP = 166, TOP = 54, PAD = 34;
+  const CW = 236, CH = 50, ROW = 60, GAP = innerWidth < 900 ? 100 : 166, TOP = 54, PAD = 34;
   const colNames = { base: '① 手机·设备·邮箱', idp: '② 主账号', acct: '③ 各平台账号', pn: '④ 付款与梯子' };
   const xs = []; let cx = PAD;
   cols.forEach(() => { xs.push(cx); cx += CW + GAP; });
@@ -5628,6 +5642,14 @@ function drawFullSvg(svg) {
     if (y > maxY) maxY = y;
   });
   const H = maxY + 34;
+  // Spread short columns over the same vertical span without splitting groups.
+  if (innerWidth < 900) for (const x of xs) {
+    const nodes = Object.values(pos).filter(p => p[0] === x);
+    if (!nodes.length) continue;
+    const offset = (maxY - nodes.at(-1)[1] - ROW - 30) / 2;
+    for (const p of nodes) p[1] += offset;
+    for (const box of boxes) if (box.x === x - 10) box.y += offset;
+  }
 
   const sel = G.sel && disp[G.sel] ? G.sel : null;
   const related = new Set();
@@ -5656,14 +5678,42 @@ function drawFullSvg(svg) {
     out += `<text x="${bx.x + 12}" y="${bx.y + 21}" fill="var(--mute)" font-size="12" font-weight="700">${esc(bx.title)}</text>`;
     if (bx.collapsible) out += `<text x="${bx.x + bx.w - 12}" y="${bx.y + 21}" text-anchor="end" fill="var(--blue)" font-size="12" style="cursor:pointer" data-foldbox="${esc(bx.key)}">收起 ▴</text>`;
   });
+  // Cross an intermediate column through a gap between groups, never through an icon.
+  const step = CW + GAP;
+  const passages = sel && new Map(xs.map(x => {
+    const ys = Object.values(pos).filter(p => p[0] === x).map(p => p[1] + CH/2);
+    const gaps = [];
+    if (ys.length) {
+      gaps.push(ys[0]-53,ys.at(-1)+53);
+      for (let i=1;i<ys.length;i++) if (ys[i]-ys[i-1] >= 98) gaps.push((ys[i]+ys[i-1])/2);
+    }
+    return [x+CW/2,gaps];
+  }));
+  out += '<g class="map-lines">';
   es.forEach((e, i) => {
     const pa = pos[e.a], pb = pos[e.b]; if (!pa || !pb) return;
     const isAct = !sel || activeEdges.has(i);
     const dir = pa[0] <= pb[0], x1 = dir ? pa[0] + CW : pa[0], x2 = dir ? pb[0] : pb[0] + CW, y1 = pa[1] + CH / 2, y2 = pb[1] + CH / 2;
     const d = Math.abs(pa[0] - pb[0]) < 10 ? `M${pa[0] + CW},${y1} C${pa[0] + CW + 45},${y1} ${pa[0] + CW + 45},${y2} ${pb[0] + CW},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+    const a = pa[0] + CW/2, b = pb[0] + CW/2;
+    const bend = a === b ? 105 : (b-a)*.43;
+    let compact = `M${a},${y1} C${a+bend},${y1} ${a===b ? b+bend : b-bend},${y2} ${b},${y2}`;
+    if (sel && isAct && Math.abs(b-a) > step) {
+      compact = `M${a},${y1}`;
+      const dx = Math.sign(b-a)*step;
+      let y = y1;
+      for (let x=a+dx; x!==b+dx; x+=dx) {
+        const mid = y1+(y2-y1)*(x-a)/(b-a);
+        const next = x===b ? y2 : passages.get(x).reduce((best,v) => Math.abs(v-mid)<Math.abs(best-mid) ? v : best,Infinity);
+        const end = Number.isFinite(next) ? next : mid;
+        compact += ` C${x-dx/2},${y} ${x-dx/2},${end} ${x},${end}`;
+        y=end;
+      }
+    }
     const col = isAct ? edgeColor(e) : 'var(--svg-edge-dim)';
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" d="M${pa[0]+CW/2},${y1} L${d.slice(1)} L${pb[0]+CW/2},${y2}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
+    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-card="${d}" data-compact="${compact}" data-trace="${sel ? (isAct ? 'active' : 'dim') : 'all'}" d="${d}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.1 : 1.1}" ${['recover', 'store'].includes(e.k) ? 'stroke-dasharray="5 4"' : ''}/>`;
   });
+  out += '</g>';
   Object.keys(disp).forEach(id => {
     const p = pos[id]; if (!p) return;
     out += drawCardSvg(id, disp[id], p[0], p[1], CW, CH, id === sel || id === G.pickFrom, sel && !related.has(id));
@@ -5676,37 +5726,7 @@ function drawFullSvg(svg) {
   if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
   applySvgView(svg);
 
-  // Lightweight O(deg) hover path tracing
-  const adj = new Map();
-  const nodeMap = new Map();
-  const edgeByNode = new Map();
-  svg.querySelectorAll('.gnode').forEach(el => nodeMap.set(el.dataset.gid, el));
-  svg.querySelectorAll('path[data-ea]').forEach(p => {
-    const a = p.dataset.ea, b = p.dataset.eb;
-    if (!adj.has(a)) adj.set(a, new Set());
-    if (!adj.has(b)) adj.set(b, new Set());
-    adj.get(a).add(b); adj.get(b).add(a);
-    if (!edgeByNode.has(a)) edgeByNode.set(a, []);
-    if (!edgeByNode.has(b)) edgeByNode.set(b, []);
-    edgeByNode.get(a).push(p); edgeByNode.get(b).push(p);
-  });
-  let hiEls = [];
-  const clearTrace = () => {
-    svg.classList.remove('is-tracing');
-    for (let i = 0; i < hiEls.length; i++) hiEls[i].classList.remove('is-hi');
-    hiEls = [];
-  };
-  const applyTrace = id => {
-    clearTrace();
-    const gEl = nodeMap.get(id);
-    if (!gEl) return;
-    svg.classList.add('is-tracing');
-    gEl.classList.add('is-hi'); hiEls.push(gEl);
-    const nbs = adj.get(id);
-    if (nbs) nbs.forEach(nid => { const ne = nodeMap.get(nid); if (ne) { ne.classList.add('is-hi'); hiEls.push(ne); } });
-    const eps = edgeByNode.get(id);
-    if (eps) for (let i = 0; i < eps.length; i++) { eps[i].classList.add('is-hi'); hiEls.push(eps[i]); }
-  };
+
 
   svg.querySelectorAll('[data-unfold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.unfold] = false; renderGraphView(); });
   svg.querySelectorAll('[data-foldbox]').forEach(el => el.onclick = ev => { ev.stopPropagation(); G.foldOne[el.dataset.foldbox] = true; renderGraphView(); });
@@ -5973,7 +5993,7 @@ function renderGraphView() {
     const r = svg.getBoundingClientRect(), v = G.view, px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
     const k = e.deltaY > 0 ? 1.12 : 1 / 1.12, nw = Math.min(Math.max(v.w * k, 220), G.box.w * 4), nh = nw * v.h / v.w;
     v.x += (v.w - nw) * px; v.y += (v.h - nh) * py; v.w = nw; v.h = nh;
-    applySvgView(svg);
+    queueSvgView(svg);
   };
   svg.onmousedown = e => { drag = { x: e.clientX, y: e.clientY, v: { ...G.view } }; G.moved = false; };
   window.onmousemove = e => {
@@ -5982,7 +6002,7 @@ function renderGraphView() {
     if (Math.abs(dx) + Math.abs(dy) > 4) { G.moved = true; svg.classList.add('drag'); }
     G.view.x = drag.v.x - dx * drag.v.w / r.width;
     G.view.y = drag.v.y - dy * drag.v.h / r.height;
-    applySvgView(svg);
+    queueSvgView(svg);
   };
   window.onmouseup = () => { drag = null; svg.classList.remove('drag'); setTimeout(() => { G.moved = false; }, 0); };
 
@@ -6063,6 +6083,7 @@ function renderGraphView() {
       <div class="pop-sec">区域筛选</div>
       <div class="seg">${Object.entries(REG).map(([k, t]) => `<button type="button" class="${G.region === k ? 'on' : ''}" data-greg="${k}">${t}</button>`).join('')}</div>
       <div class="pop-sec">画面选项</div>
+      <label class="tog"><input type="checkbox" id="gfTips" ${G.tips ? 'checked' : ''}> 显示关系图提示</label>
       <label class="tog"><input type="checkbox" id="gfIcons" ${G.iconZoom ? 'checked' : ''}> 缩远时自动收为图标</label>
       <label class="tog"><input type="checkbox" id="gfDeep" ${G.deepChain ? 'checked' : ''}> 显示整条上下游链</label>
       <label class="tog"><input type="checkbox" id="gfFold" ${G.fold ? 'checked' : ''}> 同平台多个号收起</label>
@@ -6075,6 +6096,11 @@ function renderGraphView() {
         renderGraphView();
       });
       pop.querySelectorAll('[data-greg]').forEach(b => b.onclick = () => { G.region = b.dataset.greg; pop.querySelectorAll('[data-greg]').forEach(x => x.classList.toggle('on', x === b)); G.view = null; renderGraphView(); });
+      pop.querySelector('#gfTips').onchange = ev => {
+        G.tips = ev.target.checked;
+        localStorage.setItem('lf27.mapTips',G.tips ? 'on' : 'off');
+        renderGraphView();
+      };
       pop.querySelector('#gfIcons').onchange = ev => {
         G.iconZoom = ev.target.checked;
         localStorage.setItem('lf27.iconZoom',G.iconZoom ? 'on' : 'off');
