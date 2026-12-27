@@ -336,6 +336,49 @@ try {
   await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   console.log('First graph, loss simulation, CSV privacy and multi-account import passed');
 
+  await open('index.html',750,889,true,'?mobile=750');
+  await evaluate(()=>{
+    const app = window.__LF_V27__;
+    app.useData('heavy');
+    app.switchMainTab('kb');
+    const now = Date.now;
+    try {
+      Date.now = () => Date.parse('2026-12-27T12:00:00Z');
+      document.querySelector('[data-plat="anthropic"]').click();
+    } finally { Date.now = now; }
+  });
+  assert.ok(await evaluate(()=>{
+    const view = document.querySelector('#vKb');
+    return view.querySelectorAll('.reference-row a[href^="https://"]').length >= 5 &&
+      !/绑死|唯一一个长期可控|内购最稳|Ultra 按官网/.test(view.innerText) &&
+      document.documentElement.scrollWidth <= innerWidth;
+  }), 'Platform overview shows dated references without legacy onboarding claims');
+  await screenshot('reference750.png',300);
+  assert.ok(await evaluate(()=>{
+    const now = Date.now;
+    try {
+      Date.now = () => Date.parse('2027-02-01T12:00:00Z');
+      window.__LF_V27__.renderKbView();
+      const view = document.querySelector('#vKb');
+      return !view.innerText.includes('最多用于 3 个 Claude') && view.innerText.includes('待核实');
+    } finally { Date.now = now; }
+  }), 'Expired phone reference returns to review without an asserted quota');
+  await evaluate(()=>window.__LF_V27__.switchMainTab('me'));
+  await screenshot('me750.png',300);
+  assert.deepEqual(await evaluate(()=>{
+    const app=window.__LF_V27__;
+    app.switchMainTab('kb');app.KB_STATE.plat='anthropic';app.KB_STATE.open='anthropic';app.renderKbView();
+    const tap=sel=>document.querySelector(sel).click();
+    tap('[data-gs="1"]');tap('[data-oid="__new"]');
+    tap('[data-gs="2"]');
+    const phone=document.querySelector('[data-og="phone"]:not(.no)');
+    phone.click();
+    tap('[data-gs="5"]');tap('[data-oid="__free"]');tap('[data-gs="6"]');tap('#g29Save');
+    document.querySelector('#dlgGuard[open] #guardForceGo')?.click();
+    const acc=app.CUR.accs.at(-1);
+    return [phone.dataset.oid,acc.fam,acc.regId,acc.loginPaths,acc.recIds,app.EDGES.filter(e=>e.a===acc.id||e.b===acc.id).map(e=>e.k)];
+}), ['gg','anthropic','gg',[],[],['reg']], 'Registration is never inferred as login, SMS 2FA or recovery');
+
   await open('index.html',442,889,true,'?mobile=442');
   await evaluate(()=>window.__LF_V27__.useData('heavy'));
   for(const tab of ['me','drill','graph','help']){

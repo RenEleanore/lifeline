@@ -961,14 +961,14 @@ function bindMap(root, svg, n) {
       }
       if (n || G.edit) { G.sel = null; G.expanded = false; G.pickFrom = null; G.edit = false; redraw(); }
     };
+    const showEdgeNames = innerWidth >= 900;
     if (!G.tour) svg.querySelectorAll('path[data-ea]').forEach(path => {
       const {ea,eb,rel} = path.dataset;
       const hit = path.cloneNode();
       hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
       path.after(hit);
-      if (G.mode === 'full' && innerWidth < 900) return;
-      if (G.mode === 'mm' && innerWidth < 900) return;
+      if (!showEdgeNames) return;
       if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
       const point = path.getPointAtLength(path.getTotalLength() * .5);
       path.insertAdjacentHTML('afterend',`<text class="edge-name" text-anchor="middle" x="${point.x}" y="${point.y+4}">${esc(KNS[rel] || '付款')}</text>`);

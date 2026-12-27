@@ -188,10 +188,10 @@ export function analyze(profile, kb, { includeHubs = true } = {}) {
         accountLabel: acc.label || acc.platform,
         factId: lostLoginFact?.id ?? 'graph.single_point_login',
         rule: 'graph.single_point_login',
-        evidence: lostLoginFact ? ruleEvidence(card, lostLoginFact) : 'graph-analysis',
+        evidence: 'graph-analysis',
         level: 'will',
-        text: `只有 ${pathCount} 条登录路且未登记备用找回方式，唯一入口失效就会失去账号访问权。`,
-        fix: '补充备用邮箱/备用码或登记第二条登录入口。',
+        text: pathCount ? '档案里只有 1 条登录路径，未记录备用找回方式。' : '档案还没有登录路径或找回方式。',
+        fix: '在平台安全设置中核对可用的备用入口，再更新档案。',
       });
     }
 
@@ -221,11 +221,11 @@ export function analyze(profile, kb, { includeHubs = true } = {}) {
     const shared = incoming.some(l => l.rel === 'network' && nodes.get(l.from)?.shared === true);
     const push = (rule, level, text, fix, fact, ruleCard = card) => issues.push({ account: acc.id, accountLabel: acc.label || acc.platform,
       rule, factId: fact?.id || rule, evidence: fact ? ruleEvidence(ruleCard, fact) : 'graph-analysis', level, text, fix });
-    if (shared) push('graph.shared_network', 'may', '使用了共享代理节点，出口可能受其他用户影响。', '核对平台地区政策，优先使用稳定合规的线路。', findFact(card, f => f.field === 'D4'));
+    if (shared) push('graph.shared_network','may','档案记录使用了共享网络。','核对这条线路失效时还有哪些可用入口。');
     if (['google', 'apple', 'openai', 'anthropic', 'github', 'notion'].includes(acc.platform)) {
       const exportedOn = acc.backup?.exportedOn;
       const days = Math.floor((Date.now() - Date.parse(exportedOn)) / 86400000);
-      if (!exportedOn || days > 60) push('graph.backup', 'may', !exportedOn ? '从没备份过数据' : `${days} 天没备份了`, '去平台设置导出数据后登记备份日期。', findFact(card, f => f.field === 'H1'));
+      if (!exportedOn || days > 60) push('graph.backup', 'may', !exportedOn ? '尚未记录备份日期' : `上次记录备份距今 ${days} 天`, '检查最近备份并更新记录。');
     }
     const checkedPayment = new Set();
     const payments = incoming.filter(l => l.rel === 'pays').map(l => [l.from, acc.platform]);
@@ -256,7 +256,7 @@ export function analyze(profile, kb, { includeHubs = true } = {}) {
         evidence: ruleEvidence(card, regionFact),
         level: regionRule && card.strictness?.level >= 4 ? 'will' : 'may',
         text: regionRule ? `常驻地区（${homeCountry}）不在 ${card.name} 支持名单内。` : `常驻地区（${homeCountry}）的 ${card.name} 支持情况待核实。`,
-        fix: card.regions?.note || '保持稳定合规网络环境并及时导出重要数据备份。',
+        fix: '在平台的服务范围页面核对实际使用地区。',
       });
     }
 
@@ -281,7 +281,7 @@ export function analyze(profile, kb, { includeHubs = true } = {}) {
   // 4. Phone account limit checks (limits.accountsPerPhone)
   for (const asset of assets.filter((a) => a.kind === 'phone')) {
     const linkedAccounts = [...new Set((outgoingBySource.get(asset.id) ?? [])
-      .filter((l) => l.rel === 'verifyPhone' || l.rel === 'loginPhone')
+      .filter(l => l.rel === 'verifyPhone' && l.group == null)
       .map(l => nodes.get(l.to)))].filter(n => n?.nodeType === 'account');
     const byPlatform = new Map();
     for (const acc of linkedAccounts) {

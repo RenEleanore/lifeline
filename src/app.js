@@ -494,17 +494,13 @@ const _GROK_RULE = {
 
 const PLATFORM_CONSTRAINTS = {
   anthropic: {
-    maxLoginPaths: 1, maxLoginEmails: 1, canChangeEmail: false, canChangePhone: false, supportsPassword: false,
-    allowPhoneLogin: false, allowEmailLogin: true, allowDevLogin: false, allowedSso: ['google'],
-    blockedMailboxFams: ['qq', 'netease-mail'],
-    supports2FA: false, twofaTypes: [], supportsTotp: false,
+    maxLoginPaths: 2, maxLoginEmails: 1, canChangeEmail: false, canChangePhone: false, supportsPassword: false,
+    allowPhoneLogin: false, allowEmailLogin: true, allowDevLogin: false, allowedSso: ['google','apple'],
+    supports2FA: true, twofaTypes: ['phone'], supportsTotp: false,
     supportsRecoveryEmail: false, supportsRecoveryPhone: false, supportsRecoveryCodes: false, supportsRecoveryId: false,
-    maxAccountsPerPhone: 3,
-    blockedEmailDomains: ['qq.com', '163.com', '126.com', 'sina.com', 'yeah.net'],
-    unsupportedCountries: ['CN', 'HK', 'MO'],
+    maxAccountsPerPhone: 3, unsupportedCountries: ['CN', 'HK', 'MO'],
     warnCountryJump: true, warnPayRegionMismatch: true, forbidBannedEmailReuse: true,
-    hardTags: ['邮箱不可改', '仅1个邮箱/Google', '无辅助邮箱/手机找回', '1个手机最多3号'],
-    channelSummary: '单入口（仅 1 个邮箱链接或 Google）；无原生两步验证、无辅助找回'
+    hardTags: [], channelSummary:'登录入口因设备和注册方式而异。注册验证、短信两步验证和账号找回是不同用途。'
   },
   openai: {
     maxLoginPaths: 1, canChangePhone: false, maxAccountsPerPhone: 3,
@@ -682,8 +678,8 @@ function syncKbAuthConsistency() {
     if (c) { c.val = val; c.lv = 'unknown'; }
   };
   if (auth.anthropic) {
-    auth.anthropic.twofa = { sms: false, authenticator: false, securityKey: false, push: false, backupCodes: false };
-    setCell(auth.anthropic, '两步验证', /^短信/, '✘ 无原生登录 2FA（仅注册时可能做一次性手机核验）');
+    auth.anthropic.twofa = { ...auth.anthropic.twofa, sms:true };
+    setCell(auth.anthropic,'两步验证',/^短信/,'短信两步验证与注册验证分别设置');
     setCell(auth.anthropic, '两步验证', /备用码/, '✘ 无');
   }
   if (auth.telegram) {
@@ -1004,16 +1000,7 @@ function getHandsOnGuideFor(card, KB) {
    只改有出处的项；两份调研说法相反、或官方没写的，保守处理并在说明里写明。
    出处见 workplace/knowledge/research/R-006-结果/R-006-整合版/冲突与更正-整合.md */
 
-Object.assign(PLATFORM_CONSTRAINTS.anthropic, {
-  // 复核3、组1 第5/6条：同一邮箱可用邮件链接或同邮箱的 Google 进同一个号；两步验证只有短信；邮箱、手机号都不能改
-  maxLoginPaths: 2, maxLoginEmails: 1, allowedSso: ['google'],
-  blockedMailboxFams: [], blockedEmailDomains: [],
-  softEmailDomains: ['qq.com', '163.com', '126.com', 'sina.com', 'yeah.net'],
-  softEmailWhy: '官方没有公布邮箱后缀禁用名单；只有个别用户说 QQ、163 邮箱收不到验证信（2024 年的帖子，可能过时）。',
-  supports2FA: true, twofaTypes: ['phone'], supportsTotp: false,
-  hardTags: ['邮箱不能改', '验证过的手机号不能改', '同一邮箱：邮件链接或 Google 都能进', '两步验证只有短信', '没有辅助邮箱/手机找回', '1 个手机号最多验证 3 个号'],
-  channelSummary: '账号按 1 个邮箱锚定：这个邮箱的邮件链接和同邮箱的 Google 登录进的是同一个号；Apple 登录官方未确认；两步验证只有短信，没有辅助找回'
-});
+
 
 Object.assign(PLATFORM_CONSTRAINTS.openai, {
   // 复核5：“1 个手机最多 2 个号”只有旧社区说法；官方写的是 API 首个 Key 的手机验证同一号码最多 3 次
@@ -1638,13 +1625,16 @@ function buildGraph(ds = CUR) {
   ENT.forEach(e => {
     if (e.isAcc) {
       if ((e.lifecycle || 'active') !== 'active') { e.st = e.lifecycle === 'banned' ? 'bad' : 'warn'; return; }
-      const lr = calcLifelineRisk(e, ds);
-      e.st = lr.lv === '高' ? 'bad' : lr.lv === '中' ? 'warn' : 'ok';
+      e.st = 'ok';
     } else {
       const lr = calcBaseRisk(e, ds);
       e.st = lr.lv === '高' ? 'bad' : lr.lv === '中' ? 'warn' : 'ok';
     }
   });
+  for (const issue of allIssuesUnified(ds)) {
+    const node = BY[issue.id];
+    if (node && node.st !== 'bad') node.st = issue.lv === 'red' ? 'bad' : 'warn';
+  }
 }
 
 function buildGraphIfNeeded(ds = CUR) {
@@ -1676,16 +1666,16 @@ function calcBanRisk(acc, ds = CUR) {
 
   if (HOMEBAD.includes(home) && (acc.fam === 'openai' || acc.fam === 'anthropic' || acc.fam === 'meta')) {
     if (!net) {
-      sig.push({ pts: 3, kind: 'need_net', ruleId: 'unsupported_region', t: `未配支持地区梯子：${acc.platform} 不支持${home}`, act: '选一条美国、日本或新加坡等支持地区线路，绑定后即可消除' });
+      sig.push({pts:2,kind:'need_net',ruleId:'unsupported_region',t:'网络环境未记录',act:'核对平台服务范围。仅凭档案无法判断实际使用地点。'});
     } else if (UNSUPPORTED_CN_HK_MO_SET.has(net.country)) {
-      sig.push({ pts: 3, kind: 'bad_net', ruleId: 'unsupported_region', t: `梯子地区（${CN2[net.country] || net.country}）不在 ${acc.platform} 官方支持名单`, act: '切到美国、日本、新加坡或台湾等支持国家出口' });
+      sig.push({pts:2,kind:'bad_net',ruleId:'unsupported_region',t:`核对线路地区（${CN2[net.country] || net.country}）`,act:'线路地区和实际所在地可能不同，请核对平台服务范围。'});
     }
     if (cardCountry === 'CN') {
-      sig.push({ pts: 3, kind: 'cn_pay', ruleId: 'unsupported_region', t: `混用了中国大陆付款卡（${shortName(card)}）`, act: '换绑外币卡或正规美区苹果 / Play 内购' });
+      sig.push({pts:2,kind:'cn_pay',ruleId:'unsupported_region',t:`付款地区待核对（${shortName(card)}）`,act:'检查实际账单和结算页面。'});
     }
     const cnPhone = [...(acc.loginPaths || []).flat(), ...(acc.recIds || [])].map(id => baseMap[id]).find(b => b?.cat === 'phone' && b.country === 'CN');
     if (cnPhone) {
-      sig.push({ pts: 3, kind: 'cn_phone', ruleId: 'unsupported_region', t: `关联了 +86 手机号（${cnPhone.name}）`, act: '换绑为支持地区邮箱或海外实体手机号' });
+      sig.push({pts:2,kind:'cn_phone',ruleId:'unsupported_region',t:`号码用途待核对（${cnPhone.name}）`,act:'核对注册、找回与短信验证分别使用的号码。'});
     }
   }
   if (acc.src === 'bought') sig.push({ pts: 3, ruleId: 'bought_shared', t: '买来的号：原主有初始资料可找回，且违反条款', act: '重要业务勿放买来的号；条件允许建议自己重开并换绑本人控制号' });
@@ -1696,7 +1686,7 @@ function calcBanRisk(acc, ds = CUR) {
     const m = accMap[p.ref];
     return m && (m.pays || []).some(mp => baseMap[mp.ref]?.attrs?.origin === '来源不明');
   })) {
-    sig.push({ pts: 2, ruleId: 'gift_fraud', t: '用过来源不明礼品卡或代充：平台可作废余额并封号', act: '改用官方正规渠道购买或直绑本人银行卡' });
+    sig.push({ pts: 2, ruleId: 'gift_fraud', t: '用过来源不明礼品卡或代充：请核对付款凭证', act: '改用官方正规渠道购买或直绑本人银行卡' });
   }
   if (acc.fam === 'openai' && acc.plan?.type === '付费') {
     const paidPeers = (ds.accs || []).filter(m => (m.lifecycle || 'active') === 'active' && m.fam === 'openai' && m.plan?.type === '付费');
@@ -1705,16 +1695,15 @@ function calcBanRisk(acc, ds = CUR) {
       if (sameCardCnt >= 3) sig.push({ pts: 2, ruleId: 'openai_card_dev', t: `同一付款卡（${baseMap[curPay.ref]?.name || shortName(accMap[curPay.ref]) || curPay.ref}）挂着 ${sameCardCnt} 个 OpenAI 付费号`, act: '分散到不同卡或内购账号' });
     }
   }
-  if (acc.fam === 'anthropic') {
-    const usedPhones = new Set([...(acc.loginPaths || []).flat(), ...(acc.recIds || [])].filter(id => baseMap[id]?.cat === 'phone'));
-    for (const pid of usedPhones) {
-      const cnt = (ds.accs || []).filter(m => m.fam === 'anthropic' && [...(m.loginPaths || []).flat(), ...(m.recIds || [])].includes(pid)).length;
-      if (cnt > 3) sig.push({ pts: 2, ruleId: 'claude_phone_limit', t: `同一手机号（${baseMap[pid]?.name}）已验证 ${cnt} 个 Claude 账号，超过官方上限 3 个`, act: '勿再向该号新开 Claude' });
-    }
+  if (acc.regId) {
+    const d=DG()[dgKey(acc.fam)], f=d?.facts.find(f=>f.machine?.accountsPerPhone && currentSource(d,f));
+    const count = ds.accs.filter(a=>a.fam===acc.fam && a.regId===acc.regId).length;
+    if (f && count > f.machine.accountsPerPhone)
+      sig.push({pts:2,ruleId:'registration_count',t:`同一号码记录了 ${count} 次注册验证`,act:'请在平台核对历史关联。'+f.a});
   }
   if (acc.fam === 'taobao') {
     const tbCnt = (ds.accs || []).filter(m => (m.lifecycle || 'active') === 'active' && m.fam === 'taobao').length;
-    if (tbCnt > 1) sig.push({ pts: 2, ruleId: 'taobao_alipay', t: `记录了 ${tbCnt} 个淘宝号：官方协议规定一人一号`, act: '保留常用实名号' });
+    if (tbCnt > 1) sig.push({ pts: 2, ruleId: 'taobao_alipay', t: `记录了 ${tbCnt} 个淘宝号：请核对各账号归属`, act: '确认没有重复录入' });
   }
   if (card && net && cardCountry && net.country && cardCountry !== net.country) rem.push({ ruleId: 'mismatch_pay', t: `付款方式地区（${CN2[cardCountry] || cardCountry}）与梯子地区（${CN2[net.country] || net.country}）不同：可能拒付或触发验证` });
   if (net?.attrs?.shared) rem.push({ ruleId: 'shared_vpn', t: `使用共享线路（${net.name}）：可能多弹人机验证` });
@@ -1746,10 +1735,10 @@ function getPlatformRuleCapabilities(acc, ds = CUR) {
   );
   const isSingleEntryPlatform = maxLoginPaths === 1 && !canAddRecovery;
   const upstreamAccIds = [...new Set(lps.flat().filter(id => accMap[id] && id !== acc?.id))];
-  const channelSummary = pc.channelSummary || '按该平台实际支持的登录与找回方式登记';
-  const upstreamRuleHint = !canAddRecovery
-    ? (au.notes?.find(t => /找回|辅助/.test(t)) || `${channelSummary}${upstreamAccIds.length ? '，请重点保护上游账号安全。' : '。'}`)
-    : (au.notes?.[0] || '');
+  const d = DG()[dgKey(fam)];
+  const login = d?.facts.find(f => f.field === 'A3' && currentSource(d,f));
+  const channelSummary = (login ? 'AI 查阅原文 · '+login.a+' ' : '') + '只记录已在平台设置的关系。未列出的方式需要核实。';
+  const upstreamRuleHint = '目前未确认独立的找回方式。请先检查平台安全设置。';
 
   const isBannedEmailReuse = cand => {
     if (!pc.forbidBannedEmailReuse) return false;
@@ -1762,16 +1751,13 @@ function getPlatformRuleCapabilities(acc, ds = CUR) {
   const isPhoneBlocked = cand => {
     if (cand.cat !== 'phone') return false;
     if (pc.unsupportedCountries?.includes(cand.country) || (cand.country === 'CN' && (fam === 'anthropic' || fam === 'openai'))) return true;
-    if (pc.maxAccountsPerPhone) {
-      const cnt = (ds.accs || []).filter(m => m.id !== acc?.id && m.fam === fam && [...(m.loginPaths || []).flat(), ...(m.recIds || [])].includes(cand.id)).length;
-      if (cnt >= pc.maxAccountsPerPhone) return true;
-    }
+    // 注册验证名额不等于短信登录、找回或两步验证名额。
     return false;
   };
   const isMailboxAcc = c => !!(c && (c.isAcc || accMap[c.id]) && MAILBOX_FAMS.has(c.fam));
 
   return {
-    fam, pc, au, maxLoginPaths, hasLoginPath, canAddOrLogin, supports2FA, canAdd2FA, twofaTypes,
+    fam, pc, au, maxLoginPaths, hasLoginPath, canAddOrLogin, supports2FA, canAdd2FA, twofaTypes, isPhoneBlocked,
     canAddRecovery, isSingleEntryPlatform, upstreamAccIds, upstreamRuleHint, channelSummary,
     filterLoginCands(cands) {
       if (!canAddOrLogin) return [];
@@ -1884,16 +1870,16 @@ function accIssues(a, ds = CUR) {
   const sharedIssues = (ds === _lastDsRef ? activeAnalysis : analyze(internalDSToProfile(ds, 'full'), platformKnowledge, { includeHubs: false })).issues;
   for (const issue of sharedIssues.filter(issue => issue.account === a.id)) {
     const title = { 'graph.single_point_login': '登录退路不足', 'graph.banned_reuse': '复用被封账号登录标识',
-      'graph.region': '常驻地区规则', 'graph.shared_network': '使用共享代理节点' }[issue.rule] || issue.text;
+      'graph.region': '常驻地区规则', 'graph.shared_network': '使用共享网络' }[issue.rule] || issue.text;
     push(issue.level === 'will' || issue.level === 'impossible' ? 'red' : 'orange', title, issue.text, issue.fix, issue.evidence);
     if (issue.level === 'impossible') out[out.length - 1].impossible = true;
   }
   const nodes = [...new Set(env.nodes || [])];
-  if (nodes.length >= 3) push('red', `节点跨区频繁：用过 ${nodes.length} 个国家`, `近期用过 ${nodes.map(c => CN2[c] || c).join('、')}。地区变化太快常触发风控或封号`, '固定用一个支持地区的国家出口', 'official');
-  else if (nodes.length === 2 && ['openai', 'anthropic'].includes(a.fam)) push('orange', '用过两个国家的节点', `近期用过 ${nodes.map(c => CN2[c] || c).join('、')}`, '尽量固定一个国家', 'official');
+  if (nodes.length >= 3 || (nodes.length === 2 && ['openai','anthropic'].includes(a.fam)))
+    push('orange',`档案记录了 ${nodes.length} 个网络地区`,nodes.map(c=>CN2[c] || c).join('、'),'检查是否为本人使用过的网络，无法据此判断封号概率。','档案');
 
   calcBanRisk(a, ds).sig.forEach(s => {
-    const item = { id: a.id, lv: s.pts >= 3 ? 'red' : 'orange', title: s.t.split('：')[0], why: s.t, act: s.act, basis: (KB_RULES[s.ruleId] || {}).level || 'unknown' };
+    const item = { id: a.id, lv: s.pts >= 3 ? 'red' : 'orange', title: s.t.split('：')[0], why: s.t, act: s.act, basis: '档案提醒' };
     if (s.kind) item.fixKind = s.kind;
     out.push(item);
   });
@@ -1913,28 +1899,25 @@ function accIssues(a, ds = CUR) {
 }
 
 function collectAuthCheckIssues(ds = CUR) {
-  const out = [], KB = window.KB;
-  const AKEY = f => (f === 'xai' ? 'grok' : f);
-  const MAILBOX = new Set(['google', 'microsoft', 'apple', 'qq']);
-  const UPNAME = { google: 'Google', apple: 'Apple', microsoft: 'Microsoft|微软', github: 'GitHub', x: '\\bX\\b', wechat: '微信', qq: 'QQ', facebook: 'Facebook', meta: 'Meta' };
+  const out = [], MAILBOX = MAILBOX_FAMS;
   const bases = Object.fromEntries((ds.bases || []).map(b => [b.id, b]));
   const accs = Object.fromEntries((ds.accs || []).map(a => [a.id, a]));
   (ds.accs || []).filter(a => (a.lifecycle || 'active') === 'active').forEach(a => {
-    const au = KB?.auth?.[AKEY(a.fam)];
-    if (!au) return;
+    if (!PLATFORM_CONSTRAINTS[a.fam]) return;
     const pc = PLATFORM_CONSTRAINTS[a.fam] || PLATFORM_CONSTRAINTS.default;
     (a.recIds || []).forEach(id => {
       const b = bases[id], x = accs[id], kind = b ? b.cat : x && MAILBOX.has(x.fam) ? 'mail' : null;
       const nm0 = b ? b.name : x ? shortName(ALL_BY[x.id] || x) : id;
-      if (kind === 'mail' && au.recover?.recoveryEmail === false) out.push({ id: a.id, lv: 'orange', title: '找回方式和平台规则冲突', why: `你记了靠「${nm0}」找回，但 ${au.name || a.platform} 官方不支持辅助邮箱找回。`, act: '打开抽屉移除多余找回项', basis: 'official' });
-      if (kind === 'phone' && au.recover?.recoveryPhone === false) out.push({ id: a.id, lv: 'orange', title: '手机号找回与平台规则冲突', why: `你记了靠「${nm0}」找回，但 ${au.name || a.platform} 官方不支持手机号找回。`, act: '打开抽屉移除多余找回项', basis: 'official' });
+      const supported = kind === 'mail' ? pc.supportsRecoveryEmail : kind === 'phone' ? pc.supportsRecoveryPhone : undefined;
+      if (supported === false) out.push({id:a.id,lv:'orange',title:'找回方式待核实',why:`已记录「${nm0}」，请确认它能用于找回，而非仅用于验证。`,act:'对照账号安全设置核实，不要直接删除。',basis:'unknown'});
     });
-    const cell = (au.cells || []).find(c => c.cat === '登录' && c.item.startsWith('第三方'));
-    const mailOk = pc.allowEmailLogin === true || au.login?.emailCode === true || au.login?.password === true;
-    (a.loginPaths || []).flat().map(id => accs[id]).filter(Boolean).filter(up => !(MAILBOX.has(up.fam) && mailOk && !(pc.blockedMailboxFams || []).includes(up.fam))).forEach(up => {
-      const re = UPNAME[up.fam] && new RegExp(UPNAME[up.fam], 'i'), list = (au.login?.sso || []).join(' ');
-      if (cell && /^\s*✘/.test(cell.val)) out.push({ id: a.id, lv: 'orange', title: '第三方登录方式需核对', why: `${au.name || a.platform} 官方不支持用 ${up.platform} 登录。`, act: '打开抽屉核对登录路', basis: 'official' });
-      else if (re && !re.test((cell ? cell.val : '') + ' ' + list) && !(au.login?.sso || []).includes(up.fam)) out.push({ id: a.id, lv: 'orange', title: '第三方登录来源需核对', why: `${au.name || a.platform} 官方第三方登录列表中没有 ${up.platform}。`, act: '打开抽屉核对登录路', basis: 'official' });
+    const caps = getPlatformRuleCapabilities({...a,loginPaths:[]},ds);
+    (a.loginPaths || []).forEach(path => {
+      for (const id of path) {
+        const up=accs[id];
+        if (!up || caps.filterLoginCands([up]).length) continue;
+        out.push({id:a.id,lv:'orange',title:'登录来源待核实',why:`当前资料未确认可用「${up.platform}」登录。`,act:'对照实际登录页面核实，保留现有记录。',basis:'unknown'});
+      }
     });
   });
   return out;
@@ -1979,21 +1962,24 @@ function evaluateActionGuardrail(action, ds = CUR) {
   };
 
   const checkPhoneLimit = (fam, phoneId, excludeId) => {
-    const pc = PLATFORM_CONSTRAINTS[fam];
+    const caps = getPlatformRuleCapabilities({fam,loginPaths:[]},ds);
     const p = baseMap[phoneId];
     if (!p || p.cat !== 'phone') return;
-    if (pc?.unsupportedCountries?.includes(p.country) || (p.country === 'CN' && (fam === 'anthropic' || fam === 'openai'))) {
-      blocks.push({ title: `${fam === 'anthropic' ? 'Claude' : 'ChatGPT / OpenAI'} 不支持 +86 手机号验证`, why: '官方规则明确仅支持列明地区的实体手机号，不接收 +86 或网络接码号。', rule: 'R-005 规则' });
+    if (caps.isPhoneBlocked(p)) {
+      blocks.push({title:'请先核对号码地区',why:'该号码与当前档案中的地区限制记录不一致。请查平台对这一用途的具体要求。',rule:'地区待核实'});
     }
-    if (pc?.maxAccountsPerPhone) {
-      const used = (ds.accs || []).filter(m => m.id !== excludeId && m.fam === fam && [...(m.loginPaths || []).flat(), ...(m.recIds || [])].includes(phoneId));
-      if (used.length >= pc.maxAccountsPerPhone) {
-        blocks.push({ title: `该手机号在 ${used[0]?.platform || fam} 已达到 ${pc.maxAccountsPerPhone} 个号上限`, why: `目前已绑定：${used.map(u => shortName(u)).join('、')}。官方写明上限 ${pc.maxAccountsPerPhone} 个，再绑新号会被直接拒绝且已绑定号不可自助解绑。`, rule: '官方数量上限' });
+    const d=DG()[dgKey(fam)], fact=d?.facts.find(f=>f.machine?.accountsPerPhone && currentSource(d,f));
+    if (fact && (action.type === 'registerPhone' || action.regId === phoneId)) {
+      const used=ds.accs.filter(a=>a.id!==excludeId && a.fam===fam && a.regId===phoneId);
+      if (used.length >= fact.machine.accountsPerPhone) {
+        warns.push({title:'注册验证次数需核对',why:fact.a,advice:'核对平台实际关联后再记录。'});
       }
     }
   };
 
-  if (action.type === 'addLogin') {
+  if (action.type === 'registerPhone' && accMap[action.accId]) {
+    checkPhoneLimit(accMap[action.accId].fam,action.srcId,action.accId);
+  } else if (action.type === 'addLogin') {
     const acc = accMap[action.accId], src = getEnt(action.srcId);
     if (!acc || !src) return { blocks, warns };
     const caps = getPlatformRuleCapabilities(acc, ds);
@@ -2010,7 +1996,7 @@ function evaluateActionGuardrail(action, ds = CUR) {
         blocks.push({ title: `${acc.platform} 仅支持 ${caps.maxLoginPaths} 条登录入口`, why: caps.channelSummary, rule: `${acc.platform} 平台规则` });
       } else if (caps.filterLoginCands([src]).length === 0) {
         if (isAccObj(src) && Array.isArray(pc.allowedSso) && !pc.allowedSso.includes(src.fam)) {
-          blocks.push({ title: `${acc.platform} 官方不支持用「${src.platform}」直接登录`, why: caps.channelSummary, rule: `${acc.platform} 通道矩阵` });
+          blocks.push({ title: `当前资料未确认可用「${src.platform}」直接登录 ${acc.platform}`, why: caps.channelSummary, rule: `${acc.platform} 通道矩阵` });
         } else if (src.cat === 'phone' && pc.allowPhoneLogin === false) {
           blocks.push({ title: `${acc.platform} 不支持仅凭手机号作为主登录入口`, why: caps.channelSummary, rule: `${acc.platform} 通道矩阵` });
         } else if (src.cat === 'mail' && pc.allowEmailLogin === false) {
@@ -2019,7 +2005,7 @@ function evaluateActionGuardrail(action, ds = CUR) {
           blocks.push({ title: `无法将「${shortName(src)}」设为 ${acc.platform} 的登录入口`, why: caps.channelSummary, rule: `${acc.platform} 通道矩阵` });
         }
       } else if (acc.fam === 'openai' && isAccObj(src) && (acc.loginPaths || []).flat().some(fid => accMap[fid] && accMap[fid].fam !== src.fam)) {
-        warns.push({ title: 'OpenAI 账号通常不能混用不同第三方主号', why: '官方说明用哪种方式（Google / Microsoft / Apple）注册就必须一直用那一种登录，否则会报 Wrong authentication method。', advice: '建议保持原主号入口，或确认后再改。' });
+        warns.push({title:'已记录另一种第三方登录',why:'不同登录方式可能对应不同账号。',advice:'请核对登录后的账号标识是否相同。'});
       }
     }
 
@@ -2039,7 +2025,7 @@ function evaluateActionGuardrail(action, ds = CUR) {
       blocks.push({ title: `${acc.platform} 不支持添加「${shortName(src)}」作独立找回`, why: caps.channelSummary, rule: `${acc.platform} 找回规则` });
     }
     if (acc.fam === 'google' && src.cat === 'phone' && (acc.recIds || []).some(rid => rid !== src.id && baseMap[rid]?.cat === 'phone')) {
-      warns.push({ title: 'Google 账号只能保留 1 个恢复手机号', why: '新增恢复手机会覆盖原号码，且新号最长需要 7 天才被信任生效，期间部分敏感操作可能被拦。', advice: '建议先保留老号可收短信 7 天以上。' });
+      warns.push({title:'已记录其他恢复号码',why:'新增号码未必保留旧的找回方式。',advice:'请核对 Google 安全设置中的实际号码。'});
     }
     checkPhoneLimit(acc.fam, src.id, acc.id);
   } else if (action.type === 'setNet') {
@@ -2049,11 +2035,11 @@ function evaluateActionGuardrail(action, ds = CUR) {
     const strictTier = pc.warnCountryJump || CN_RESTRICTION_MAP[acc?.fam]?.tier === 'strict';
     if (acc && strictTier) {
       if (!newNet) {
-        warns.push({ title: `正取消「${shortName(acc)}」的海外代理线路`, why: `${acc.platform} 不支持中国大陆直连，取消线路后继续登录极易触发地区封锁提示。`, advice: '建议改选另一条支持地区梯子，而非直连。' });
+        warns.push({title:'即将取消已记录的网络线路',why:'档案中的网络变化不能单独判定账号是否受限。',advice:'核对本人实际使用情况和平台服务范围。'});
       } else if (UNSUPPORTED_CN_HK_MO_SET.has(newNet.country)) {
-        warns.push({ title: `高危地区警告：「${shortName(newNet)}（${CN2[newNet.country] || newNet.country}）」不在支持名单`, why: `${acc.platform} 明确不支持中国大陆、香港、澳门出口；切换到香港/大陆 IP 是近期停号的高发诱因。`, advice: '强烈建议改用美国、日本、新加坡或台湾线路。' });
+        warns.push({title:'请核对网络线路地区',why:'档案中的网络变化不能单独判定账号是否受限。',advice:'核对本人实际使用情况和平台服务范围。'});
       } else if (oldNet?.country && newNet.country && oldNet.country !== newNet.country) {
-        warns.push({ title: `跨国节点突变高危预警：${CN2[oldNet.country] || oldNet.country} → ${CN2[newNet.country] || newNet.country}`, why: `对 ${acc.platform} 这类严格检测地区的平台，无过渡从 ${CN2[oldNet.country] || oldNet.country} 突然跳到 ${CN2[newNet.country] || newNet.country}，极易被系统判定为「suspicious signals」导致直接封号或弹出人脸核验！`, advice: '建议固定在原地区节点；必须切换时建议等隔夜并清除浏览器缓存。' });
+        warns.push({title:'网络线路地区发生变化',why:'档案中的网络变化不能单独判定账号是否受限。',advice:'核对本人实际使用情况和平台服务范围。'});
       }
     }
   } else if (action.type === 'setPay') {
@@ -2064,24 +2050,22 @@ function evaluateActionGuardrail(action, ds = CUR) {
       warns.push({ title: '高风险付款来源：来源不明礼品卡', why: '如礼品卡涉及黑卡或退款争议，平台可作废全部余额并连带封号。', advice: '建议仅从官网或本人银行卡正规购买。' });
     }
     if ((acc.fam === 'anthropic' || acc.fam === 'openai') && pCountry === 'CN') {
-      warns.push({ title: '混用中国大陆银行卡风险极高', why: `${acc.platform} 明确要求支持地区发行卡，大陆卡几乎必拒付且高频尝试会触发风控审查。`, advice: '建议改为支持区 Apple App Store 官网自购礼品卡内购。' });
+      warns.push({title:'付款地区待核对',why:'发卡地区不能单独判定支付结果。',advice:'查看实际结算页支持的渠道。'});
     }
     if (acc.fam === 'anthropic' && pEnt) {
       if (isAccObj(pEnt) && pEnt.fam === 'google') {
         const netC = net?.country;
         warns.push({
-          title: `高危提醒：使用${pCountry ? (CN2[pCountry] || pCountry) : '外区'} Google Play 给 Claude 扣款`,
-          why: `Google Play 账号地区${pCountry ? '（' + (CN2[pCountry] || pCountry) + '）' : ''}、付款资料与 Claude 当前代理${netC ? '（' + (CN2[netC] || netC) + '）' : ''}只要稍有错位或被查历史国内归属，就极易在扣款前后直接触发 Claude Persona 人脸核验甚至封号！`,
-          advice: '若必须内购，尽量保证代理地区与商店地区严格长期一致；苹果美区官网自购礼品卡内购相对稳妥。'
+          title:'请核对 Google Play 扣款渠道',why:'商店、网络和付款信息可能属于不同地区。',advice:'请以实际订单和商店账号为准。'
         });
       } else if (!isAccObj(pEnt) && pCountry && net?.country && pCountry !== net.country) {
-        warns.push({ title: `发卡国（${CN2[pCountry] || pCountry}）与当前节点（${CN2[net.country] || net.country}）不一致`, why: 'Claude 网页结账要求账单地址、发卡国与当前地区保持一致，跨区虚拟卡极易触发拒付或 KYC 封号。', advice: '建议使用与节点同国的正规方式或官方苹果内购。' });
+        warns.push({title:'发卡地区与线路地区不同',why:'请核对账单信息。',advice:'不能据此判定付款失败或账号受限。'});
       }
     }
     if (acc.fam === 'openai' && action.newPayId) {
       const paidCnt = (ds.accs || []).filter(m => m.id !== acc.id && (m.lifecycle || 'active') === 'active' && m.fam === 'openai' && m.plan?.type === '付费' && (m.pays || []).some(p => p.cur && p.ref === action.newPayId)).length;
       if (paidCnt >= 2) {
-        warns.push({ title: `同一付款渠道已有 ${paidCnt} 个 ChatGPT 付费号`, why: 'OpenAI 对同卡同设备下的付费号总量设了限制，继续累加极易拒付拦单。', advice: '分散使用不同付款卡或独立苹果内购号。' });
+        warns.push({title:`同一渠道已关联 ${paidCnt} 个付费账号`,why:'多个订阅共用一个扣款来源。',advice:'确认各笔扣款确实由该渠道支付。'});
       }
     }
   } else if (action.type === 'removeLink') {
@@ -2113,12 +2097,13 @@ function evaluateActionGuardrail(action, ds = CUR) {
         blocks.push({ title: `${action.platform} 不支持用「${shortName(src)}」作登录入口`, why: caps.channelSummary, rule: `${action.platform} 通道矩阵` });
       }
     }
+    if (action.regId) checkPhoneLimit(fam, action.regId, null);
     const banHit = checkReuseBanned(fam, ln, ids[0], null);
     if (banHit) {
-      blocks.push({ title: `不能拿曾被 ${action.platform} 封禁的邮箱/主号重开！`, why: `你档案里的「${shortName(banHit)}」正是用这个邮箱或主号被封的，官方永久禁止同邮箱再注册。`, rule: '防连坐红线' });
+      blocks.push({title:'与已封账号的入口重复',why:`档案中的「${shortName(banHit)}」使用过这个邮箱或主号。请先核对平台的重新注册规定。`,rule:'入口复用检查'});
     }
     if ((fam === 'anthropic' || fam === 'openai' || fam === 'meta') && HOMEBAD.includes(ds.home || '中国大陆') && !action.netId) {
-      warns.push({ title: `${action.platform} 建议同步绑定一条支持地区梯子`, why: '如果不选梯子，创建后会在「待处理」中标记为未配支持地区线路。', advice: '可在下方同时选一条支持地区线路。' });
+      warns.push({title:'未记录网络环境',why:'平台地区要求需单独核对。',advice:'只记录实际使用的线路。'});
     }
   }
   return { blocks, warns };
@@ -2563,7 +2548,7 @@ async function decText(pkg, pass) {
 /* ==================== v27.2：R-006 调研档案（264 个平台 × A～J 字段） ==================== */
 let R006 = null;
 const R006_STATE = { q: '', cat: 'all', onlyOfficial: false, open: new Set(['A', 'F']) };
-const R006_LV = { o: ['官方写明', 'off'], t: ['多人遇到过', 'tst'], r: ['个别说法', 'rum'], u: ['还没查到', 'unk'], n: ['不适用', 'unk'] };
+const R006_LV = { o:['原文线索','unk'], t:['历史反馈','unk'], r:['个别说法','rum'], u:['待核实','unk'], n:['不适用','unk'] };
 // 产品里的平台键 → 调研档案里的键
 const R006_ALIAS = { 'meta-muse': 'muse', huggingface: 'hugging-face', xai: 'grok', 'x-grok': 'x-grok', 'google-play': 'google-play' };
 
@@ -2625,7 +2610,7 @@ function renderR006Html(rk) {
   }).join('');
   return `<div class="glass-box r6-bar">
       <input type="search" id="r6q" value="${esc(R006_STATE.q)}" placeholder="在这个平台的调研里搜（如 两步验证 / 申诉 / 手机号）">
-      <label class="tog"><input type="checkbox" id="r6off" ${R006_STATE.onlyOfficial ? 'checked' : ''}> 只看官方写明</label>
+      <label class="tog"><input type="checkbox" id="r6off" ${R006_STATE.onlyOfficial ? 'checked' : ''}> 只看原文线索写明</label>
       <span class="mute">${esc(R006.ver || '')}。两份调研说法不同时并列给出，不替你选边。</span>
     </div>
     ${secs || '<div class="glass-box" style="padding:18px"><span class="why">当前筛选下没有条目。</span></div>'}`;
@@ -2649,9 +2634,8 @@ function renderR006Catalog() {
   const list = all.filter(([k, p]) => (R006_STATE.cat === 'all' || p[1] === R006_STATE.cat) && (!ql || `${k} ${p[0]}`.toLowerCase().includes(ql)));
   const cats = R006.cats.filter(([c]) => all.some(([, p]) => p[1] === c));
   const card = ([k, p]) => {
-    const login = r006Best(k, 'A3') || r006Best(k, 'A1');
-    const nOff = Object.values(p[2]).flat().filter(e => e[2] === 'o').length;
-    return `<button type="button" class="p-card r6-card" data-openplat="${esc(k)}">${kbIcon(k, 28)}<div class="p-body"><div class="p-top"><b>${esc(p[0])}</b>${nOff ? `<span class="tag-lv ok">${nOff} 条官方</span>` : ''}</div><span class="p-sub">${esc(login ? clip(login[1], 300, 12.5) : '登录方式还没查到')}</span></div></button>`;
+    const id = dgKey(k);
+    return `<button type="button" class="p-card r6-card" data-openplat="${esc(k)}">${kbIcon(k,28)}<div class="p-body"><b>${esc(p[0])}</b><div class="p-sub">${id ? '查看平台资料' : '待核实 · 查看来源'}</div></div></button>`;
   };
   const groups = (R006_STATE.cat === 'all' ? cats : cats.filter(([c]) => c === R006_STATE.cat)).map(([c, n]) => {
     const items = list.filter(([, p]) => p[1] === c);
@@ -2931,8 +2915,8 @@ function renderKbViewOld() {
     const k = KB_STATE.plat;
     const P = kbCard(k);
     const rk = r006Key(k);
-    const tabs = P ? [['top', '一页看懂'], ['guide', '怎么开通'], ['sos', '出事咋办'], ['wiki', '完整资料'], ...(rk ? [['r006', '调研档案']] : [])] : [['r006', '调研档案']];
-    if (!P) KB_STATE.mode = 'r006';
+    const tabs = P ? [['top','平台规则'],['guide','开通步骤'],['sos','出事处理'],['wiki','历史资料'],...(rk ? [['r006','调研存档']] : [])] : [['r006','调研存档']];
+    if (!P || !['wiki','r006'].includes(KB_STATE.mode)) KB_STATE.mode = rk ? 'r006' : 'wiki';
     let bodyHtml = '';
 
     if (KB_STATE.mode === 'r006') {
@@ -2990,10 +2974,11 @@ function renderKbViewOld() {
     const kName = P ? kbPlatName(k) : r006Name(rk);
     root.innerHTML = `<div class="plat-head">
         <button type="button" class="btn sm" id="kbBackAll">← 全部平台</button>
-        <h2>${kbIcon(k, 32)} ${esc(kName)} ${P || CN_RESTRICTION_MAP[k] ? `<span class="tag-lv ${kRst.cls}">${esc(kRst.label)}</span>` : ''}</h2>
+        <h2>${kbIcon(k,32)} ${esc(kName)}</h2>
         <div class="seg">${tabs.map(([id, t]) => `<button type="button" class="${KB_STATE.mode === id ? 'on' : ''}" data-pmode="${id}">${t}</button>`).join('')}</div>
       </div>
-      ${bodyHtml}`;
+      <div class="mute29">历史调研 · 未经近期核实。此处保留旧版记录供追溯，请勿直接据此注册、付费或换绑。</div>
+      <details><summary class="btn sm">展开历史记录</summary>${bodyHtml}</details>`;
 
     document.getElementById('kbBackAll').onclick = () => { KB_STATE.plat = null; renderKbView(); };
     if (KB_STATE.mode === 'r006') bindR006(root, renderKbView);
@@ -3272,25 +3257,28 @@ const REG_CN = { CN: '大陆', HK: '香港', MO: '澳门', TW: '台湾', RU: '�
 const lbl = v => LBL[v] || v;
 const uniqLbl = arr => [...new Set((arr || []).map(lbl))];
 
-/* 规则速查六格：值来自知识卡，点开看对应事实 */
+// AI 查阅的官方页面只能作参考。禁止用它拦截操作或自动确认档案。
+function currentSource(d,f) {
+  if (!f || f.withdrawn || f.disputed || f.conflict) return false;
+  if (['official','tested'].includes(ruleEvidence(d,f))) return true;
+  return f.evidence === 'official' && f.sourceCheckedOn &&
+    ruleEvidence(d,{...f,verifiedAt:f.sourceCheckedOn}) === 'official';
+}
 function ruleTiles(d) {
-  const facts = d.facts || [];
-  const byField = f => facts.filter(x => x.field === f || (Array.isArray(f) && f.includes(x.field)));
-  const machine = k => machineFact(d, k)?.machine[k];
-  const short = (arr, n = 3) => arr.length ? (arr.slice(0, n).join(' / ') + (arr.length > n ? ` 等 ${arr.length} 种` : '')) : '还不清楚';
-  const unsup = machine('unsupportedCountries');
-  const ce = machine('canChangeEmail'), cp = machine('canChangePhone'), per = machine('accountsPerPhone');
-  const reuse = machine('forbidReuseBannedEmail');
-  const tiles = [
-    { k: '登录', v: d.kind !== '账号' && d.parent ? `跟着 ${dgName(d.parent)}` : short(uniqLbl(d.loginPaths)), f: ['A2', 'A3', 'A4', 'A6'] },
-    { k: '两步验证', v: d.kind !== '账号' && d.parent ? `跟着 ${dgName(d.parent)}` : (d.twofa?.length ? short(uniqLbl(d.twofa), 2) : '没有'), f: ['C1', 'C2'], bad: !d.twofa?.length && d.kind === '账号' },
-    { k: '改邮箱 / 手机', v: ce === undefined && cp === undefined ? '待核实' : `${ce === false ? '邮箱不能改' : ce ? '邮箱能改' : ''}${ce !== undefined && cp !== undefined ? '，' : ''}${cp === false ? '手机不能改' : cp ? '手机能改' : ''}`, f: ['A7'], bad: ce === false || cp === false },
-    { k: '被封以后', v: reuse ? '原邮箱不能再注册' : '待核实', f: ['F3', 'F5', 'F6'], bad: !!reuse },
-    { k: '地区', v: unsup?.length ? `${unsup.map(c => REG_CN[c] || c).slice(0, 3).join('、')}不支持` : '待核实', f: ['D1', 'D2', 'D7'], bad: unsup?.includes('CN') },
-    { k: '付款', v: short(uniqLbl(d.payVia), 3), f: ['E1', 'E2', 'E4'] }
-  ];
-  if (per) { tiles[1].v += `，一个号码最多 ${per} 个号`; tiles[1].f = [...tiles[1].f, 'B1']; }
-  return tiles.map(t => ({ ...t, facts: byField(t.f) }));
+  const categories = [['登录','A3'],['注册验证','A2','B1'],['两步验证','C1','C2'],['找回','C3','C4'],
+    ['更改邮箱或号码','A7'],['地区','D1','D2'],['价格与付款','E3','E1'],['停用与申诉','F3','F5']];
+  return categories.map(([k,...fields])=>{
+    const facts = fields.flatMap(field=>d.facts.filter(f=>f.field===field));
+    const live = facts.filter(f=>currentSource(d,f));
+    return {k, facts, live};
+  });
+}
+function referenceList(d) {
+  const tiles = ruleTiles(d);
+  const rows = tiles.flatMap(t=>t.live.map(f=>`<div class="reference-row"><b>${esc(t.k)}</b>${factHtml(f)}</div>`));
+  const pending = tiles.filter(t=>!t.live.length && t.facts.length);
+  return `<section><h2>平台规则</h2>${rows.length ? `<div class="lg list29">${rows.join('')}</div>` : `<p class="mute29">资料整理于 ${esc(d.verifiedAt || "未知")}，未逐条核实。可按主题查看问题和原文。</p>`}
+    ${pending.length ? `<h2>待核实</h2><div class="tiles29">${pending.map(t=>`<button type="button" class="tile29 lg" data-tile="${tiles.indexOf(t)}"><b>${esc(t.k)}</b><span>查看来源 ›</span></button>`).join('')}</div>` : ''}</section>`;
 }
 
 /* ---------- 浮层（液态玻璃底部弹层） ---------- */
@@ -3317,16 +3305,15 @@ function sheet29(html, onBind) {
 }
 function closeSheet29() { document.getElementById('sheet29')?.close(); }
 
-const EV_TXT = { official: '官方写明', tested: '多人遇到过', rumor: '个别说法', unknown: '说不准' };
 function factHtml(x) {
-  const src = x.sources?.find(source => /^https?:\/\//i.test(source.url || ''));
-  const evidence = ruleEvidence(DG()[x.id?.split('.')[0]], x);
-  return `<div class="f29 ${x.level === 'impossible' && evidence === 'official' ? 'imp' : ''}">
-    <div class="f29-q">${esc(x.q)}</div>
-    <div class="f29-a">${x.withdrawn ? '本条已撤回，请勿依据旧结论操作。' : esc(x.a)}</div>
-    <div class="mute29">${esc(x.id)} · ${x.withdrawn ? '已撤回' : x.conflict || x.disputed ? '有争议' : evidence === 'unknown' ? '待核实' : '核验于 ' + esc(x.verifiedAt || '未知')}</div>
-    <div class="f29-m"><span class="ev29 ${evidence}">${EV_TXT[evidence]}</span>${src?.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>` : ''}</div>
-  </div>`;
+  const d = DG()[x.id.split('.')[0]], live = currentSource(d,x);
+  const links = [...new Set((x.sources || []).map(s=>s.url).filter(url=>/^https?:\/\//i.test(url)))];
+  const label = x.withdrawn ? '已撤回' : x.conflict || x.disputed ? '有争议' : !live ? '待核实' :
+    x.sourceCheckedOn ? 'AI 查阅原文 · 尚未人工复核' : '已核实';
+  return `<div class="f29"><div class="f29-q">${esc(x.q)}</div>
+    ${live ? `<div class="f29-a">${esc(x.a)}</div>` : ''}
+    <div class="f29-m">${label} ${live ? esc(x.sourceCheckedOn || x.verifiedAt) : ''}
+    ${links.map((url,i)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">原文${links.length>1?i+1:''} ↗</a>`).join(' ')}</div></div>`;
 }
 function openFacts29(title, facts) {
   sheet29(`<h3>${esc(title)}</h3>${facts.length ? facts.map(factHtml).join('') : '<p class="mute29">这一项还没查清。</p>'}`);
@@ -3337,8 +3324,13 @@ function openPlaybook29(k, which) {
   const steps = d.playbooks?.[which] || [];
   sheet29(`<div class="pb29-top">${kbIcon(k, 28)}<h3>${esc(d.name)} · ${T[which]}</h3></div>
     <div class="seg29">${Object.keys(T).filter(w => d.playbooks?.[w]?.length).map(w => `<button type="button" class="${w === which ? 'on' : ''}" data-pb="${w}">${T[w]}</button>`).join('')}</div>
-    <ol class="steps29">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`,
+    ${playbookReference(which,steps)}`,
   body => body.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => openPlaybook29(k, b.dataset.pb)));
+}
+
+function playbookReference(kind, steps) {
+  const first = kind === 'banned' ? '核对停用通知里的账号和申诉入口。' : kind === 'payFail' ? '先查原支付渠道的订单状态，避免重复扣费。' : '先保留已登录的设备，再核对可用的登录和找回方式。';
+  return `<div class="list29 lg pad"><p>${first}</p>${steps.length ? `<details><summary>历史处理记录 · 步骤待核实</summary><ol class="steps29">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}</div>`;
 }
 
 /* ==================== v29：平台“管得多严”五档 ====================
@@ -3384,9 +3376,10 @@ function strictOf(fam) {
   return st && st.level ? { ...STRICT_LV[st.level], why: st.why, k, factIds: st.factIds || [], signals: (st.signals || []).join('、') } : null;
 }
 function strictTag(fam, small) {
-  const s = strictOf(fam);
-  if (!s) return '';
-  return `<span role="button" tabindex="0" class="sx29 ${s.c}${small ? ' sm' : ''}" data-strict="${esc(s.k)}" title="${esc(s.why)}">${s.t}</span>`;
+  const d = DG()[dgKey(fam)];
+  if (!d || small) return '';
+  const count = d.facts.filter(f=>currentSource(d,f)).length;
+  return count ? `<span class="pill29">${count} 条近期参考</span>` : '<span class="pill29">规则待核实</span>';
 }
 function openStrict29(k) {
   const s = strictOf(k); if (!s) return;
@@ -3434,7 +3427,7 @@ function loginText(a) {
   return '用 ' + ps.map(p => p.map(id => shortName(BY[id] || { name: nm(id) })).join(' + ')).join(' 或 ') + ' 登录';
 }
 function payText(a) {
-  const p = (a.pays || []).find(x => x.cur) || (a.pays || [])[0];
+  const p = (a.pays || []).find(x => x.cur);
   if (!p) return '';
   const src = BY[p.ref];
   const med = typeof payMediatorLabel === 'function' ? '' : '';
@@ -3447,7 +3440,7 @@ function accState(a, issues) {
   if (mine.some(i => i.impossible)) return ['对不上', 'red'];
   if (mine.some(i => i.lv === 'red')) return ['危险', 'red'];
   if (mine.length) return ['要留意', 'orange'];
-  return ['正常', 'green'];
+  return ['暂无待办','gray'];
 }
 
 /* ---------- 平台页 ---------- */
@@ -3458,10 +3451,9 @@ function renderPlatformPage29(root, k) {
   const issues = allIssuesUnified(CUR).filter(i => ids.has(i.id)).sort((a, b) => (b.impossible ? 2 : b.lv === 'red' ? 1 : 0) - (a.impossible ? 2 : a.lv === 'red' ? 1 : 0));
   const active = accs.filter(a => (a.lifecycle || 'active') === 'active');
   const banned = accs.filter(a => a.lifecycle === 'banned');
-  const m = money(accs), rn = nextRenew(accs);
+  const m = money(active), rn = nextRenew(active);
   const tiles = ruleTiles(d);
   const own = accs.length > 0;
-  const guide = CARDS.includes(k) ? getHandsOnGuideFor(k, window.KB) : null;
 
   const stats = own ? [
     [accs.length, '个号'], [issues.length, '件要处理', issues.length ? 'red' : ''], [banned.length, '个已封', banned.length ? 'gray' : ''],
@@ -3472,10 +3464,10 @@ function renderPlatformPage29(root, k) {
     <button type="button" class="back29" id="p29Back">‹ 查平台</button><button class="btn sm" data-assist="platform" data-platform="${esc(k)}">请助手查原文</button>
     <header class="p29-head">
       <div class="p29-logo">${kbIcon(k, 56)}</div>
-      <div class="p29-ttl"><h1>${esc(d.name)}</h1>${strictTag(k)}${d.parent ? `<span class="pill29">属于 ${esc(dgName(d.parent))}</span>` : ''}</div>
+      <div class="p29-ttl"><h1>${esc(d.name)}</h1>${d.parent ? `<span class="pill29">属于 ${esc(dgName(d.parent))}</span>` : ''}</div>
     </header>
-    <p class="p29-lead">${esc(d.oneLine)}</p>
-    <p class="mute29">资料整理于 ${esc(d.verifiedAt || '未知')}，未逐条核实的内容仅供参考。 <button class="lnk29" id="atlasOpen" type="button">查来源</button></p>
+    <p class="mute29">个人档案只反映你记录的关系。平台要求以对应原文和你的账号设置为准。 <button class="lnk29" id="atlasOpen" type="button">核实规则</button></p>
+    ${referenceList(d)}
 
     ${own ? `<div class="stat29 lg">${stats.map(([v, t, c]) => `<div class="${c || ''}"><b>${esc(String(v))}</b><span>${t}</span></div>`).join('')}</div>` : ''}
 
@@ -3489,11 +3481,9 @@ function renderPlatformPage29(root, k) {
       <button type="button" class="row29 tap" data-acc="${esc(a.id)}">${kbIcon(k, 28)}
         <div class="row29-b"><b>${esc(a.tag || a.platform)}${a.plan?.name ? ` <em>${esc(a.plan.name)}</em>` : ''}</b><span>${a.lifecycle === 'banned' ? (a.lifecycleDate ? `被封于 ${esc(a.lifecycleDate)}` : '已封') : `${esc(loginText(a))}${payText(a) ? ' · ' + esc(payText(a)) + ' 付钱' : ''}`}</span></div>
         <span class="st29 ${c}">${st}</span><i class="chev29">›</i></button>`; }).join('')}</div></section>` : `
-      <section><h2>开号前要知道</h2><div class="list29 lg">${(d.topRisks || []).map((t, n) => `<div class="row29"><span class="n29">${n + 1}</span><div class="row29-b"><b>${esc(t)}</b></div></div>`).join('')}</div>
+      <section>
       <button type="button" class="cta29" id="p29Open">开一个 ${esc(d.name)}</button></section>`}
 
-    <section><h2>规则速查</h2><div class="tiles29">${tiles.map((t, n) => `
-      <button type="button" class="tile29 lg ${t.bad ? 'bad' : ''}" data-tile="${n}"><span>${esc(t.k)}</span><b>${esc(t.v)}</b></button>`).join('')}</div></section>
 
     <section><h2>出事了</h2><div class="sos29">
       ${d.playbooks?.banned?.length ? '<button type="button" class="lg" data-sos="banned">被封了</button>' : ''}
@@ -3503,11 +3493,10 @@ function renderPlatformPage29(root, k) {
 
     <details class="more29d"><summary>更多</summary><div class="list29 lg">
       ${own && !d.parent ? `<button type="button" class="row29 tap" data-again><div class="row29-b"><b>再开一个</b></div><i class="chev29">›</i></button>` : ''}
-      ${own ? `<button type="button" class="row29 tap" data-todo><div class="row29-b"><b>平时该做的</b></div><i class="chev29">›</i></button>` : ''}
-      ${(d.unknowns || []).length ? `<button type="button" class="row29 tap" data-unk><div class="row29-b"><b>还没查清的</b></div><span class="st29">${d.unknowns.length}</span><i class="chev29">›</i></button>` : ''}
+      <button class="row29 tap" type="button" data-todo>核对账号设置</button>
       <button type="button" class="row29 tap" data-allfacts><div class="row29-b"><b>全部规则</b></div><span class="st29">${(d.facts || []).length}</span><i class="chev29">›</i></button>
-      ${kbCard(k) ? `<button type="button" class="row29 tap" data-legacy="wiki"><div class="row29-b"><b>详细资料</b></div><i class="chev29">›</i></button>` : ''}
-      ${r006Key(k) ? `<button type="button" class="row29 tap" data-legacy="r006"><div class="row29-b"><b>调研原文</b></div><i class="chev29">›</i></button>` : ''}
+      ${kbCard(k) ? `<button type="button" class="row29 tap" data-legacy="wiki"><div class="row29-b"><b>历史资料（未核实）</b></div><i class="chev29">›</i></button>` : ''}
+      ${r006Key(k) ? `<button type="button" class="row29 tap" data-legacy="r006"><div class="row29-b"><b>调研存档（未核实）</b></div><i class="chev29">›</i></button>` : ''}
     </div></details>
   </div>`;
 
@@ -3524,7 +3513,7 @@ function renderPlatformPage29(root, k) {
   });
   root.querySelectorAll('[data-acc],[data-fix]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.acc || b.dataset.fix, 'rel'));
   const ai = root.querySelector('[data-allissues]'); if (ai) ai.onclick = () => { APP.meSub = 'risks'; switchMainTab('me'); };
-  const td = root.querySelector('[data-todo]'); if (td) td.onclick = () => sheet29(`<h3>${esc(d.name)} · 平时该做的</h3><ol class="steps29">${(d.todo || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`);
+  root.querySelector('[data-todo]').onclick=()=>sheet29('<h3>核对账号设置</h3><ol class="steps29"><li>在平台的安全设置中核对登录方式。</li><li>区分注册验证、两步验证和找回入口。</li><li>按实际账单确认付款来源。</li></ol>');
   const uk = root.querySelector('[data-unk]'); if (uk) uk.onclick = () => sheet29(`<h3>还没查清的</h3><ul class="steps29 ul">${d.unknowns.map(t => `<li>${esc(t.replace(/（[A-J]\d[^）]*）/g, ''))}</li>`).join('')}</ul>`);
   const af = root.querySelector('[data-allfacts]'); if (af) af.onclick = () => openFacts29(`${d.name} · 全部规则`, d.facts || []);
   root.querySelectorAll('[data-legacy]').forEach(b => b.onclick = () => { KB_STATE.legacy = true; KB_STATE.mode = b.dataset.legacy; renderKbView(); });
@@ -3566,11 +3555,26 @@ function renderKbView() {
   if (!R006) loadR006();
   if (!renderKbView._hash && /^#p=/.test(location.hash)) { renderKbView._hash = 1; KB_STATE.plat = decodeURIComponent(location.hash.slice(3)); }
   if (!renderKbView._hash2 && /^#open=/.test(location.hash)) { renderKbView._hash2 = 1; KB_STATE.open = decodeURIComponent(location.hash.slice(6)); }
+  if (KB_STATE.plat) {
+    const k = dgKey(KB_STATE.plat) || Object.keys(DG()).find(id=>r006Key(id) === KB_STATE.plat);
+    if (k) {
+      KB_STATE.plat = k;
+      KB_STATE.legacyHome = false;
+      if (!['wiki','r006'].includes(KB_STATE.mode)) KB_STATE.legacy = false;
+      if (KB_STATE.mode === 'guide') { KB_STATE.open=k; KB_STATE.mode='top'; }
+    }
+  }
   if (KB_STATE.legacy || KB_STATE.legacyHome) {
-    renderKbViewOld();
+    if (KB_STATE.legacyHome && !KB_STATE.plat) {
+      root.innerHTML = renderR006Catalog();
+      bindR006Catalog(root,renderKbView);
+      root.querySelectorAll('[data-openplat]').forEach(b=>b.onclick=()=>{
+        KB_STATE.legacyHome=false; KB_STATE.plat=b.dataset.openplat; KB_STATE.mode='top'; renderKbView(); scrollTo(0,0);
+      });
+    } else renderKbViewOld();
     const back = document.createElement('button');
     back.type = 'button'; back.className = 'back29'; back.textContent = KB_STATE.plat && DG()[KB_STATE.plat] ? `‹ ${dgName(KB_STATE.plat)}` : '‹ 查平台';
-    back.onclick = () => { KB_STATE.legacy = false; KB_STATE.legacyHome = false; if (!DG()[KB_STATE.plat]) KB_STATE.plat = null; renderKbView(); };
+    back.onclick = () => { KB_STATE.mode = 'top'; KB_STATE.legacy = false; KB_STATE.legacyHome = false; if (!DG()[KB_STATE.plat]) KB_STATE.plat = null; renderKbView(); };
     root.prepend(back);
     const ob = document.getElementById('kbBackAll'); if (ob) ob.style.display = 'none';
     return;
@@ -3596,7 +3600,7 @@ function renderKbView() {
         <button type="button" class="mpt29 lg" data-plat="${esc(p.k)}">${kbIcon(p.k.startsWith('other:') ? p.name : p.k, 30)}
           <b>${esc(p.name)}</b><span>${p.accs.length} 个号${p.m ? ' · ' + esc(p.m) : ''}</span>
           ${p.n ? `<i class="mpb29 ${p.red ? 'red' : 'orange'}">${p.n}</i>` : ''}</button>`).join('')}</div></section>` : ''}
-      <section><h2>已整理好的平台</h2><div class="grid29">${done.map(d => `<button type="button" class="ptile29 lg" data-plat="${d.id}">${kbIcon(d.id, 36)}<b>${esc(d.name)}</b>${strictTag(d.id, 1)}</button>`).join('')}
+      <section><h2>平台资料</h2><div class="grid29">${done.map(d => `<button type="button" class="ptile29 lg" data-plat="${d.id}">${kbIcon(d.id, 36)}<b>${esc(d.name)}</b>${strictTag(d.id, 1)}</button>`).join('')}
         <button type="button" class="ptile29 lg ghost" id="kb29all"><b>全部平台</b><span>${R006 ? Object.keys(R006.plats).length - 1 : '260+'}</span></button></div></section>
     </div>
   </div>`;
@@ -3620,13 +3624,13 @@ function renderKbView() {
     main.style.display = 'none';
     const plats = Object.values(DG()).filter(d => `${d.id} ${d.name}`.toLowerCase().includes(ql) || matchAppQuery(d.name, ql));
     const accs = ENT.filter(e => e.isAcc && `${labelOf(e)} ${e.loginName || ''}`.toLowerCase().includes(ql)).slice(0, 5);
-    const facts = []; Object.values(DG()).forEach(d => (d.facts || []).forEach(f => { if (facts.length < 8 && `${f.q} ${f.a}`.toLowerCase().includes(ql)) facts.push([d, f]); }));
+    const facts = []; Object.values(DG()).forEach(d => (d.facts || []).forEach(f => { if (facts.length < 8 && `${f.q} ${currentSource(d,f)?f.a:''}`.toLowerCase().includes(ql)) facts.push([d, f]); }));
     const errs = searchKbAll(q).errs;
     hits.innerHTML = [
       plats.length ? `<section><h2>平台</h2><div class="list29 lg">${plats.map(d => `<button type="button" class="row29 tap" data-plat="${d.id}">${kbIcon(d.id, 28)}<div class="row29-b"><b>${esc(d.name)}</b></div><i class="chev29">›</i></button>`).join('')}</div></section>` : '',
       accs.length ? `<section><h2>你的号</h2><div class="list29 lg">${accs.map(e => `<button type="button" class="row29 tap" data-acc="${esc(e.id)}">${hIcon(iconKey(e), 28)}<div class="row29-b"><b>${esc(labelOf(e))}</b><span>${esc(e.loginName || '')}</span></div><i class="chev29">›</i></button>`).join('')}</div></section>` : '',
-      errs.length ? `<section><h2>报错</h2><div class="list29 lg">${errs.map(x => `<div class="row29"><div class="row29-b"><b>${esc(kbPlatName(x.c))} · ${esc(x.e.title)}</b><span>${esc(x.e.fix || '')}</span></div></div>`).join('')}</div></section>` : '',
-      facts.length ? `<section><h2>相关规则</h2><div class="list29 lg">${facts.map(([d, f]) => `<button type="button" class="row29 tap" data-fact="${esc(f.id)}">${kbIcon(d.id, 24)}<div class="row29-b"><b>${esc(f.q)}</b><span>${esc(f.a)}</span></div></button>`).join('')}</div></section>` : '',
+      errs.length ? `<section><h2>报错</h2><div class="list29 lg">${errs.map(x => `<div class="row29"><div class="row29-b"><b>${esc(kbPlatName(x.c))} · ${esc(x.e.title)}</b><span>${'历史报错 · 请向平台核实处理方式'}</span></div></div>`).join('')}</div></section>` : '',
+      facts.length ? `<section><h2>相关规则</h2><div class="list29 lg">${facts.map(([d, f]) => `<button type="button" class="row29 tap" data-fact="${esc(f.id)}">${kbIcon(d.id, 24)}<div class="row29-b"><b>${esc(f.q)}</b><span>${currentSource(d,f)?esc(f.a):'待核实 · 查看来源'}</span></div></button>`).join('')}</div></section>` : '',
     ].join('') || '<p class="mute29" style="padding:24px 4px">没找到。试试平台名，或者把报错原文粘进来。</p>';
     hits.querySelectorAll('[data-plat]').forEach(b => b.onclick = () => { KB_STATE.q = ''; KB_STATE.plat = b.dataset.plat; renderKbView(); });
     hits.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.acc, 'rel'));
@@ -3653,12 +3657,14 @@ function openOptions29(k) {
   const reuseF = reuseRule?.machine.forbidReuseBannedEmail === true ? reuseRule : null;
   const burnt = new Set(banned.flatMap(a => [...(a.loginPaths || []).flat(), a.loginName].filter(Boolean)));
   const isBurnt = (id, name) => burnt.has(id) || (name && burnt.has(name));
-  const emailOk = (d.loginPaths || []).some(p => EMAILY.includes(p));
+  const caps = getPlatformRuleCapabilities({fam,loginPaths:[]});
+  const emailOk = caps.pc.allowEmailLogin === true;
   const unsup = mfact(d, 'unsupportedCountries')?.machine.unsupportedCountries ?? [];
   const login = [];
   accs.filter(a => IDP_FAM[a.fam]).forEach(a => {
-    const ok = IDP_FAM[a.fam].some(p => (d.loginPaths || []).includes(p));
-    const viaMail = !ok && emailOk && ['google', 'microsoft', 'apple'].includes(a.fam);
+    const ok = caps.pc.allowedSso === null || caps.pc.allowedSso?.includes(a.fam);
+    const viaMail = !ok && emailOk && MAILBOX_FAMS.has(a.fam);
+    if (!caps.filterLoginCands([a]).length) return;
     const b = isBurnt(a.id, a.loginName);
     login.push({
       id: a.id, ic: iconKey(a), t: viaMail ? `${shortName(a)} 的邮箱` : `用 ${shortName(a)} 登录`,
@@ -3671,7 +3677,7 @@ function openOptions29(k) {
     const b = isBurnt(m.id, m.name);
     login.push({ id: m.id, ic: iconKey(m), t: `${shortName(m)} 邮箱`, bad: b ? (reuseF ? 'no' : 'warn') : '', why: b ? `这个邮箱的 ${d.name} 号被封过${reuseF ? '，平台不允许再注册' : ''}` : '', fact: b && reuseF ? reuseF : null });
   });
-  login.push({ id: '__new', ic: '邮箱', t: '开一个新邮箱', bad: '', why: '' });
+  login.push({id:'__new',ic:'应用',t:'暂不记录入口',bad:'',why:''});
 
   const net = ENT.filter(e => !e.isAcc && e.cat === 'net').map(n => ({
     id: n.id, ic: iconKey(n), t: `${shortName(n)}${n.country ? ' · ' + (CN2[n.country] || n.country) : ''}`,
@@ -3680,7 +3686,7 @@ function openOptions29(k) {
   if (!unsup.length) net.unshift({ id: '__none', ic: '梯子', t: '不用梯子', bad: '', why: '' });
 
   const pv = d.payVia || [], noVirtual = mfact(d, 'acceptVirtualCard')?.machine.acceptVirtualCard === false;
-  const pay = [{ id: '__free', ic: '礼品卡', t: '先用免费版', bad: '', why: '' }];
+  const pay = [{ id: '__free', ic: '礼品卡', t: '免费使用（无付费订阅）', bad: '', why: '' }];
   if (pv.includes('card_direct')) ENT.filter(e => !e.isAcc && e.cat === 'pay' && detectKind(e) === 'card' && iconKey(e) !== '礼品卡' && !e.attrs?.retired && e.status !== 'bad').forEach(c => {
     const virt = iconKey(c) === '虚拟卡';
     pay.push({ id: c.id, ic: iconKey(c), t: `${shortName(c)} 直接刷`, bad: virt && noVirtual ? 'no' : '', why: virt && noVirtual ? `${d.name} 不收虚拟卡` : '' });
@@ -3690,11 +3696,11 @@ function openOptions29(k) {
     accs.filter(a => a.fam === f).forEach(a => {
       const cnStore = a.region === 'cn' || /国区|中国/.test(a.tag || '');
       const block = cnStore && unsup.includes('CN');
-      pay.push({ id: a.id, ic: iconKey(a), t: `${shortName(a)} · ${lb}`, bad: block ? 'no' : '', why: block ? `国区商店里没有 ${d.name}，只能用外区的号` : '', note: '钱由商店代收，地区按商店国家判断，退款也要找商店' });
+      pay.push({ id: a.id, ic: iconKey(a), t: `${shortName(a)} · ${lb}`, bad: block ? 'no' : '', why: block ? `请先核对 ${d.name} 在这个商店地区的上架情况` : '', note: '钱由商店代收，地区按商店国家判断，退款也要找商店' });
     });
   });
   if (pv.includes('paypal')) accs.filter(a => a.fam === 'paypal').forEach(a => pay.push({ id: a.id, ic: iconKey(a), t: `${shortName(a)} 付`, bad: '', why: '' }));
-  return { d, login, net, pay, unsup };
+  return { caps, d, login, net, pay, unsup };
 }
 
 function renderOpen29(root, k) {
@@ -3808,7 +3814,7 @@ function renderSos29(root) {
     <button type="button" class="back29" id="s29Back">‹ 查平台</button>
     <header class="p29-head"><div class="p29-logo">${hIcon(iconKey(a), 56)}</div><div class="p29-ttl"><h1>${esc(shortName(a))}</h1>${strictTag(a.fam)}</div></header>
     <div class="seg29 big">${Object.entries(SOS_T).map(([kk, t]) => `<button type="button" class="${kk === kind ? 'on' : ''}" data-sk="${kk}">${t}</button>`).join('')}</div>
-    <section><h2>先做这几步</h2>${steps.length ? `<ol class="steps29 lg list29 pad">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : `<div class="lg list29 pad">${counterHtml(a, kind === 'banned' ? 'ban' : 'lose') || '<p class="mute29">这个平台还没整理出处理步骤。</p>'}</div>`}</section>
+    <section><h2>先核对</h2>${playbookReference(kind, steps)}</section>
     ${impact}
     <div class="acts29">
       ${kind === 'banned' ? `<button type="button" class="cta29 ghost" id="s29Drill">在假如出事里看全图</button>` : ''}
@@ -3828,7 +3834,7 @@ function renderSos29(root) {
 /* ==================== v29：开个新号 = 一步一步的开号教程 ====================
    每一步：先讲这一步为什么、要注意什么（来自知识卡），再让你从自己的东西里选，做完打勾进下一步。 */
 const factsOf = (d, fields, n = 3) => (d.facts || [])
-  .filter(f => fields.some(p => f.field.startsWith(p)))
+  .filter(f => currentSource(d,f) && fields.some(p => f.field.startsWith(p)))
   .sort((a, b) => ({ impossible: 0, will: 1, may: 2, info: 3, unknown: 4 }[a.level] - { impossible: 0, will: 1, may: 2, info: 3, unknown: 4 }[b.level]))
   .slice(0, n);
 const LVL_TXT = { impossible: '不可能', will: '会出事', may: '可能出事', info: '要知道', unknown: '说不准' };
@@ -3836,29 +3842,27 @@ const LVL_TXT = { impossible: '不可能', will: '会出事', may: '可能出事
 function guideSteps29(k) {
   const o = openOptions29(k), d = o.d;
   const perPhone = mfact(d, 'accountsPerPhone')?.machine.accountsPerPhone;
-  const needPhone = (d.twofa || []).includes('sms') || (d.loginPaths || []).includes('phone') || perPhone;
-  const phones = ENT.filter(e => !e.isAcc && e.cat === 'phone' && !e.attrs?.retired).map(p => {
-    const used = (CUR.accs || []).filter(a => (dgKey(a.fam) || a.fam) === k && [...(a.loginPaths || []).flat(), ...(a.recIds || [])].includes(p.id)).length;
+  const phones = ENT.filter(e => !e.isAcc && e.cat === 'phone' && !e.attrs?.retired && !o.caps.isPhoneBlocked(e)).map(p => {
+    const used = CUR.accs.filter(a=>dgKey(a.fam)===k && a.regId===p.id).length;
     const full = perPhone && used >= perPhone;
     return { id: p.id, ic: iconKey(p), t: `${shortName(p)}${used ? ` · 已用 ${used} 次` : ''}`, bad: full ? 'no' : '', why: full ? `一个号码最多验证 ${perPhone} 个 ${d.name} 号，这个已经满了` : '' };
   });
   const steps = [
     { key: 'region', t: '先确认能不能开', fields: ['D1', 'D2', 'D5', 'D7'],
-      lead: o.unsup.length ? `${d.name} 不支持${o.unsup.map(c => REG_CN[c] || c).join('、')}。注册和以后每次使用，网络出口都要固定在支持的地区。` : `${d.name} 没有地区限制，大陆网络也能直接注册。`,
-      pick: o.net.length ? { g: 'net', t: '选一条梯子，以后都用它', list: o.net, need: o.unsup.length > 0 } : null },
+      lead: o.unsup.length ? `平台资料标明不支持${o.unsup.map(c=>REG_CN[c]||c).join('、')}。请先查服务范围。` : '地区要求待核实。网络线路不能证明所在地符合要求。',
+      pick:o.net.length ? {g:'net',t:'实际使用的线路（可跳过）',list:o.net,need:false}:null },
     { key: 'login', t: '定好用什么登录', fields: ['A2', 'A3', 'A4', 'A6', 'A7', 'F5'],
-      lead: `${d.name} 可以用 ${uniqLbl(d.loginPaths).slice(0, 4).join('、')} 登录。${mfact(d, 'canChangeEmail')?.machine.canChangeEmail === false ? '注册以后邮箱改不了，挑一个能用很多年的。' : ''}`,
+      lead:'按实际登录页面记录入口。以下选项来自你的档案，不代表平台已经支持或开通。',
       pick: { g: 'login', t: '用哪个', list: o.login, need: true } },
-    ...(needPhone ? [{ key: 'phone', t: '准备手机号', fields: ['B1', 'C1', 'A7'],
-      lead: `${perPhone ? `一个号码最多验证 ${perPhone} 个 ${d.name} 号。` : ''}${mfact(d, 'canChangePhone')?.machine.canChangePhone === false ? '验证过的手机号以后不能换，要用你会一直留着的号码。' : '用你会长期留着的号码。'}`,
-      pick: phones.length ? { g: 'phone', t: '用哪个号码', list: phones, need: false } : null }] : []),
+    { key:'phone',t:'注册验证',fields:['B1','A2'],
+      lead:'只有在注册时验证过号码才记录。不会自动添加为找回方式或两步验证。',
+      pick: phones.length ? { g: 'phone', t: '用哪个号码', list: phones, need: false } : null },
     { key: 'signup', t: '去官网注册', fields: ['A1', 'A5', 'A8', 'A9', 'B5'],
-      lead: '只走官网或官方 App，别用别人代注册的号。注册时保持上面选好的网络，不要中途切换。' },
+      lead:'请在平台官方网站或应用完成注册，再记录实际启用的方式。' },
     { key: 'secure', t: '注册完马上加固', fields: ['C1', 'C2', 'C3', 'C4'],
-      lead: (d.twofa || []).length ? `打开两步验证，${d.name} 支持 ${uniqLbl(d.twofa).slice(0, 3).join('、')}。有备用码就下载存好。` : `${d.name} 没有两步验证，登录邮箱本身的安全就是它的安全。`,
-      list2: d.todo || [] },
+      lead:'核对账号安全设置。只记录自己已启用的两步验证和找回方式。' },
     { key: 'pay', t: '要不要付费', fields: ['E1', 'E2', 'E3', 'E4', 'E5'],
-      lead: '先用免费版也行。要付费的话，看清楚钱是直接刷卡，还是由 App Store、Google Play 这类商店代收。商店代收时，地区按商店国家算，退款也要去商店。',
+      lead:'请按实际账单记录付款来源，具体费用以对应渠道结算页为准。',
       pick: { g: 'pay', t: '怎么付', list: o.pay, need: true } },
     { key: 'done', t: '记进我的账号', fields: [] }
   ];
@@ -3872,7 +3876,7 @@ function renderGuide29(root, k) {
   S.done = S.done || {}; if (S.step == null) S.step = 0;
   const cur = steps[S.step];
   const pickOf = g => (cur.pick && cur.pick.g === g) ? cur.pick : steps.find(s => s.pick?.g === g)?.pick;
-  const chosen = g => pickOf(g)?.list.find(x => x.id === S[g]);
+  const chosen = g => pickOf(g)?.list.find(x => x.id === S[g] && x.bad !== 'no');
   const canNext = !cur.pick || !cur.pick.need || (S[cur.pick.g] && chosen(cur.pick.g));
   const facts = cur.fields.length ? factsOf(d, cur.fields, 3) : [];
 
@@ -3895,10 +3899,10 @@ function renderGuide29(root, k) {
       <div class="gcard29-n">第 ${S.step + 1} 步 / 共 ${steps.length} 步</div>
       <h2 class="gcard29-t">${esc(cur.t)}</h2>
       ${cur.lead ? `<p class="gcard29-lead">${esc(cur.lead)}</p>` : ''}
-      ${facts.length ? `<div class="gfacts29">${facts.map(f => `<button type="button" class="gfact29 ${f.level}" data-gf="${esc(f.id)}"><em>${LVL_TXT[f.level] || ''}</em><span>${esc(f.a)}</span></button>`).join('')}</div>` : ''}
+      ${facts.length ? `<div class="gfacts29">${facts.map(f => `<button type="button" class="gfact29 ${f.level}" data-gf="${esc(f.id)}"><em>${f.sourceCheckedOn ? 'AI 查阅 · 原文' : '查看原文'}</em><span>${esc(f.a)}</span></button>`).join('')}</div>` : ''}
       ${cur.list2?.length ? `<ol class="steps29">${cur.list2.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
       ${pickHtml(cur.pick)}
-      ${cur.key === 'signup' && kbCard(k) ? `<button type="button" class="lnk29" id="g29Pic">看带截图的注册步骤 ›</button>` : ''}
+      ${cur.key==='signup' ? '<button class="lnk29" id="g29Pic">查看平台规则与原文</button>' : ''}
       ${cur.key === 'done' ? summary() : ''}
       <div class="gnav29">
         ${S.step > 0 ? '<button type="button" class="cta29 ghost sm" id="g29Prev">上一步</button>' : '<span></span>'}
@@ -3920,19 +3924,21 @@ function renderGuide29(root, k) {
   });
   const pv = root.querySelector('#g29Prev'); if (pv) pv.onclick = () => go(S.step - 1);
   const nx = root.querySelector('#g29Next'); if (nx) nx.onclick = () => { if (!canNext) return; S.done[cur.key] = true; go(S.step + 1); };
-  const pic = root.querySelector('#g29Pic'); if (pic) pic.onclick = () => { KB_STATE.plat = k; KB_STATE.legacy = true; KB_STATE.mode = 'guide'; KB_STATE.open = null; renderKbView(); };
+  const pic=root.querySelector('#g29Pic'); if(pic) pic.onclick=()=>{ KB_STATE.plat=k; KB_STATE.open=null; KB_STATE.legacy=false; renderKbView(); };
   const sv = root.querySelector('#g29Save'); if (sv) sv.onclick = () => {
     const L = chosen('login'), N = chosen('net'), P = chosen('pay'), Ph = chosen('phone');
     if (!L || !P) return;
     const id = 'n29_' + Date.now().toString(36);
     const n = (CUR.accs || []).filter(a => (dgKey(a.fam) || a.fam) === k).length;
-    commit(`新开 ${d.name}`, ds => ds.accs.push({
+    guardedCommit({type:'createAcc',fam:famOfDg(k),platform:d.name,loginIds:L.id === '__new' ? [] : [L.id],regId:Ph?.id,netId:N?.id === '__none' ? null : N?.id}, `新开 ${d.name}`, ds => {
+      ds.accs.push({
       id, fam: famOfDg(k), isIdp: false, starred: false, pendingCheck: L.id === '__new', platform: d.name, tag: n ? `新号${n + 1}` : '主号', alias: '',
-      region: 'gl', src: 'self', svc: [], loginName: '', pwPlace: '没填', note: '', loginPaths: L.id === '__new' ? [] : [[L.id]], devIds: [], recIds: Ph ? [Ph.id] : [],
+      region: 'gl', src: 'self', svc: [], loginName: '', pwPlace: '没填', note: '', loginPaths: L.id === '__new' ? [] : [[L.id]], devIds: [], recIds: [], regId: Ph?.id || null,
       pays: P.id === '__free' ? [] : [{ ref: P.id, cur: true }], netId: N && N.id !== '__none' ? N.id : null,
       plan: { type: P.id === '__free' ? '免费' : '付费' }, lifecycle: 'active', renewIntent: 'auto'
-    }), { recordEvent: true, what: '新开账号' });
-    delete OPEN29[k]; KB_STATE.open = null; KB_STATE.plat = k; renderKbView(); scrollTo(0, 0);
+      });
+      delete OPEN29[k]; KB_STATE.open = null; KB_STATE.plat = k;
+    }, { recordEvent: true, what: '新开账号' });
   };
 }
 
@@ -4730,7 +4736,7 @@ function renderMeView() {
         const myIss = issByAcc[a.id] || [];
         const hasRed = myIss.some(x => x.lv === 'red');
         const cls = hasRed ? 'bad' : myIss.length ? 'warn' : '';
-        const lps = [...new Set((a.loginPaths || []).flat())].map(nm).slice(0, 2);
+        const lps = (a.loginPaths || []).filter(p=>p.length).map(p=>p.map(nm).join(' + '));
         const curPay = (a.pays || []).find(p => p.cur);
         const payNm = curPay ? (BY[curPay.ref]?.isAcc ? payMediatorLabel(BY[curPay.ref]) : nm(curPay.ref)) : '';
         const netNm = a.netId && BY[a.netId] ? shortName(BY[a.netId]) : '';
@@ -4743,7 +4749,7 @@ function renderMeView() {
             : '<span style="color:var(--green-ink)">正常</span>';
         const dLeft = renewalDistance(a);
         const dPill = dLeft !== null && dLeft <= 30 ? `<span class="tag-lv ${dLeft <= 7 ? 'red' : 'orange'}">${dLeft ? dLeft + ' 天后' : '今天'}续费</span>` : '';
-        const priority = hasRed ? statusDot : dLeft !== null && dLeft <= 7 ? dPill : !a.recIds?.length ? '找回方式待核对' : statusDot;
+        const priority = myIss.length ? statusDot : dPill || '暂无待办';
         const subBadge = ['付费', '共享车'].includes(a.plan?.type) && a.plan?.price
           ? `<span class="mini-chip pay">${esc((a.plan.currency || '') + a.plan.price + (a.plan.cycle ? '/' + a.plan.cycle : ''))}${a.plan.renewDay ? ` · ${esc(a.plan.renewDay.slice(3))}日` : ''}</span>`
           : '';
@@ -4754,7 +4760,7 @@ function renderMeView() {
             <b>${esc(shortName(a))}</b>${rstChip}
             <span class="why">${esc(a.loginName || '')}</span>
             ${subBadge}
-            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join('+'))}</span>` : ''}
+            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' 或 '))}</span>` : ''}
             ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
             ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
             <span style="margin-left:auto;font-size:12.5px">${priority}</span>${priority === dPill ? '' : dPill}
@@ -4764,7 +4770,7 @@ function renderMeView() {
           <div class="acc-card-top">${hIcon(iconKey(a), 26)}<b>${esc(shortName(a))}</b>${rstChip}<span class="acc-card-login">${esc(a.loginName || '')}</span></div>
           <div class="acc-chips">
             ${subBadge}
-            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' + '))}</span>` : '<span class="mini-chip">未填登录</span>'}
+            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' 或 '))}</span>` : '<span class="mini-chip">未填登录</span>'}
             ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
             ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
           </div>
@@ -4797,17 +4803,28 @@ function renderMeView() {
         const orderKeys = ['🔵 Google 区', '🍎 Apple ID 区', '🤖 AI 工具区', '💻 开发与支付区', '💬 社交与影音区', '🇨🇳 国内主号区'];
         orderedGroups.sort((a, b) => orderKeys.indexOf(a[0]) - orderKeys.indexOf(b[0]));
       }
-      if (!ME_STATE.openG) ME_STATE.openG = new Set(orderedGroups.slice(0, 1).map(g => g[0]));
-      const filtering = ME_STATE.filter !== 'all' || qL;
-      const isOpen = g => filtering || ME_STATE.openG.has(g);
+      const scope = JSON.stringify([ME_STATE.group, ME_STATE.filter, qL, ME_STATE.zone]);
+      if (!ME_STATE.openG || ME_STATE.groupScope !== scope) {
+        ME_STATE.groupScope = scope;
+        const names = orderedGroups.map(([name])=>name);
+        if (matchedBases.length) names.push('bases');
+        ME_STATE.openG = new Set(ME_STATE.filter !== 'all' || qL || ME_STATE.zone !== 'all' ? names : names.slice(0,1));
+      }
+      const isOpen = g => ME_STATE.openG.has(g);
+      const groupLabel = name => {
+        if (ME_STATE.group !== 'type') return esc(name);
+        const icon = name.includes('Google') ? hIcon('Google',22) : name.includes('Apple') ? hIcon('Apple ID',22)
+          : ic29(name.includes('国内')?'globe':name.includes('社交')?'chat':name.includes('开发')?'laptop':'spark',19);
+        return `<span class="group-symbol">${icon}</span>${esc(name.slice(name.indexOf(' ')+1).replace(/ 区$/, '').replace(/区$/, ''))}`;
+      };
       const sectionsHtml = [
         ...orderedGroups.map(([gName, arr]) => `
-          <button type="button" class="grp-hdr grp29 ${isOpen(gName) ? 'open' : ''}" data-grp="${esc(gName)}"><span>${esc(gName)}</span><span class="mute">${arr.length}</span><i class="chev29">›</i></button>
+          <button type="button" class="grp-hdr grp29 ${isOpen(gName) ? 'open' : ''}" aria-expanded="${isOpen(gName)}" data-grp="${esc(gName)}"><span class="group-title">${groupLabel(gName)}</span><span class="mute">${arr.length}</span><i class="chev29">›</i></button>
           ${isOpen(gName) ? `<div class="${ME_STATE.view === 'list' ? 'acc-list' : 'acc-grid'}">${arr.map(accItemHtml).join('')}</div>` : ''}
         `),
         matchedBases.length ? `
-          <div class="grp-hdr"><span>📱 资源与设备</span><span class="mute">${matchedBases.length}</span></div>
-          <div class="acc-grid">${matchedBases.map(baseItemHtml).join('')}</div>
+          <button type="button" class="grp-hdr grp29 ${isOpen('bases')?'open':''}" aria-expanded="${isOpen('bases')}" data-grp="bases"><span class="group-title"><span class="group-symbol">${ic29('phone',19)}</span>资源与设备</span><span class="mute">${matchedBases.length}</span><i class="chev29">›</i></button>
+          ${isOpen('bases') ? `<div class="acc-grid">${matchedBases.map(baseItemHtml).join('')}</div>` : ''}
         ` : ''
       ].join('');
 
@@ -5846,12 +5863,12 @@ function openGuardDialog(res, onConfirm, onCancel) {
   if (!dlg) { onConfirm?.(); return; }
   const blocked = (res.blocks || []).length > 0;
   const items = blocked ? res.blocks : (res.warns || []);
-  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgGuardTitle">${blocked ? '🚫 操作已被平台规则拦截' : '⚠ 高风险操作提醒'}</h2><button type="button" class="btn sm ghost" id="guardClose">✕</button></div></div>
+  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgGuardTitle">${blocked ? '组合与当前记录规则冲突' : '保存前请核对'}</h2><button type="button" class="btn sm ghost" id="guardClose">✕</button></div></div>
     <div class="sh-body" style="display:grid;gap:10px">
       ${items.map(it => `<div class="guard-blk ${blocked ? '' : 'warn'}"><b>${esc(it.title)}</b><p>${esc(it.why)}</p>${it.advice ? `<p style="margin-top:6px;color:var(--blue);font-weight:600">建议：${esc(it.advice)}</p>` : ''}${it.rule ? `<div class="mute" style="margin-top:4px">依据：${esc(it.rule)}</div>` : ''}</div>`).join('')}
     </div>
     <div class="sh-foot">${blocked
-      ? '<span class="mute">该组合违反平台官方硬限制，未做修改</span><button type="button" class="btn blue" id="guardOkCancel">我知道了</button>'
+      ? '<span class="mute">暂未修改。请核对账号设置及对应来源。</span><button type="button" class="btn blue" id="guardOkCancel">我知道了</button>'
       : '<button type="button" class="btn" id="guardOkCancel">取消修改</button><button type="button" class="btn danger" id="guardForceGo">我了解风险，仍要修改</button>'}</div>`;
 
   let decided = false;
@@ -5901,6 +5918,7 @@ function relationSheet(a, b) {
       choices.push(a.isAcc ? 'viaAccount' : 'login');
     if ((a.isAcc || ['phone','mail','otp','id','ext'].includes(a.cat)) && caps.canAddRecovery && caps.filterRecoveryCands([a]).length) choices.push('recover');
     if (a.cat === 'pay' || PAY_MEDIATOR_FAMS.has(a.fam)) choices.push('pay');
+    if (a.cat === 'phone' && !b.regId && !a.attrs?.retired) choices.push('reg');
     if (a.cat === 'dev' || a.cat === 'net') choices.push(a.cat);
   }
   const available = choices.filter(k => !links.some(e => e.k === k));
@@ -5910,6 +5928,7 @@ function relationSheet(a, b) {
     ${links.map((e,i) => `<p>${esc(KNS[e.k] || e.k)} ${e.groupSize > 1 ? '· 组合验证' : ''}
       ${b.isAcc ? `<button class="btn sm" data-remove="${i}">移除这条关系</button>` : ''}</p>`).join('')}
     ${available.map(k => `<button class="btn" data-kind="${k}">${['pay','net'].includes(k) ? '设为当前' : '添加'}${KNS[k]}</button>`).join(' ')}
+    <span class="mute">只记录已在平台设置的关系</span>
     ${!links.length && !available.length ? '<span>当前方向没有匹配的登录、找回或扣款方式。</span>' : ''}
     ${a.isAcc && b.isAcc ? '<button class="btn sm" id="relReverse">交换方向</button>' : ''}
     <button class="btn sm" id="relDetails">编辑账号</button>
@@ -5924,7 +5943,7 @@ function relationSheet(a, b) {
       const act = e ? { type:'removeLink', relKind:e.k }
         : k === 'pay' ? { type:'setPay', newPayId:a.id }
         : k === 'net' ? { type:'setNet', newNetId:a.id }
-        : { type:k === 'recover' ? 'addRecover' : k === 'dev' ? 'addDevice' : 'addLogin', mode:'or' };
+        : { type:k === 'reg' ? 'registerPhone' : k === 'recover' ? 'addRecover' : k === 'dev' ? 'addDevice' : 'addLogin', mode:'or' };
       G.edit = false; G.pickFrom = null; G.sel = b.id;
       renderGraphView();
       guardedCommit({ ...act, accId:b.id, srcId:a.id }, `${e ? '移除' : '记录'}${KNS[e?.k || k]} · ${shortName(b)}`,
@@ -5951,7 +5970,7 @@ function renderInspectorHtml() {
       <div class="insp-list">${n.members.map(mid => `<div class="insp-row"><div class="insp-row-main" data-inspjump="${esc(mid)}">${hIcon(iconKey(BY[mid]), 20)}<span class="insp-row-name">${esc(shortName(BY[mid]))}</span></div><span class="mute" style="font-size:12px">${esc(BY[mid].loginName || '')}</span></div>`).join('')}</div>`;
   }
   const ins = IN[n.id] || [], outs = OUT[n.id] || [];
-  const rst = n.isAcc ? getCnRestriction(n.fam) : null;
+  const rst = null;
   const caps = n.isAcc ? getPlatformRuleCapabilities(n, CUR) : null;
   const curPay = n.isAcc ? (n.pays || []).find(p => p.cur) : null;
   const payEnt = curPay ? BY[curPay.ref] : null;
@@ -6286,7 +6305,7 @@ function renderGraphView() {
   const imb = document.getElementById('inspMoreBtn');
   if (imb && G.sel && BY[G.sel]) {
     const curNode = BY[G.sel];
-    const ck = curNode.isAcc ? CARD_OF[curNode.fam] : null;
+    const ck = curNode.isAcc ? dgKey(curNode.fam) : null;
     imb.onclick = e => {
       e.stopPropagation();
       togglePop27('inspMorePop', imb, `
@@ -6327,7 +6346,7 @@ function renderAccountDrawer() {
   const bdPrevScroll = dlg.querySelector('.dr-body')?.scrollTop || 0;
   const ds = CUR;
   const outs = OUT[id] || [];
-  const cardKey = n.isAcc ? CARD_OF[n.fam] : null;
+  const cardKey = n.isAcc ? dgKey(n.fam) : null;
   const prevEnt = DRAWER.stack.length ? (BY[DRAWER.stack[DRAWER.stack.length - 1]] || ALL_BY[DRAWER.stack[DRAWER.stack.length - 1]]) : null;
 
   let bodyHtml = '';
@@ -6339,8 +6358,9 @@ function renderAccountDrawer() {
     const lr = calcLifelineRisk(n, ds), br = calcBanRisk(n, ds);
     const retired = lr.issues.find(i => i.kind === 'retired');
     const targetPh = ENT.find(e => !e.isAcc && e.cat === 'phone' && !e.attrs?.retired);
-    const vClass = lr.lv === '高' || br.lv === '高' ? 'bad' : lr.lv === '中' || br.lv === '中' ? 'mid' : 'good';
-    const vText = retired ? `还绑着停用旧号「${nm(retired.badRefs[0])}」` : lr.issues[0]?.t || br.sig[0]?.t || '状态良好，有备用退路';
+    const review = allIssuesUnified(ds).filter(i=>i.id===id);
+    const vClass = review.some(i=>i.lv==='red')?'bad':review.length?'mid':'good';
+    const vText = review[0]?.why || '档案暂无待处理事项';
 
     const caps = getPlatformRuleCapabilities(n, ds);
     const upAcc = caps.upstreamAccIds[0] ? (BY[caps.upstreamAccIds[0]] || ALL_BY[caps.upstreamAccIds[0]]) : null;
@@ -6387,6 +6407,7 @@ function renderAccountDrawer() {
           }).join('')).join('') : '<span class="mute">未填登录路</span>'}</div>
         </div>
         <div class="field-blk">
+          ${n.regId ? `<div class="insp-row"><b>注册验证 · ${esc(nm(n.regId))}</b><button class="btn sm" data-drdel="reg|${esc(n.regId)}|">移除记录</button></div>` : ''}
           <div class="field-hdr"><span>常登设备 (${devs.length})</span>${devCands.length ? '<button type="button" class="hdr-add-btn" id="drAddDevBtn">＋ 添加设备</button>' : ''}</div>
           <div class="insp-list">${devs.length ? devs.map(fid => {
             const fe = BY[fid] || ALL_BY[fid];
@@ -6400,7 +6421,7 @@ function renderAccountDrawer() {
                 const fe = BY[fid] || ALL_BY[fid];
                 return fe ? `<div class="insp-row"><div class="insp-row-main" data-drjump="${esc(fid)}">${hIcon(iconKey(fe), 18)}<span class="insp-row-name">${esc(shortName(fe))}</span></div><span class="insp-rel-tag">找回</span><button type="button" class="insp-row-del" data-drdel="recover|${esc(fid)}|">×</button></div>` : '';
               }).join('') : `<span class="mute">${recCands.length ? '还没填' : '当前档案暂无可添加的合法找回项'}</span>`}</div>`
-            : `<div class="why" style="font-size:12.5px">官方规则：${esc(caps.upstreamRuleHint || '该平台不支持独立辅助找回，请重点加固上游账号安全。')}</div>${upAcc ? `<button type="button" class="btn sm blue" data-drjump="${esc(upAcc.id)}" style="align-self:flex-start">去加固上游「${esc(shortName(upAcc))}」→</button>` : ''}`}
+            : `<div class="why" style="font-size:12.5px">${esc(caps.upstreamRuleHint || '该平台不支持独立辅助找回，请重点加固上游账号安全。')}</div>${recs.map(fid=>`<div class="insp-row">待核对 · ${esc(nm(fid))}<button class="btn sm" data-drdel="recover|${esc(fid)}|">移除记录</button></div>`).join('')}${upAcc ? `<button type="button" class="btn sm blue" data-drjump="${esc(upAcc.id)}" style="align-self:flex-start">去加固上游「${esc(shortName(upAcc))}」→</button>` : ''}`}
         </div>
         <div class="field-blk">
           <div class="field-hdr"><span>扣款与梯子</span></div>
@@ -6472,7 +6493,7 @@ function renderAccountDrawer() {
       <div class="field-blk"><div class="field-hdr"><span>谁靠着它 (${outs.length})</span><span class="mute">点 × 直接断开</span></div><div class="insp-list">${outs.length ? outs.map(e => BY[e.b] ? `<div class="insp-row ${e.sole ? 'sole' : ''}"><div class="insp-row-main" data-drjump="${esc(e.b)}">${hIcon(iconKey(BY[e.b]), 18)}<span class="insp-row-name">${esc(shortName(BY[e.b]))}</span></div><span class="insp-rel-tag">${esc(KNS[e.k] || e.k)}</span><button type="button" class="insp-row-del" data-drdel-dn="${esc(e.k)}|${esc(id)}|${esc(e.b)}|${esc(e.pathIdx ?? '')}">×</button></div>` : '').join('') : '<span class="mute">无依赖账号</span>'}</div></div>`;
   }
 
-  const drRst = n.isAcc ? getCnRestriction(n.fam) : null;
+  const drRst = null;
   dlg.innerHTML = `<div class="dr-head">
       ${prevEnt ? `<button type="button" class="lk" style="align-self:flex-start;font-size:13px" id="drBackCrumb">← 返回「${esc(shortName(prevEnt))}」</button>` : ''}
       <div style="display:flex;align-items:center;gap:10px">
@@ -6827,6 +6848,12 @@ function openAddDialog(initTab) {
         const pname = (document.getElementById('sgName')?.value || '').trim();
         const fam = ALL_WIZ_PLAT_MAP[pname]?.fam || inferFamByName(pname);
         const caps = getPlatformRuleCapabilities({ fam, loginPaths: [] }, CUR);
+        const allowed = new Set(caps.filterLoginCands(ENT).map(n=>n.id));
+        for (const btn of dlg.querySelectorAll('[data-sgl]')) {
+          const hide = !!pname && !allowed.has(btn.dataset.sgl);
+          btn.style.display = hide ? 'none' : '';
+          if (hide) btn.classList.remove('on');
+        }
         const hEl = document.getElementById('sgRuleHint');
         const sub = SUB_SERVICE_MAP.find(s => s.re.test(pname));
         const parents = sub ? CUR.accs.filter(a => a.fam === sub.fam && (a.lifecycle || 'active') === 'active') : [];
@@ -7333,7 +7360,7 @@ function meStats29(accs) {
   const cnt = [0, 0, 0, 0, 0, 0]; let none = 0;
   accs.forEach(a => { const s = strictOf(a.fam); s ? cnt[s.n]++ : none++; });
   const max2 = Math.max(1, ...cnt);
-  const c2 = `<div class="sc29 lg"><h3>平台管得多严</h3><div class="vb29">${STRICT_LV.slice(1).reverse().map(l => `
+  const c2 = `<div class="sc29 lg"><h3>历史调研印象（非个人风险）</h3><div class="vb29">${STRICT_LV.slice(1).reverse().map(l => `
       <div><i class="${l.c}" style="height:${Math.max(4, cnt[l.n] / max2 * 64)}px"></i><b>${cnt[l.n]}</b><span>${l.t}</span></div>`).join('')}</div>
     ${none ? `<p class="mute29 s">另有 ${none} 个没分档</p>` : ''}</div>`;
 

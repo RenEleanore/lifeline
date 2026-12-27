@@ -224,18 +224,18 @@
     {
       "id": "google.C1.two_step_types",
       "field": "C1",
-      "q": "两步验证支持哪些方式",
-      "a": "短信或语音验证码、验证器 App、安全密钥、Google 提示（手机推送）、Passkey、备用码；新加的两步验证手机号最长 7 天后才被信任。",
+      "q": "两步验证有哪些选择？",
+      "a": "Google 提示可以作为第二步。使用通行密钥登录时，通常不再单独要求第二步。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.google.com/accounts/answer/185839?hl=en",
-          "quote": "“If you add a phone number for 2-Step Verification, it may take up to 7 days for Google to trust the phone number.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
         }
       ],
-      "conflict": null
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "google.C2.backup_codes",

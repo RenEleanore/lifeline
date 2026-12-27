@@ -40,63 +40,50 @@
     {
       "id": "anthropic.A2.signup_methods",
       "field": "A2",
-      "q": "新号能用什么方式注册",
-      "a": "只有两种入口：邮箱（收一封登录链接）或 Continue with Google。注册后必须用一个能收短信的手机号做验证，官方写明这一步跳不过去。没有微信、QQ、GitHub 注册入口。",
+      "q": "注册时为什么需要号码？",
+      "a": "帮助中心说明，注册验证需要支持地区的可收短信号码，不接受网络电话、Google Voice 或座机。这里没有要求必须用实体 SIM。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
-          "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
-          "quote": "“you will see two different options for logging in to your Claude account.”",
-          "date": "2026-11-29"
-        },
-        {
           "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
-          "quote": "“We require phone verification for all new users, and there isn’t a way to skip this step.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
         }
       ],
-      "conflict": null
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.A3.login_methods",
       "field": "A3",
-      "q": "一个号能用什么方式登录",
-      "a": "官方帮助只列两条：Continue with Google，和 Continue with email（邮件登录链接；跨设备打开链接会给验证码）。不能设密码。公司或学校统一管理的组织号另有统一登录入口。",
+      "q": "个人账号怎么登录？",
+      "a": "可用邮箱、Google 或 Apple。用 Apple 注册的账号可在网页和 iOS 使用 Apple 登录，桌面客户端和 Android 不提供这个入口。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
-          "quote": "“Click Continue with Google … click Continue with email.” / “It’s not possible to create a dedicated password for your Claude account at this time.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
         }
       ],
-      "conflict": null
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.A3.apple_login",
       "field": "A3",
-      "q": "能不能用 Apple 账号登录",
-      "a": "支持 Continue with Apple 登录（2026-12-09 官方帮助文档已明确列明）。",
+      "q": "什么时候选 Apple？",
+      "a": "只在最初用 Apple 创建账号时选它，否则可能进入另一个空账号。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
-          "url": "https://coyeb.com/claude-login/",
-          "quote": "“第三方核查（2026-11-17）称登录页有 Continue with Apple，并提供 Hide My Email 中继地址的登录法”",
-          "date": "2026-11-29"
-        },
-        {
           "url": "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
-          "quote": "官方登录方式包含 Continue with Apple",
-          "date": "2026-12-14"
+          "date": "2026-12-27"
         }
       ],
-      "conflict": {
-        "other": "官方帮助只列 Google 和邮箱两种登录方式，没有 Apple",
-        "ruling": "见 _裁决日志 第 1 条"
-      }
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.A4.login_paths_count",
@@ -158,40 +145,44 @@
     {
       "id": "anthropic.A7.email_locked",
       "field": "A7",
-      "q": "能不能改邮箱",
-      "a": "不能。官方写明目前无法更换账号邮箱。想换只能：取消订阅，请客服从旧号解绑手机号，删掉旧号，再用新邮箱重新注册。",
+      "q": "个人账号能改登录邮箱吗？",
+      "a": "帮助中心目前说明无法直接更换账号邮箱。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account",
-          "quote": "“It's not possible to change the email address associated with your Claude account at this time.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
         }
       ],
       "conflict": null,
       "machine": {
         "canChangeEmail": false
-      }
+      },
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.A7.phone_locked",
       "field": "A7",
-      "q": "能不能改手机号或解绑手机号",
-      "a": "注册时验证的手机号绑定后不可自助更改（canChangePhone: false）；但 2FA 短信验证手机号可在网页端自助更换。",
+      "q": "注册验证和两步验证能一起改吗？",
+      "a": "注册号码的解除关联需咨询客服。两步验证号码有单独的更换流程，不代表注册号码同时变更。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
-          "quote": "“There isn’t a way to change your phone number associated with your Claude account once it has been verified.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
+        },
+        {
+          "url": "https://support.claude.com/en/articles/18927075-use-two-step-verification-by-text-message",
+          "date": "2026-12-27"
         }
       ],
       "conflict": null,
       "machine": {
         "canChangePhone": false
-      }
+      },
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.A7.unlink_google",
@@ -265,21 +256,21 @@
     {
       "id": "anthropic.B1.accounts_per_phone",
       "field": "B1",
-      "q": "一个手机号最多能验证几个号",
-      "a": "最多 3 个 Claude 号。超过会提示号码已被使用；想再用，只能登录其中一个号联系客服解绑。不收网络电话、Google Voice、虚拟号或座机。",
+      "q": "同一个号码能验证几个账号？",
+      "a": "同一号码最多用于 3 个 Claude 账号的注册验证。达到上限时，可登录已验证的账号，请求客服协助解除关联。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
           "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
-          "quote": "“We only allow a maximum of three Claude accounts to be verified with the same phone number.”",
-          "date": "2026-11-29"
+          "date": "2026-12-27"
         }
       ],
       "conflict": null,
       "machine": {
         "accountsPerPhone": 3
-      }
+      },
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.B3.multi_device",
@@ -332,26 +323,18 @@
     {
       "id": "anthropic.C1.sms_2fa",
       "field": "C1",
-      "q": "两步验证支持哪些方式",
-      "a": "2026-12-09 官方 2FA 指南已上线网页端 SMS 2FA 设置与自助换号（Enterprise/SSO 账号除外）。",
+      "q": "短信两步验证怎么用？",
+      "a": "启用后，登录还需要输入短信验证码。请在仍能接收旧号码短信时检查更换流程。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
-          "url": "https://support.claude.com/en/articles/8287232-verify-your-phone-number",
-          "quote": "“If you turn on two-step verification by text message, we text the number you set up for it: verification codes when you set it up and when you sign in.”",
-          "date": "2026-11-29"
-        },
-        {
           "url": "https://support.claude.com/en/articles/18927075-use-two-step-verification-by-text-message",
-          "quote": "支持网页端设置与更换 SMS 2FA 手机号",
-          "date": "2026-12-14"
+          "date": "2026-12-27"
         }
       ],
-      "conflict": {
-        "other": "旧资料写“不支持两步验证”",
-        "ruling": "见 _裁决日志 第 4 条"
-      }
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.C3.no_aux_recovery",
@@ -509,21 +492,18 @@
     {
       "id": "anthropic.E3.prices",
       "field": "E3",
-      "q": "各档多少钱",
-      "a": "Free 免费；Pro 年付约 17 美元/月、月付 20 美元；Max 100 美元/月；Ultra 200 美元/月；Team 每席年付 20 美元/月、月付 25 美元；企业版另谈。App 内购买可能更贵。",
+      "q": "个人版网页月付多少钱？",
+      "a": "官网美元月付标价为 Free $0、Pro $20、Max $100、Ultra $200。年付、税费和应用商店结算可能不同。",
       "level": "info",
       "evidence": "official",
       "sources": [
         {
-          "url": "https://www.anthropic.com/pricing",
-          "quote": "“Per month with annual subscription discount” / “Per seat / month if billed annually.”",
-          "date": "2026-11-29"
+          "url": "https://claude.com/pricing",
+          "date": "2026-12-27"
         }
       ],
-      "conflict": {
-        "other": "第三方指南写 Pro 20 美元/月、Max 100 或 200 美元/月、Team 30 美元/席/月",
-        "ruling": "见 _裁决日志 第 5 条"
-      }
+      "conflict": null,
+      "sourceCheckedOn": "2026-12-27"
     },
     {
       "id": "anthropic.E4.card_declined",
