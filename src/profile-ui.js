@@ -45,14 +45,14 @@
     text.value = task.prompt;
     const status = intro.querySelector('[role=status]');
     const remember = () => {
-      lset('assistant', { prefix, shape });
+      lset('assistant', { prefix, shape, assist: context?.assist, ref: context?.ref });
       renderProfileStatus();
     };
     text.oncopy = remember;
     intro.querySelector('button').onclick = async () => {
       try {
-        remember();
         await navigator.clipboard.writeText(task.prompt);
+        remember();
         status.textContent = '已复制。发给助手后，把整段回复粘贴到下方。';
       } catch {
         intro.querySelector('details').open = true;
@@ -80,10 +80,37 @@
     const count = ['mine', 'copy'].includes(DATA) ? lget('unbacked', 0) : 0;
     const pending = ['mine', 'copy'].includes(DATA) && lget('assistant', null);
     bar.hidden = DATA !== 'snapshot' && !count && !pending;
-    if (DATA === 'snapshot') {
+    if (DATA === 'mine' && window.__LIFELINE_LOCAL_SYNC__ && localStorage.getItem('lf27.syncConflict')) {
+      bar.hidden = false;
+      bar.innerHTML = '<span role="alert">文件同步已暂停。请先导出浏览器中的修改。</span><button class="btn sm" id="keepBrowser">备份</button><button class="btn sm" id="useDisk">重新读取磁盘</button>';
+      bar.querySelector('#keepBrowser').onclick = () => openBackupDialog();
+      bar.querySelector('#useDisk').onclick = () => {
+        if (!confirm('重新读取会用磁盘档案替换当前浏览器里的修改。已另存备份并继续？')) return;
+        localStorage.removeItem('lf27.syncConflict');
+        location.reload();
+      };
+    } else if (DATA === 'snapshot') {
       bar.innerHTML = `<span role="status">当前为${CUR._profileMeta?.privacy === 'structure' ? '纯拓扑' : CUR._profileMeta?.privacy === 'full' ? '备份' : '脱敏'}／只读快照</span>
         <button type="button" class="btn sm" id="snapshotCopy">另存为可编辑副本</button>
         <button type="button" class="btn sm" id="snapshotBack">${hasMineAny() ? '切回我的档案' : '切回示例'}</button>`;
+      if (CUR._profileMeta?.privacy === 'full' && !window.__LIFELINE_LOCAL_SYNC__) {
+        const backup = CUR;
+        const current = localStorage.getItem('lf27.data.mine');
+        bar.insertAdjacentHTML('beforeend', `<details><summary id="restoreMine">恢复到我的档案</summary>
+          <p>将恢复 ${backup.accs.length} 个账号和 ${backup.bases.length} 项资源。${current ? '会替换当前档案，恢复后可以撤销。' : '将创建我的档案。'}</p>
+          <button type="button" class="btn sm blue" id="confirmRestore">确认恢复</button></details>`);
+        bar.querySelector('#confirmRestore').onclick = () => {
+          if (current !== localStorage.getItem('lf27.data.mine')) return showToast('原档案已经改变，请重新打开备份核对。');
+          readSlot('mine');
+          if (!commit('恢复完整备份', () => { CUR = backup; }, {quiet:true,resetSelection:true})) {
+            DATA = 'snapshot'; CUR = backup; loadedRevision = null;
+            return;
+          }
+          localStorage.removeItem(lsk('assistant'));
+          switchMainTab('graph');
+          showToast('已恢复到我的档案','撤销',undoLast);
+        };
+      }
       bar.querySelector('#snapshotCopy').onclick = () => {
         if (localStorage.getItem('lf27.data.copy') && !confirm('覆盖上次另存的可编辑副本？')) return;
         applyImportedDS(CUR, '已另存为可编辑副本', { slot: 'copy', editable: true });
@@ -91,7 +118,7 @@
       bar.querySelector('#snapshotBack').onclick = () => useData(hasMineAny() ? 'mine' : 'heavy');
     } else if (pending) {
       bar.innerHTML = '<button class="btn sm blue" id="resumeAssistant">粘贴助手回复</button><button class="btn sm ghost" id="cancelAssistant">结束本次整理</button>';
-      bar.querySelector('#resumeAssistant').onclick = openAssistant;
+      bar.querySelector('#resumeAssistant').onclick = () => openAssistant(pending);
       bar.querySelector('#cancelAssistant').onclick = () => {
         localStorage.removeItem(lsk('assistant'));
         renderProfileStatus();
@@ -119,13 +146,14 @@
 
   function noteProfileEdit() {
     if (!['mine', 'copy'].includes(DATA)) return;
-    lset('unbacked', lget('unbacked', 0) + 1);
+    try { lset('unbacked', lget('unbacked', 0) + 1); }
+    catch { showToast('本地空间不足，请及时导出备份。'); }
     renderProfileStatus();
     pushLocalSync();
   }
 
   async function pushLocalSync() {
-    if (!_localSync.enabled || _localSync.conflicted || DATA !== 'mine' || CUR._profileMeta?.privacy && CUR._profileMeta.privacy !== 'full') return;
+    if (!_localSync.enabled || _localSync.readOnly || _localSync.conflicted || localStorage.getItem('lf27.syncConflict') || DATA !== 'mine' || CUR._profileMeta?.privacy && CUR._profileMeta.privacy !== 'full') return;
     _localSync.pending = internalDSToProfile(CUR, 'full');
     if (_localSync.busy) return;
     _localSync.busy = true;
@@ -141,6 +169,8 @@
       }
     } catch (error) {
       _localSync.conflicted = true;
+      localStorage.setItem('lf27.syncConflict', '1');
+      renderProfileStatus();
       showToast(`${error.message}。浏览器保留了你的修改，请先导出备份。`);
     } finally { _localSync.busy = false; }
   }
@@ -249,12 +279,17 @@
 
   function applyImportedDS(ds, toastText, opts = {}) {
     const snapshot = opts.slot === 'snapshot' || (!opts.editable && ['masked', 'structure'].includes(ds._profileMeta?.privacy));
-    DATA = snapshot ? 'snapshot' : opts.slot || 'mine';
-    CUR = ds;
+    const slot = snapshot ? 'snapshot' : opts.slot || 'mine';
+    const encoded = snapshot ? null : JSON.stringify(ds);
     if (!snapshot) {
-      lset('data', CUR);
-      if (!opts.quietSync) noteProfileEdit();
+      const key = 'lf27.data.' + slot;
+      try { localStorage.setItem(key, encoded); }
+      catch { throw new Error('浏览器空间不足，未替换原档案。'); }
     }
+    DATA = slot;
+    loadedRevision = encoded;
+    CUR = ds;
+    if (!snapshot && !opts.quietSync) noteProfileEdit();
     buildGraph(CUR);
     resetGraphSelection();
     switchMainTab('graph');
@@ -349,7 +384,7 @@
         <div class="field-blk"><div class="field-hdr"><span>最近的修改</span></div>
           ${hist.length ? hist.slice(0, 12).map((h, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px"><span><b>${esc(h.txt)}</b> <span class="mute">${esc(h.t)}</span></span><button type="button" class="btn sm" data-bkrev="${i}">恢复</button></div>`).join('') : '<span class="mute">暂无操作记录</span>'}
         </div>
-        <div class="field-blk"><div class="field-hdr"><span>数据存在哪里？</span></div><span class="why">${_localSync.enabled ? `当前处于本地联动模式，所有修改将实时同步到本机文件（${esc(_localSync.file)}），绝不上传外部服务器。` : '纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。'}</span></div>
+        <div class="field-blk"><div class="field-hdr"><span>数据存在哪里？</span></div><span class="why">${localStorage.getItem('lf27.syncConflict') ? '浏览器保留了未同步的修改，请先导出备份。' : _localSync.enabled && !_localSync.readOnly && DATA === 'mine' ? `当前处于本地联动模式，所有修改将实时同步到本机文件（${esc(_localSync.file)}），绝不上传外部服务器。` : '纯前端本地运行，你的账号、卡尾号与关系图仅存在当前浏览器本地，绝不上传任何服务器。'}</span></div>
       </div>`;
 
     document.getElementById('bkX').onclick = () => dlg.close();
@@ -422,11 +457,12 @@
       try {
         const masked = internalDSToProfile(CUR, 'masked');
         const encoded = await encodeProfileBase64Url(masked);
-        if (encoded.startsWith('p=') && encoded.length > 12000) {
+        if (encoded.length > 12000) {
           showToast('档案较长（>12KB），建议点「复制脱敏 JSON 给 AI」');
           return;
         }
-        const url = `${location.origin}${location.pathname}#${encoded}`;
+        const base = location.protocol === 'file:' ? 'https://reneleanore.github.io/lifeline/demo/' : location.origin + location.pathname;
+        const url = base + '#' + encoded;
         await navigator.clipboard.writeText(url);
         showToast('✓ 已复制脱敏直达链接（数据仅在 URL 本地解析）');
       } catch {
@@ -481,7 +517,7 @@
             return;
           }
           diff.profile.privacy = CUR._profileMeta?.privacy || 'full';
-          commit(`合并补丁（${diff.changes.length} 项）`, () => { CUR = profileToInternalDS(diff.profile); resetGraphSelection(); });
+          if (!commit(`合并补丁（${diff.changes.length} 项）`, () => { CUR = profileToInternalDS(diff.profile); }, {resetSelection:true})) return;
           dlg.close();
           if (assistant) {
             localStorage.removeItem(lsk('assistant'));
@@ -521,6 +557,7 @@
       rd.onclick = () => {
         localStorage.removeItem(lsk('data'));
         localStorage.removeItem(lsk('hist'));
+        localStorage.removeItem(lsk('redo'));
         useData(DATA);
         dlg.close();
         showToast('已还原初始示例');
@@ -1040,14 +1077,16 @@ function bindMap(root, svg, n) {
   }
 
   async function startLocalSyncIfAvailable() {
-    if (!window.__LIFELINE_LOCAL_SYNC__) return;
+    if (!window.__LIFELINE_LOCAL_SYNC__ || localStorage.getItem('lf27.syncConflict')) return;
     const poll = async (initial = false) => {
+      if (localStorage.getItem('lf27.syncConflict')) return;
       if (!initial && (document.visibilityState !== 'visible' || _localSync.busy || _localSync.conflicted || DATA !== 'mine' && !(DATA === 'snapshot' && _localSync.readOnly))) return;
       try {
+        const revision = loadedRevision, slot = DATA;
         const response = await fetch('/api/profile', { cache: 'no-store' });
         if (!response.ok) return;
         const data = await response.json();
-        if (_localSync.busy || !isLifelineProfile(data.profile) || (!initial && data.signature === _localSync.signature)) return;
+        if (localStorage.getItem('lf27.syncConflict') || revision !== loadedRevision || slot !== DATA || _localSync.busy || !isLifelineProfile(data.profile) || (!initial && data.signature === _localSync.signature)) return;
         _localSync.enabled = true;
         _localSync.file = data.file;
         _localSync.readOnly = ['masked', 'structure'].includes(data.profile.privacy);
@@ -1056,8 +1095,8 @@ function bindMap(root, svg, n) {
         if (!initial && (document.querySelector('dialog[open]') || DATA !== 'mine' && !_localSync.readOnly)) {
           return;
         }
-        _localSync.signature = data.signature;
         importLifelineJsonText(JSON.stringify(data.profile), { quietSync: true, toast: '已载入本地联动档案' });
+        _localSync.signature = data.signature;
       } catch { if (initial) showToast('读取本地联动档案失败'); }
     };
     await poll(true);
@@ -1093,10 +1132,10 @@ function bindMap(root, svg, n) {
       });
       dlg.close();
       useData('mine');
-      commit('建立第一张关系图', ds => {
+      if (!commit('建立第一张关系图', ds => {
         ds.bases.push(source);
         ds.accs.push(account);
-      });
+      })) return;
       G.sel = source.id;
       G.center = account.id;
       G.hist = [account.id];
@@ -1107,6 +1146,7 @@ function bindMap(root, svg, n) {
       showToast(pending ? '已记录待核对项，确认用途后再连线' : '已建图，点「模拟失效」检查这个入口');
     };
     dlg.querySelector('#onboardStarter').onclick = () => {
+      if (hasMineAny()) { dlg.close(); useData('mine'); return; }
       const starter = profileToInternalDS({ format: 'lifeline-profile/0.1', privacy: 'full', accounts: [], links: [], assets: [
         { id: 'main_email', kind: 'email', label: '主力邮箱' },
         { id: 'main_phone', kind: 'phone', label: '主力手机号' },

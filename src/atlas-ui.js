@@ -1,11 +1,13 @@
 function openAtlas(platform) {
+  const utcDate = new Date().toISOString().slice(0,10);
   const catalog = window.LIFELINE_ATLAS;
   const tasks = atlasTasks(catalog, DG(), window.LIFELINE_KB_MANIFEST.version);
   const selected = platform && tasks.find(t => t.factId.startsWith(platform + '.'));
   if (selected) return showTask(selected);
   sheet29(`<h3>核实平台规则</h3>
-    <p class="mute29">随应用离线分发 · ${esc(tasks[0].baseRevision)}。可自行查阅，也可交给独立助理，不会自动联网或发送档案。</p>
+    <p class="mute29">随应用离线分发 · ${esc(tasks[0]?.baseRevision || window.LIFELINE_KB_MANIFEST.version)}。可自行查阅，也可交给独立助理，不会自动联网或发送档案。</p>
     ${platform ? '<button class="btn sm" id="atlasFacts">查看该平台历史资料与出处</button><p class="mute29">此平台尚未开放贡献。</p>' : ''}
+    ${tasks.length ? '' : '<p>当前没有待核实的问题。仍可在平台页查看历史资料和出处。</p>'}
     <div class="list29 lg">${tasks.map((t,i) => `<button class="row29 tap" data-atlas="${i}">
     ${kbIcon(t.factId.split('.')[0], 32)}<div class="row29-b"><b>${esc(t.platform)}</b><span>${esc(t.question)}</span></div><i class="chev29">›</i></button>`).join('')}</div>`, body => {
     body.querySelectorAll('[data-atlas]').forEach(b => b.onclick = () => showTask(tasks[b.dataset.atlas]));
@@ -14,13 +16,13 @@ function openAtlas(platform) {
 
   function showTask(t) {
     const f = DG()[t.factId.split('.')[0]].facts.find(x => x.id === t.factId);
-    const prompt = atlasPrompt(t, today());
+    const prompt = atlasPrompt(t, utcDate);
     const receipts = catalog.receipts.filter(r => r.factId === t.factId);
     const choices = Object.entries(atlasAnswers).map(([v, label]) =>
       `<option value="${v}" ${v === 'unknown' ? 'selected' : ''}>${label}</option>`).join('');
     const latest = receipts.at(-1);
     const fresh = latest && latest.key.startsWith(t.baseRevision + '|') &&
-      Date.parse(today()) - Date.parse(latest.observedOn) < 30 * 86400000;
+      Date.parse(utcDate) - Date.parse(latest.observedOn) < 30 * 86400000;
     sheet29(`<h3>${esc(t.platform)} · ${esc(t.question)}</h3>
       <div style="display:grid;gap:12px;overflow-wrap:anywhere">
       <div>① ${esc(t.scope)}<br>② ${esc(t.exception)}</div>
@@ -38,7 +40,7 @@ function openAtlas(platform) {
         <div style="display:grid;gap:8px;margin-top:8px">
           <label>① ${esc(t.scope)} <select id="atlasScope">${choices}</select></label>
           <label>② ${esc(t.exception)} <select id="atlasExcept">${choices}</select></label>
-          <label>查阅日期 (UTC) <input type="date" id="atlasDate" value="${today()}" max="${today()}"></label>
+          <label>查阅日期 (UTC) <input type="date" id="atlasDate" value="${utcDate}" max="${utcDate}"></label>
           <button class="btn" id="atlasFill">填入下方预览区</button>
         </div></details>
       <label for="atlasInput">粘贴助手的完整回复，在本机检查</label>
@@ -57,6 +59,10 @@ function openAtlas(platform) {
         out.replaceChildren();
         if (input.value.trim()) get('atlasCheck').click();
       };
+      for (const id of ['atlasDate','atlasScope','atlasExcept']) get(id).onchange = () => {
+        out.replaceChildren();
+        input.value = '';
+      };
       get('atlasFill').onclick = () => {
         input.value = JSON.stringify({ ...atlasTemplate(t, get('atlasDate').value),
           claim: get('atlasScope').value, exceptionClaim: get('atlasExcept').value }, null, 2);
@@ -68,13 +74,13 @@ function openAtlas(platform) {
         let raw;
         try { raw = JSON.parse(extractJsonText(input.value)); } catch { return; }
         let p;
-        try { p = checkAtlas(raw, [t], today()); } catch (e) { out.textContent = e.message; return; }
+        try { p = checkAtlas(raw, [t], utcDate); } catch (e) { out.textContent = e.message; return; }
         preview(out, t, p);
       };
     });
   }
   function preview(out, t, p) {
-    out.innerHTML = `<p>${esc(atlasReview(p, today()))}</p>
+    out.innerHTML = `<p>${esc(atlasReview(p, utcDate))}</p>
       <p>${esc(t.scope)} · ${atlasAnswers[p.claim]}<br>${esc(t.exception)} · ${atlasAnswers[p.exceptionClaim]}</p>
       <details><summary>查看将公开的全部字段</summary><pre style="white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(p, null, 2))}</pre></details>
       <p class="mute29">勾选后可打开 GitHub 预填公开提案，最后由你提交。账号身份和历史公开可见。也可只下载文件。</p>

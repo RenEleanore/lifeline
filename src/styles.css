@@ -300,6 +300,7 @@ code {
   border: 1px solid var(--line);
 }
 .seg button {
+  justify-content:center;
   border: 0;
   background: transparent;
   color: var(--sub);
@@ -1284,7 +1285,54 @@ table.data-tbl {
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
-.data-tbl tr.ar { cursor: pointer; }
+.data-tbl tr.ar { cursor:pointer }
+.data-tbl tr.ar:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#accountFilters {display:none}
+.drill-empty {text-align:center;padding:28px 16px}
+.drill-empty p {color:var(--sub);margin:10px 0 20px}
+@media(max-width:899px) {
+  #vMe .me-top>.seg {display:flex;width:100%}
+  #vMe .me-top>.seg button {justify-content:center;flex:1 0 auto;padding-inline:5px!important;min-height:36px}
+  #vMe .fb29 {grid-template-columns:minmax(0,1fr) auto}
+  #vMe .fb29 #accountFilters {display:inline-flex;min-height:40px}
+  #vMe .fb29 #accountFilters[aria-expanded=false]~* {display:none!important}
+  #vMe #meAccQ {width:100%;min-width:0}
+  #vMe .fb29:has([aria-expanded=true]) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #vMe .fb29:has([aria-expanded=true])>* {max-width:100%}
+  #vMe .data-tbl tr+tr {border-top:1px solid var(--line)}
+  #vMe .radar-head .mute {display:block;margin:4px 0 0!important}
+  #vMe .radar-info span {font-size:12px}
+  #vMe .radar-head .mute {font-size:12px;line-height:1.5}
+  #vMe #tblQ {flex:1;min-width:120px}
+}
+.tbl-empty {text-align:center;padding:28px;color:var(--sub)}
+.plan-fields {display:grid;grid-template-columns:minmax(72px,1fr) 70px 84px 64px 86px;gap:6px}
+.plan-fields > * {width:100%;min-width:0}
+#planHint {display:block;line-height:1.5;margin:5px 0 10px}
+#profileStatus details[open] {width:100%}
+#profileStatus summary {cursor:pointer;color:var(--accent);font-weight:600}
+@media(max-width:899px) {
+  .plan-fields {grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .plan-fields>* {grid-column:span 2;min-height:42px}
+  .plan-fields>:nth-child(n+4) {grid-column:span 3}
+  #vMe .tbl-wrap {background:transparent;box-shadow:none;border:0;overflow:visible}
+  #vMe .data-tbl, #vMe .data-tbl tbody {display:block}
+  #vMe .data-tbl thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #vMe .data-tbl tr {display:grid;grid-template-columns:1fr;gap:4px;padding:13px 16px;border-radius:20px;background:var(--glass-card);margin-bottom:10px}
+  #vMe .data-tbl td {display:flex;align-items:center;gap:10px;min-width:0;border:0;padding:2px 0;line-height:1.45;overflow-wrap:anywhere;font-size:13px}
+  #vMe .data-tbl td:has(b) {order:-1;font-size:16px;margin-bottom:4px}
+  #vMe .data-tbl td:has(b):after {content:'›';margin-left:auto;color:var(--mute)}
+  #vMe .data-tbl td:not(:has(b)):before {content:attr(data-label);min-width:70px;color:var(--sub)}
+  #vDrill .drill-bar {display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px}
+  #vDrill .drill-bar select {grid-column:1/-1;width:100%;height:42px}
+  #vDrill .drill-bar label {display:none}
+  #vDrill .drill-bar .seg {justify-self:start}
+  #vDrill .drill-bar .btn {padding:6px 8px;font-size:12px}
+  #vDrill #migNewRepBtn {grid-area:3/2}
+  #vDrill .mig-row {padding-block:12px}
+  #vDrill .mig-row .btn {min-height:38px}
+  #vDrill .mig-row .mig-t {font-size:14px;line-height:1.55}
+}
 .data-tbl tr.ar:hover td { background: var(--glass-track); }
 
 .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

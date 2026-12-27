@@ -219,7 +219,26 @@ try {
   console.log('Encrypted backup and read-only restore passed');
   const paths = await evaluate(() => {
     const app = window.__LF_V27__;
-    document.getElementById('snapshotBack').click();
+    document.getElementById('restoreMine').click();
+    document.getElementById('confirmRestore').click();
+    if (document.getElementById('dswSel').value !== 'mine' || !app.CUR.accs.length) throw Error('Restore to personal profile');
+    app.undoLast();
+    const key = 'lf27.data.mine', original = localStorage.getItem(key);
+    const historyBefore = localStorage.getItem('lf27.hist.mine');
+    const write = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = function(k,v) {
+        if (k===key) throw new DOMException('No space','QuotaExceededError');
+        return write.call(this,k,v);
+      };
+      if (app.commit('空间不足',ds=>ds.accs.pop()) || !app.CUR.accs.length || localStorage.getItem(key)!==original || localStorage.getItem('lf27.hist.mine')!==historyBefore) throw Error('Save rollback');
+    } finally { Storage.prototype.setItem = write; }
+    const newer = JSON.parse(original);
+    newer.accs[0].note = '另一页面的更新';
+    localStorage.setItem(key,JSON.stringify(newer));
+    if (app.commit('过期修改', ds => ds.accs.pop()) || !app.CUR.accs.length || JSON.parse(localStorage.getItem(key)).accs[0].note !== newer.accs[0].note) throw Error('Stale write');
+    localStorage.setItem(key,original);
+    app.useData('mine');
     app.commit('测试两条路径', d => {
       Object.assign(d.accs[0], { fam: 'google', platform: 'Google', loginPaths: [['first_source'], ['other']] });
       d.bases.push({ id: 'other', cat: 'mail', name: '另一个', attrs: {}, status: 'ok', sub: '' },
@@ -348,6 +367,30 @@ try {
   assert.ok(await evaluate(()=>getComputedStyle(document.querySelector('#g path[data-trace="dim"]')).visibility==='hidden'));
   await evaluate(()=>{document.querySelector('#clearMapPick').click();localStorage.removeItem('lf27.mapTips');document.querySelector('button.dsw-sel').click()});
   await screenshot('442-avatar.png',500);
+  await evaluate(()=>{
+    const app=window.__LF_V27__;
+    app.APP.meSub='table'; app.switchMainTab('me');
+    app.openAccountDrawer('g1','rel');
+    document.querySelector('#drPlanPrice').scrollIntoView({block:'center'});
+  });
+  await screenshot('442-plan.png',450);
+  assert.ok(await evaluate(()=>{
+    const app=window.__LF_V27__, el=id=>document.getElementById(id);
+    const before=JSON.stringify(app.CUR);
+    el('drPlanDay').value='13-32'; el('drPlanDay').onchange();
+    const blocked=before===JSON.stringify(app.CUR) && el('planHint').textContent.includes('未保存');
+    el('drPlanDay').value='12-31'; el('drPlanPrice').value='-5'; el('drPlanPrice').onchange();
+    if (before!==JSON.stringify(app.CUR)) return false;
+    el('drPlanPrice').value='18';
+    el('drPlanDay').value='31'; el('drPlanCycle').value='月'; el('drPlanDay').onchange();
+    const saved=app.CUR.accs.find(a=>a.id==='g1').plan.renewDay==='01-31';
+    el('accDrawer').close(); app.undoLast();
+    return blocked && saved;
+  }), 'Reject invalid schedules and support month-end entry');
+  await evaluate(()=>{document.querySelector('[data-tsub="bases"]').click();document.querySelector('#tblQ').value='6610';document.querySelector('#tblQ').dispatchEvent(new Event('input'))});
+  await screenshot('442-search.png',300);
+  assert.ok(await evaluate(()=>document.querySelector('.data-tbl tbody')?.textContent.includes('6610')),'Search by phone suffix');
+  await evaluate(()=>{window.__LF_V27__.TBL_STATE.sub='login';window.__LF_V27__.TBL_STATE.q=''});
   // 1. Desktop 1440x900: verify all 7 palettes x light/dark
   await open('index.html', 1440, 900, false);
   await evaluate(() => {
@@ -574,6 +617,8 @@ try {
   await touch('touchEnd');
   assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Release commits the nearest tab');
   await screenshot('390-dock-3-release.png');
+  await click('[data-mesub="subs"]');
+  await screenshot('390-subscriptions.png',420);
   const month = () => evaluate(() => document.querySelector('.sub-cal-live .sub-cal-ym').textContent);
   const initial = await month();
   const pt = await point('.sub-grid');
@@ -671,6 +716,7 @@ try {
       ds.accs[2].plan = { type:'付费', price:'20', currency:'¥', cycle:'次',renewDay:'01-01' };
     });
     app.switchMainTab('me');
+    document.querySelector('[data-mesub="subs"]').click();
     document.querySelector('[data-cost="receipt"]').click();
     const total = document.querySelector('.cost-receipt strong').textContent;
     const rows = document.querySelectorAll('[data-skip]').length;
@@ -789,15 +835,25 @@ try {
       }, tab, sub);
       assert.equal(await evaluate(() => document.querySelector('#navTabs .nav-tab.on')?.dataset.tab), tab);
       assert.equal(await evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `360 ${mode} ${slug} overflow`);
+      if (slug === 'accounts') {
+        await click('#accountFilters');
+        await screenshot(`360-filters-${mode}.png`,250);
+      }
       if (slug === 'accounts') assert.ok(await evaluate(() => {
         const filters = document.querySelector('.fb29');
         const { left, right } = filters.getBoundingClientRect();
         return [...filters.children].every(control => {
+          if (!control.getClientRects().length) return true;
           const bounds = control.getBoundingClientRect();
           return bounds.left >= left && bounds.right <= right + 1;
         });
       }), 'Account controls fit the mobile grid without clipping');
+      if (slug==='accounts') await click('#accountFilters');
       await screenshot(`360-${slug}-${mode}.png`, 80);
+      if (slug==='accounts') {
+        await click('[data-mesub="subs"]');
+        await screenshot(`360-subscriptions-${mode}.png`,250);
+      }
     }
     await click('[data-tab="drill"]');
     await click('[data-dmode="change"]');
@@ -971,6 +1027,25 @@ try {
     writeFileSync(linkedPath, JSON.stringify(changed));
     for (let i = 0; i < 80 && await loaded() !== '磁盘联动'; i++) await delay(50);
     assert.equal(await loaded(), '磁盘联动', 'Disk edit refreshes the browser');
+    await evaluate(id=>window.__LF_V27__.openAccountDrawer(id,'info'),oldId);
+    const beforeConflict = errors.length;
+    account.ui.tag='保留外部改动';
+    writeFileSync(linkedPath, JSON.stringify(changed));
+    await evaluate(()=>{
+      const input=document.querySelector('#drTagInp');
+      input.value='浏览器待备份';
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      document.querySelector('#accDrawer').close();
+    });
+    for(let i=0;i<60 && !await evaluate(()=>!!document.getElementById('keepBrowser'));i++) await delay(50);
+    assert.equal(await evaluate(()=>!!document.getElementById('keepBrowser')),true);
+    // Chrome logs the intentional stale-write rejection as a network error.
+    const conflict = errors[beforeConflict]?.entry;
+    if (conflict?.url === url+'api/profile' && conflict.source==='network' && conflict.text.includes('409')) errors.splice(beforeConflict,1);
+    await open(url,1440,900);
+    await delay(500);
+    assert.equal(await loaded(),'浏览器待备份');
+    assert.equal(saved().accounts.find(acc=>acc.id===oldId).ui.tag,'保留外部改动');
   } finally {
     if (linked.exitCode === null) linked.kill();
     await linkedExit;

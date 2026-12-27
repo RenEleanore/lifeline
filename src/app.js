@@ -1145,7 +1145,10 @@ SUB_SERVICE_MAP.push(
 /* ==================== v27 即时落盘、图结构与风险推演引擎 ==================== */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())).toISOString().slice(0,10);
+};
 const addDays = (iso, d) => {
   const dt = new Date((iso || today()) + 'T00:00:00Z');
   dt.setUTCDate(dt.getUTCDate() + d);
@@ -1329,6 +1332,7 @@ function showToast(msg, actTxt, actFn) {
 /* ---------- 档案存储与向后迁移 ---------- */
 let DATA = 'heavy';
 let CUR = null;
+let loadedRevision = null;
 let ENT = [], BY = {}, EDGES = [], OUT = {}, IN = {};
 let ALL_ENT = [], ALL_BY = {};
 let _lastDsRef = null;
@@ -1361,8 +1365,7 @@ function hasMineAny() {
   return ['lf15', 'lf14', 'lf13', 'lf12', 'lf11', 'lf10'].some(p => localStorage.getItem(`${p}.data.mine`)) || !!localStorage.getItem('lf10.mine');
 }
 
-function loadDS(k) {
-  const own = localStorage.getItem(`lf27.data.${k}`);
+function loadDS(k, own = localStorage.getItem(`lf27.data.${k}`)) {
   if (own) return migrateDS(JSON.parse(own));
   if (k === 'mine') {
     for (const pfx of ['lf15', 'lf14', 'lf13', 'lf12', 'lf11', 'lf10']) {
@@ -1420,51 +1423,77 @@ function updateHistoryButtons() {
   document.querySelectorAll('[data-redo]').forEach(b => { b.disabled = !rOn; b.title = rTip; });
 }
 
-function undoLast() {
-  if (rejectSnapshotEdit()) return;
-  const h = lget('hist', []);
-  if (!h.length) return showToast('没有可撤销的操作');
-  const snap = h.shift();
-  const r = lget('redo', []);
-  r.unshift({ t: new Date().toLocaleString(), ds: clone(CUR), txt: snap.txt || '操作' });
-  lset('hist', h);
-  lset('redo', r.slice(0, 40));
-  CUR = migrateDS(clone(snap.ds));
-  lset('data', CUR);
-  _lastDsRef = null;
-  buildGraph(CUR);
-  noteProfileEdit();
-  if (typeof renderAll === 'function') renderAll();
-  updateHistoryButtons();
-  showToast(`已撤销：${snap.txt || '上一步'}`, '↪ 恢复', redoLast);
+function readSlot(k) {
+  const raw = localStorage.getItem(`lf27.data.${k}`);
+  const ds = loadDS(k, raw);
+  loadedRevision = raw;
+  DATA = k;
+  CUR = ds;
 }
 
-function redoLast() {
+// Keep the current profile and the newest undo point, even when history grows large.
+function saveRevision(next, hist, redo) {
+  const oldHist = localStorage.getItem(lsk('hist'));
+  const oldRedo = localStorage.getItem(lsk('redo'));
+  if (localStorage.getItem(lsk('data')) !== loadedRevision) {
+    showToast('其他页面已修改此档案，本次未保存。请先核对最新版本。', '重新载入', () => useData(DATA));
+    return false;
+  }
+  const encoded = JSON.stringify(next);
+  for (;;) {
+    try {
+      if (!redo.length || redo.length < lget('redo', []).length) {
+        lset('redo', redo); lset('hist', hist);
+      } else {
+        lset('hist', hist); lset('redo', redo);
+      }
+      localStorage.setItem(lsk('data'), encoded);
+      loadedRevision = encoded;
+      CUR = next;
+      return true;
+    } catch (err) {
+      if (err.name === 'QuotaExceededError' && (hist.length > 1 || redo.length > 1)) {
+        hist.splice(Math.ceil(hist.length/2));
+        redo.splice(Math.ceil(redo.length/2));
+        continue;
+      }
+      localStorage.removeItem(lsk('hist'));
+      localStorage.removeItem(lsk('redo'));
+      if (oldHist) localStorage.setItem(lsk('hist'), oldHist);
+      if (oldRedo) localStorage.setItem(lsk('redo'), oldRedo);
+      showToast('未能保存，原档案未变。请导出备份并检查浏览器存储空间。');
+      return false;
+    }
+  }
+}
+
+function moveHistory(undo) {
   if (rejectSnapshotEdit()) return;
-  const r = lget('redo', []);
-  if (!r.length) return showToast('没有可恢复的操作');
-  const snap = r.shift();
-  const h = lget('hist', []);
-  h.unshift({ t: new Date().toLocaleString(), ds: clone(CUR), txt: snap.txt || '恢复操作' });
-  lset('redo', r);
-  lset('hist', h.slice(0, 40));
-  CUR = migrateDS(clone(snap.ds));
-  lset('data', CUR);
+  const h = lget('hist', []), r = lget('redo', []);
+  const snap = (undo ? h : r).shift();
+  if (!snap) return showToast(undo ? '没有可撤销的操作' : '没有可恢复的操作');
+  (undo ? r : h).unshift({ t: new Date().toLocaleString(), ds: CUR, txt: snap.txt });
+  if (!saveRevision(migrateDS(snap.ds),h.slice(0,40),r.slice(0,40))) return;
   _lastDsRef = null;
   buildGraph(CUR);
-  noteProfileEdit();
-  if (typeof renderAll === 'function') renderAll();
+  if ((G.sel && !BY[G.sel]) || (G.center && !BY[G.center]) || snap.txt === '恢复完整备份') resetGraphSelection();
+  if (DRAWER.id && !ALL_BY[DRAWER.id]) document.getElementById('accDrawer')?.close();
+  renderAll();
   updateHistoryButtons();
-  showToast(`已恢复：${snap.txt || '下一步'}`, '↩ 撤销', undoLast);
+  noteProfileEdit();
+  showToast((undo ? '已撤销：' : '已恢复：') + snap.txt, undo ? '↪ 恢复' : '↩ 撤销', undo ? redoLast : undoLast);
 }
+function undoLast() { moveHistory(true); }
+function redoLast() { moveHistory(false); }
 
 function commit(txt, fn, opts = {}) {
-  if (rejectSnapshotEdit()) return;
+  if (rejectSnapshotEdit()) return false;
   const hist = lget('hist', []);
-  hist.unshift({ t: new Date().toLocaleString(), ds: clone(CUR), txt: txt || '更新记录' });
-  lset('hist', hist.slice(0, 40));
-  lset('redo', []);
-  fn(CUR);
+  const before = CUR;
+  hist.unshift({ t: new Date().toLocaleString(), ds: before, txt: txt || '更新记录' });
+  CUR = clone(before);
+  try { fn(CUR); }
+  catch (err) { CUR = before; throw err; }
   CUR.events = CUR.events || [];
   if (opts.who || opts.what || opts.recordEvent) {
     CUR.events.unshift({
@@ -1475,18 +1504,21 @@ function commit(txt, fn, opts = {}) {
       text: txt
     });
   }
-  lset('data', CUR);
+  const next = CUR;
+  CUR = before;
+  if (!saveRevision(next, hist.slice(0, 40), [])) return false;
   _lastDsRef = null;
   buildGraph(CUR);
+  if (opts.resetSelection) resetGraphSelection();
   if (typeof renderAll === 'function') renderAll();
   updateHistoryButtons();
   noteProfileEdit();
   if (!opts.quiet) showToast(opts.toast || `✓ 已保存：${txt}`, '↩ 撤销', undoLast);
+  return true;
 }
 
 function useData(k) {
-  DATA = k;
-  CUR = loadDS(k);
+  readSlot(k);
   _lastDsRef = null;
   buildGraph(CUR);
   if (typeof resetGraphSelection === 'function') resetGraphSelection();
@@ -1901,12 +1933,15 @@ function collectAuthCheckIssues(ds = CUR) {
   return out;
 }
 
+let lastReview;
 function allIssuesUnified(ds = CUR) {
   buildGraphIfNeeded(ds);
+  const day = today();
+  if (lastReview?.analysis === activeAnalysis && lastReview.day === day) return lastReview.items;
   const accMap = Object.fromEntries((ds.accs || []).map(a => [a.id, a]));
   const seen = new Set();
   const raw = [...(ds.accs || []).flatMap(a => accIssues(a, ds)), ...collectAuthCheckIssues(ds)];
-  return raw.filter(it => {
+  const items = raw.filter(it => {
     const dis = accMap[it.id]?.dismissedIssues;
     if (Array.isArray(dis) && dis.includes(it.title)) return false;
     const k = `${it.id}|${it.title}`;
@@ -1914,6 +1949,8 @@ function allIssuesUnified(ds = CUR) {
     seen.add(k);
     return true;
   }).sort((a, b) => (a.lv === b.lv ? 0 : a.lv === 'red' ? -1 : 1));
+  lastReview = {analysis:activeAnalysis,day,items};
+  return items;
 }
 
 /* ---------- 实时防踩雷护栏引擎（操作前拦截与预警） ---------- */
@@ -2149,7 +2186,7 @@ function buildICSString(ds = CUR) {
     const count = a && a.plan.cycle !== '年' ? 12 : 1;
     for (let i=0; i<count; i++) {
       const year = first.getUTCFullYear(), month = first.getUTCMonth()+i;
-      const dt = i ? new Date(Date.UTC(year,month,renewalIn(a,year,month%12))).toISOString().slice(0,10) : u.date;
+      const dt = i ? new Date(Date.UTC(year,month,renewalIn(a,year+Math.floor(month/12),month%12))).toISOString().slice(0,10) : u.date;
       lines.push('BEGIN:VEVENT', `UID:lf-${value(u.id)}-${fmtD(dt)}@local`, `DTSTART;VALUE=DATE:${fmtD(dt)}`, `DTEND;VALUE=DATE:${fmtD(addDays(dt, 1))}`, `SUMMARY:${value(u.title)}`, `DESCRIPTION:${value(u.sub)}`, 'END:VEVENT');
     }
   });
@@ -2352,7 +2389,6 @@ function migrateBinding(ds, accId, relKind, oldId, newId) {
   } else if (relKind === 'net') { if (a.netId === oldId) a.netId = newId; }
   else if (relKind === 'dev') a.devIds = [...new Set((a.devIds || []).map(x => (x === oldId ? newId : x)))];
   else if (relKind === 'reg') { if (a.regId === oldId) a.regId = newId; }
-  if (a.note && a.note.includes('已停用')) a.note = `已改绑到 ${nm(newId)}`;
 }
 
 /* ---------- CSV 解析与粘贴识别 ---------- */
@@ -3921,6 +3957,7 @@ function recurringPlan(a) {
 function renewalIn(a, year, month) {
   if (!recurringPlan(a) || !/^\d{2}-\d{2}$/.test(a.plan.renewDay || '')) return 0;
   const [m, d] = a.plan.renewDay.split('-').map(Number);
+  if (a.plan.cycle === '年' && d > new Date(2000,m,0).getDate()) return 0;
   if (!m || m > 12 || !d || d > 31 || (a.plan.cycle === '年' && m !== month + 1)) return 0;
   return Math.min(d, new Date(year, month + 1, 0).getDate());
 }
@@ -3934,9 +3971,9 @@ function renewalDistance(a) {
   return null;
 }
 
+const RATES_CNY = { '¥': 1, 'CN¥': 1, 'RMB': 1, 'US$': 7.2, '$': 7.2, 'HK$': 0.92, '€': 7.8, '£': 9.1 };
 function renderSubscriptionsCalendarHtml(activeAccs, preview) {
-  const RATES_CNY = { '¥': 1, 'CN¥': 1, 'RMB': 1, 'US$': 7.2, '$': 7.2, 'HK$': 0.92, '€': 7.8, '£': 9.1 };
-  const USD_PER_CNY = 1 / 7.2;
+  const USD_PER_CNY = 1 / RATES_CNY['US$'];
   const WEEKDAYS_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   const MONTH_NAMES = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -3980,7 +4017,10 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     const cnyVal = known ? val * rate : 0;
     receipt.push({ a, annual: cnyVal * (pl.cycle === '年' ? 1 : 12), known });
     const day = renewalIn(a, y, m);
-    if (!day) { unscheduled.push({ a, pl }); continue; }
+    if (!day) {
+      if (pl.cycle !== '年' || !renewalIn(a, y, Number(String(pl.renewDay).slice(0,2))-1)) unscheduled.push({ a, pl });
+      continue;
+    }
     const paid = isPastMonth || (isCurMonth && day < nowD);
     const cp = (a.pays || []).find(p => p.cur);
     const payEnt = cp ? BY[cp.ref] : null;
@@ -4174,9 +4214,9 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     <div class="sub-panel-bar">
       <button type="button" class="sub-bar-toggle" id="subFoldToggle" aria-expanded="${!collapsed}">
         ${chevSvg}
-        <span class="sub-bar-title">订阅日历</span>
+        <span class="sub-bar-title" title="按固定汇率估算，实际扣款以平台账单为准">订阅日历</span>
         <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
-        <span class="sub-bar-meta">${esc(heroSubText)} · 年约 ${fmtHero(annual)}</span>
+        <span class="sub-bar-meta">${esc(heroSubText)} · 年约 ${fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
         ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
       </button>
       <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
@@ -4356,6 +4396,7 @@ function bindSubscriptionsCalendar(root, activeAccs) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buildICSString(CUR)], { type: 'text/calendar;charset=utf-8' }));
     a.download = '生命线-续费与保号提醒.ics'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     showToast('✓ 已导出未来 1 年续费与保号日历 (.ics)，可导入手机系统日历');
   };
   root.querySelectorAll('[data-subtoggle]').forEach(btn => {
@@ -4613,7 +4654,7 @@ function renderMeView() {
   const activeAccs = (ds.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
   const issues = allIssuesUnified(ds);
   const redIssues = issues.filter(x => x.lv === 'red');
-  const { upcoming, hardFixes, archivedAccs } = collectReminders(ds);
+  const { upcoming, hardFixes, archivedAccs } = APP.meSub === 'subs' ? { upcoming:[] } : collectReminders(ds);
   const due30 = upcoming.filter(u => u.days <= 30);
 
   const demoTag = ['heavy', 'light'].includes(DATA)
@@ -4622,8 +4663,9 @@ function renderMeView() {
 
   let bodyHtml = '', filteredAccs;
 
-  if (APP.meSub === 'accs' || APP.meSub === 'subs') {
-    const subsPanelHtml = renderSubscriptionsCalendarHtml(activeAccs);
+  if (APP.meSub === 'subs') {
+    bodyHtml = renderSubscriptionsCalendarHtml(activeAccs);
+  } else if (APP.meSub === 'accs') {
     if (!activeAccs.length && !(ds.accs || []).length) {
       bodyHtml = `<div class="me-stack">
         <div class="glass-box" style="padding:26px;text-align:center">
@@ -4635,7 +4677,6 @@ function renderMeView() {
           </div>
           <p class="why" style="margin-top:16px">也可以先看示例：<button type="button" class="lk" id="emptyDemoH">阿杰（号多）</button> · <button type="button" class="lk" id="emptyDemoL">小林（号少）</button></p>
         </div>
-        ${subsPanelHtml}
       </div>`;
     } else {
       const issByAcc = {};
@@ -4764,10 +4805,10 @@ function renderMeView() {
 
       const FILT = [['all', `全部 ${activeAccs.length} 个号`], ['red', `有高危的号 ${redAccIds.size}`], ['warn', `有隐患的号 ${warnAccIds.size}`], ['due', `30 天内到期的号 ${dueAccIds.size}`], ['nobk', `没备份数据的号 ${nobkAccIds.size}`]];
       bodyHtml = `<div class="me-stack">
-        ${subsPanelHtml}
         <div class="me-accs-sec">
           <div class="filter-bar fb29">
-            <input type="text" id="meAccQ" value="${esc(ME_STATE.q)}" placeholder="搜账号、邮箱、卡号或梯子">
+            <input type="search" id="meAccQ" value="${esc(ME_STATE.q)}" aria-label="搜索账号与设备" placeholder="搜账号、邮箱或设备">
+            <button id="accountFilters" class="btn sm" aria-expanded="${!!ME_STATE.filters}">筛选${ME_STATE.filter!=='all'||ME_STATE.zone!=='all'?' · 已选':''}</button>
             <select id="meFilt" aria-label="状态">${FILT.map(([k, t]) => `<option value="${k}" ${ME_STATE.filter === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
             <select id="meZone" aria-label="分区">${ME_ZONES.map(([zk, zn]) => `<option value="${zk}" ${ME_STATE.zone === zk ? 'selected' : ''}>${zk === 'all' ? '所有分区' : esc(zn)}</option>`).join('')}</select>
             <select id="meGrpSel" aria-label="分组方式">
@@ -4867,12 +4908,12 @@ function renderMeView() {
       return { ent, dead, total };
     }).filter(x => x.total > 0).sort((a, b) => (b.dead - a.dead) || (b.total - a.total)).slice(0, 3);
     const radarHtml = radarTop.length ? `<div class="radar-box glass-box">
-      <div class="radar-head"><div><b>致命单点雷达 · 最怕出事的前 ${radarTop.length} 项</b><span class="mute" style="margin-left:8px">按实算爆炸半径排序，优先给它们加退路</span></div><button type="button" class="btn sm" id="radarExportCard">导出离线急救卡</button></div>
+      <div class="radar-head"><div><b>最需要备用入口的 ${radarTop.length} 项</b><span class="mute" style="margin-left:8px">按登录中断的账号数排序</span></div><button type="button" class="btn sm" id="radarExportCard">导出离线急救卡</button></div>
       <div class="radar-grid">${radarTop.map((r, idx) => `<div class="radar-card">
-        <div class="radar-top">${hIcon(iconKey(r.ent), 26)}<div class="radar-info"><b>#${idx + 1} ${esc(shortName(r.ent))}</b><span>断了波及 <b>${r.total}</b> 个号${r.dead ? `（其中 ${r.dead} 个直接进不去）` : ''}</span></div></div>
+        <div class="radar-top">${hIcon(iconKey(r.ent), 26)}<div class="radar-info"><b>#${idx + 1} ${esc(shortName(r.ent))}</b><span>失效会影响 <b>${r.total}</b> 个账号${r.dead ? `（其中 ${r.dead} 个登录中断）` : ''}</span></div></div>
         <div class="radar-acts">
-          <button type="button" class="btn sm blue" data-radar-sim="${esc(r.ent.id)}">模拟它出事 →</button>
-          <button type="button" class="btn sm" data-openacc="${esc(r.ent.id)}" data-drtab="rel">去加固</button>
+          <button type="button" class="btn sm blue" data-radar-sim="${esc(r.ent.id)}">查看影响</button>
+          <button type="button" class="btn sm" data-openacc="${esc(r.ent.id)}" data-drtab="rel">检查绑定</button>
         </div>
       </div>`).join('')}</div>
     </div>` : '';
@@ -4904,7 +4945,7 @@ function renderMeView() {
   } else {
     // sub === 'table' (费用与手机卡 / 清单盘点)
     const qL = TBL_STATE.q.trim().toLowerCase();
-    const matchEnt = e => !qL || `${labelOf(e)} ${e.loginName || ''} ${(e.svc || []).join(' ')} ${e.note || ''}`.toLowerCase().includes(qL);
+    const matchEnt = e => !qL || `${labelOf(e)} ${e.loginName || ''} ${e.sub || ''} ${(e.svc || []).join(' ')} ${e.note || ''}`.toLowerCase().includes(qL);
     const subNav = [['login', '账号总表'], ['spend', '订阅支出'], ['bases', '底层资产'], ['archived', `归档 (${archivedAccs.length})`]];
 
     let tblHtml = '';
@@ -4912,7 +4953,7 @@ function renderMeView() {
       const list = activeAccs.filter(a => (TBL_STATE.region === 'all' || a.region === TBL_STATE.region) && matchEnt(a));
       tblHtml = `<div class="glass-box tbl-wrap"><table class="data-tbl"><thead><tr><th>账号</th><th>登录名</th><th>靠谁登录</th><th>出事找回</th><th>梯子</th></tr></thead><tbody>${list.map(a => {
         const lps = (a.loginPaths || []).map(p => p.map(nm).join('+')).join(' 或 ') || '未填';
-        const recs = (a.recIds || []).map(nm).join('、') || '无';
+        const recs = (a.recIds || []).map(nm).join('、') || '未记录';
         return `<tr class="ar" data-openacc="${esc(a.id)}"><td>${hIcon(iconKey(a), 22)} <b>${esc(shortName(a))}</b></td><td>${esc(a.loginName || '—')}</td><td>${esc(lps)}</td><td>${esc(recs)}</td><td>${esc(a.netId ? nm(a.netId) : '直连')}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     } else if (TBL_STATE.sub === 'spend') {
@@ -4921,7 +4962,7 @@ function renderMeView() {
     } else if (TBL_STATE.sub === 'bases') {
       const list = (ds.bases || []).filter(matchEnt);
       tblHtml = `<div class="glass-box tbl-wrap"><table class="data-tbl"><thead><tr><th>类型</th><th>名称</th><th>尾号 / 说明</th><th>连着几个号</th><th>状态</th></tr></thead><tbody>${list.map(b => {
-        const cnt = (OUT[b.id] || []).length;
+        const cnt = new Set((OUT[b.id] || []).filter(e => BY[e.b]?.isAcc).map(e=>e.b)).size;
         const stTag = b.attrs?.retired || b.status === 'bad' ? '<span class="tag-lv red">已停用</span>' : b.status === 'warn' ? '<span class="tag-lv orange">留意</span>' : '<span class="tag-lv ok">正常</span>';
         return `<tr class="ar" data-openacc="${esc(b.id)}"><td>${esc(CATS[b.cat] || b.cat)}</td><td>${hIcon(iconKey(b), 22)} <b>${esc(b.name)}</b></td><td>${esc(b.sub || b.note || '—')}</td><td>${cnt}</td><td>${stTag}</td></tr>`;
       }).join('')}</tbody></table></div>`;
@@ -4939,10 +4980,11 @@ function renderMeView() {
         : '<div class="glass-box" style="padding:18px"><span class="why">还没有已封或已注销账号。</span></div>';
     }
 
-    const lts = ds.localTools || [];
+    if (tblHtml.includes('<tbody></tbody>')) tblHtml = '<div class="glass-box tbl-empty">没有符合条件的记录</div>';
+    const lts = TBL_STATE.sub === 'bases' ? (ds.localTools || []).filter(matchEnt) : [];
     bodyHtml = `<div class="filter-bar">
         <div class="seg">${subNav.map(([k, v]) => `<button type="button" class="${TBL_STATE.sub === k ? 'on' : ''}" data-tsub="${k}">${v}</button>`).join('')}</div>
-        <input type="text" id="tblQ" value="${esc(TBL_STATE.q)}" placeholder="搜账号、卡尾号或备注…">
+        <input type="search" aria-label="搜索资产" id="tblQ" value="${esc(TBL_STATE.q)}" placeholder="搜账号、卡尾号或备注…">
         ${['login', 'spend'].includes(TBL_STATE.sub) ? `<div class="seg">${Object.entries(REG).map(([k, v]) => `<button type="button" class="${TBL_STATE.region === k ? 'on' : ''}" data-treg="${k}">${v}</button>`).join('')}</div>` : ''}
       </div>
       ${tblHtml}
@@ -4952,7 +4994,8 @@ function renderMeView() {
 
   root.innerHTML = `<div class="me-top">
       <div class="seg" role="group" aria-label="档案视图">
-        <button type="button" class="${(APP.meSub === 'accs' || APP.meSub === 'subs') ? 'on' : ''}" data-mesub="accs">账号与订阅 (${activeAccs.length})</button>
+        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 ${activeAccs.length}</button>
+        <button type="button" class="${APP.meSub === 'subs' ? 'on' : ''}" data-mesub="subs">订阅</button>
         <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
@@ -4963,13 +5006,26 @@ function renderMeView() {
   root.querySelectorAll('[data-mesub]').forEach(b => b.onclick = () => { APP.meSub = b.dataset.mesub; renderMeView(); });
   const m2m = document.getElementById('meToMineBtn');
   if (m2m) m2m.onclick = () => useData('mine');
+  root.querySelectorAll('.data-tbl').forEach(table => {
+    const labels = [...table.querySelectorAll('th')].map(th => th.textContent);
+    for (const row of table.tBodies[0].rows) {
+      row.tabIndex = 0;
+      row.onkeydown = e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); row.click(); } };
+      for (const cell of row.cells) cell.dataset.label = labels[cell.cellIndex];
+    }
+  });
   root.querySelectorAll('[data-openacc]').forEach(el => el.onclick = () => {
     openAccountDrawer(el.dataset.openacc, el.dataset.drtab || 'rel');
     if (el.closest('#subCalPage')) document.getElementById('drPlanType')?.scrollIntoView({ block:'center' });
   });
 
   if (APP.meSub === 'accs' || APP.meSub === 'subs') {
-    bindSubscriptionsCalendar(root, activeAccs);
+    if (APP.meSub === 'subs') return bindSubscriptionsCalendar(root, activeAccs);
+    const filters = root.querySelector('#accountFilters');
+    if (filters) filters.onclick = () => {
+      ME_STATE.filters = !ME_STATE.filters;
+      filters.setAttribute('aria-expanded',String(ME_STATE.filters));
+    };
     const e2 = document.getElementById('empty2StepBtn'), es = document.getElementById('emptySingleBtn');
     const assist = document.getElementById('emptyAssistant');
     if (assist) assist.onclick = openAssistant;
@@ -5025,6 +5081,7 @@ function renderMeView() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buildICSString(CUR)], { type: 'text/calendar;charset=utf-8' }));
       a.download = '生命线-续费与保号提醒.ics'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       showToast('✓ 已导出未来 1 年保号与续费日历 (.ics)');
     };
     const pAll = document.getElementById('pendAllOkBtn');
@@ -5129,7 +5186,14 @@ function renderDrillView() {
     const cand = ENT.filter(e => e.isIdp || ['phone', 'mail', 'pay', 'net', 'dev', 'otp'].includes(e.col));
     if (!BY[DRILL_STATE.cSrc] || !cand.some(c => c.id === DRILL_STATE.cSrc)) DRILL_STATE.cSrc = cand.find(c => c.id === 'old')?.id || cand[0]?.id || '';
     const src = BY[DRILL_STATE.cSrc];
-    const repCands = src ? cand.filter(n => n.id !== src.id && n.col === src.col && !n.attrs?.retired) : [];
+    if (!src) {
+      root.innerHTML = '<div class="glass-box drill-empty"><h2>还没有可换绑的入口</h2><p>先在图上添加手机号、邮箱或付款方式。</p><button class="btn blue" id="addSource">添加入口</button> <button class="btn" id="backToDrill">返回模拟</button></div>';
+      root.querySelector('#backToDrill').onclick = () => { DRILL_STATE.mode='sim'; renderDrillView(); };
+      root.querySelector('#addSource').onclick = () => openAddDialog('base');
+      return;
+    }
+    const repCands = src ? cand.filter(n => n.id !== src.id && n.col === src.col && !n.attrs?.retired && n.status !== 'bad') : [];
+    const otherTargets = [...new Set((OUT[src?.id] || []).map(e => e.b).filter(id => BY[id] && !BY[id].isAcc))];
     if (!repCands.some(r => r.id === DRILL_STATE.cRep)) DRILL_STATE.cRep = repCands[0]?.id || '';
     const repEnt = DRILL_STATE.cAct === 'replace' && DRILL_STATE.cRep ? BY[DRILL_STATE.cRep] : null;
 
@@ -5147,16 +5211,19 @@ function renderDrillView() {
     const verb = src ? ({ phone: '换绑新手机号', mail: '改绑新邮箱', idp: '进去设独立密码', pay: '订阅改绑新卡', net: '切备用梯子', dev: '新设备登并踢掉旧信任', otp: '重绑新验证器' }[src.col] || '改绑') : '改绑';
     const steps = [];
     if (src) {
-      accIds.forEach(a => {
-        if (!block.includes(a)) {
-          const e = directMap.get(a);
-          steps.push({ key: `acc:${a}:${e.k}`, accId: a, relKind: e.k, srcId: e.a, title: `${shortName(BY[a])} · ${verb} · ${KNS[e.k]}`, hint: `先去原平台改好，再点下面按钮同步到本档案` });
-        }
-      });
+      const seen = new Set();
+      for (const e of OUT[src.id] || []) {
+        const a = e.b, key = `acc:${a}:${e.k}`;
+        if (!BY[a]?.isAcc || block.includes(a) || seen.has(key)) continue;
+        seen.add(key);
+        steps.push({key,accId:a,relKind:e.k,srcId:src.id,title:`${shortName(BY[a])} · ${KNS[e.k] || verb}`});
+      }
     }
     const dMap = DRILL_STATE.done[`${DRILL_STATE.cSrc}:${DRILL_STATE.cAct}`] = DRILL_STATE.done[`${DRILL_STATE.cSrc}:${DRILL_STATE.cAct}`] || {};
-    const doneCnt = steps.filter(s => !!dMap[s.key]).length, pct = steps.length ? Math.round(doneCnt / steps.length * 100) : (block.length ? 0 : 100);
-    const allDone = (DRILL_STATE.cAct === 'replace' ? !accIds.length && !(OUT[src?.id]?.length) : steps.every(s => !!dMap[s.key])) && !block.length;
+    const doneCnt = steps.filter(s => !!dMap[s.key]).length;
+    const total = steps.length + block.length + otherTargets.length;
+    const pct = total ? Math.round(doneCnt / total * 100) : 100;
+    const allDone = (DRILL_STATE.cAct === 'replace' ? !accIds.length && !(OUT[src?.id]?.length) : steps.every(s => !!dMap[s.key])) && !block.length && !otherTargets.length;
     const addLabel = { net: '＋ 加条新梯子', phone: '＋ 加新手机号', pay: '＋ 加新付款卡', dev: '＋ 加新设备', mail: '＋ 加新备用邮箱', otp: '＋ 加新验证器' }[src?.col] || '＋ 新增替代项';
     const countryChoices = [['US', '美国 (US)'], ['JP', '日本 (JP)'], ['SG', '新加坡 (SG)'], ['TW', '台湾 (TW)'], ['GB', '英国 (GB)'], ['HK', '香港 (HK)'], ['CN', '中国大陆 (CN)']];
 
@@ -5173,10 +5240,10 @@ function renderDrillView() {
     root.innerHTML = `<div class="glass-box drill-bar">
         <div class="seg"><button type="button" data-dmode="sim">假如出事</button><button type="button" class="on" data-dmode="change">换绑清单</button></div>
         <button class="btn sm" data-assist="move" data-ref="${esc(src?.id)}">助手列步骤</button>
-        <span class="why">换掉</span>
+        <label class="why" for="migSrcSel">原入口</label>
         <select id="migSrcSel" aria-label="原有项目">${cand.map(n => `<option value="${esc(n.id)}" ${n.id === DRILL_STATE.cSrc ? 'selected' : ''}>${esc(CATS[n.col])}：${esc(labelOf(n))}</option>`).join('')}</select>
         <div class="seg"><button type="button" class="${DRILL_STATE.cAct === 'replace' ? 'on' : ''}" data-cact="replace">换成新项</button><button type="button" class="${DRILL_STATE.cAct === 'stop' ? 'on' : ''}" data-cact="stop">直接停用</button></div>
-        ${DRILL_STATE.cAct === 'replace' ? `<select id="migRepSel">${repCands.map(r => `<option value="${esc(r.id)}" ${r.id === DRILL_STATE.cRep ? 'selected' : ''}>${esc(labelOf(r))}</option>`).join('') || '<option value="">请点右侧新增替代项</option>'}</select><button type="button" class="btn sm ${DRILL_STATE.addOpen ? 'blue' : ''}" id="migNewRepBtn">${addLabel}</button>` : ''}
+        ${DRILL_STATE.cAct === 'replace' ? `<select id="migRepSel" aria-label="替代入口">${repCands.map(r => `<option value="${esc(r.id)}" ${r.id === DRILL_STATE.cRep ? 'selected' : ''}>${esc(labelOf(r))}</option>`).join('') || '<option value="">请选择或新增替代项</option>'}</select><button type="button" class="btn sm ${DRILL_STATE.addOpen ? 'blue' : ''}" id="migNewRepBtn">${src?.isAcc ? '＋ 新增账号' : addLabel}</button>` : ''}
       </div>
       ${DRILL_STATE.cAct === 'replace' && DRILL_STATE.addOpen && src ? `<div class="glass-box" style="padding:13px 16px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <b>${esc(addLabel.replace('＋ ', ''))}</b>
@@ -5189,15 +5256,16 @@ function renderDrillView() {
       </div>` : ''}
       <div class="glass-box blast-box" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <b>${block.length ? `有 ${block.length} 个账号需先核对` : DRILL_STATE.cAct === 'replace' ? `还有 ${accIds.length} 个账号待换绑` : `核对进度 ${doneCnt}/${steps.length}（${pct}%）`}</b>
+          <b>${block.length || otherTargets.length ? `有 ${block.length + otherTargets.length} 项需先核对` : DRILL_STATE.cAct === 'replace' ? `还有 ${accIds.length} 个账号待换绑` : `核对进度 ${doneCnt}/${total}（${pct}%）`}</b>
           ${repEnt ? `<span class="why">预览 · ${esc(shortName(src))} → ${esc(shortName(repEnt))}，逐项确认后才会改图</span>` : ''}
         </div>
         ${DRILL_STATE.cAct === 'stop' ? `<div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>` : ''}
         ${src && accIds.length ? renderMigrateSvg(src, repEnt, accIds, directMap, dMap, block) : '<div class="verdict good">暂无直接关联账号，请检查设备和其他依赖。</div>'}
       </div>
       <div class="glass-box mig-list">
+        ${otherTargets.map(id => `<div class="mig-row"><b class="mig-t">${esc(shortName(BY[id]))} 仍依赖这个入口</b><button class="btn sm" data-review-account="${esc(id)}">检查绑定</button></div>`).join('')}
         ${policyBlocks.map(step => `<div class="mig-row"><b class="mig-t">${esc(step.action)}</b><span class="tag-lv ${step.blocked ? 'red' : 'orange'}" title="${esc(step.factId)}">${step.blocked ? '阻塞' : '待核实'}</span><button class="btn sm" data-review-account="${esc(step.targetId)}">核对记录</button></div>`).join('')}
-        ${block.filter(id => !policyBlocks.some(step => step.targetId === id)).map(id => `<div class="mig-row"><b class="mig-t">${esc(shortName(BY[id]))} · 需先添加独立登录方式</b><span class="tag-lv red">阻塞</span></div>`).join('')}
+        ${block.filter(id => !policyBlocks.some(step => step.targetId === id)).map(id => `<div class="mig-row"><b class="mig-t">${esc(shortName(BY[id]))} · 需先添加独立登录方式</b><button class="btn sm" data-review-account="${esc(id)}">检查登录</button></div>`).join('')}
         ${steps.map((s, i) => {
           const w = stepWarnOf(s);
           return `<div class="mig-row ${dMap[s.key] ? 'done' : ''}">
@@ -5218,7 +5286,7 @@ function renderDrillView() {
 
     document.getElementById('migSrcSel').onchange = e => { DRILL_STATE.cSrc = e.target.value; DRILL_STATE.cRep = ''; DRILL_STATE.addOpen = false; renderDrillView(); };
     const rSel = document.getElementById('migRepSel'); if (rSel) rSel.onchange = e => { DRILL_STATE.cRep = e.target.value; renderDrillView(); };
-    const newBtn = document.getElementById('migNewRepBtn'); if (newBtn) newBtn.onclick = () => { DRILL_STATE.addOpen = !DRILL_STATE.addOpen; renderDrillView(); };
+    const newBtn = document.getElementById('migNewRepBtn'); if (newBtn) newBtn.onclick = () => { if (!src || src.isAcc) return openAddDialog('single'); DRILL_STATE.addOpen = !DRILL_STATE.addOpen; renderDrillView(); };
     const nCan = document.getElementById('migNewCancelBtn'); if (nCan) nCan.onclick = () => { DRILL_STATE.addOpen = false; renderDrillView(); };
     const nSave = document.getElementById('migNewSaveBtn');
     if (nSave && src) nSave.onclick = () => {
@@ -5288,7 +5356,7 @@ const G = {
 const DRAWER = { id: null, tab: 'rel', stack: [] };
 const APP = {
   tab: 'me',      // kb | me | graph | drill
-  meSub: 'accs'   // accs (merged accounts + subscriptions) | risks | table
+  meSub: 'accs'
 };
 
 /* ---------- Popover 与现代液态玻璃选择器 ---------- */
@@ -5437,6 +5505,11 @@ function resetGraphSelection() {
     || ENT.find(e => e.isAcc && IN[e.id]?.length) || ENT.find(e => e.isAcc) || ENT[0];
   G.sel = null;
   DRILL_STATE.done = {};
+  Object.assign(DRILL_STATE,{dsel:[],banId:'',banScope:'all',selKey:null,cSrc:'',cRep:'',addOpen:false,choosing:false});
+  G.findQ = '';
+  Object.assign(ME_STATE,{q:'',filter:'all',zone:'all',openG:null,filters:false});
+  RISK_STATE.q = '';
+  TBL_STATE.q = '';
   G.tour = 0; G.losses = []; G.trial = null; G.hideHint = false; G.expanded = false;
   G.mode = innerWidth < 900 && def ? 'mm' : 'full';
   G.lens = 'all'; G.region = 'all'; G.foldOne = {}; G.fold = innerWidth >= 900;
@@ -5799,8 +5872,7 @@ function guardedCommit(action, txt, fn, opts = {}, onCancel = null) {
     openGuardDialog(res, () => commit(txt, fn, opts), onCancel);
     return false;
   }
-  commit(txt, fn, opts);
-  return true;
+  return commit(txt, fn, opts);
 }
 
 function handleLinkPick(id) {
@@ -6330,13 +6402,14 @@ function renderAccountDrawer() {
             <div class="insp-kv-val">${curPayEnt ? `${hIcon(iconKey(curPayEnt), 16)}<span class="cjump" data-drjump="${esc(curPayEnt.id)}" style="cursor:pointer;overflow:hidden;text-overflow:ellipsis">${esc(curPayEnt.isAcc ? payMediatorLabel(curPayEnt) : labelOf(curPayEnt))}</span>` : '<span class="mute">免费 / 不绑卡</span>'}</div>
             <button type="button" class="btn sm ghost" id="drPayPickBtn" style="min-height:26px;padding:2px 8px">更换</button>
           </div>
-          <div style="display:grid;grid-template-columns:minmax(72px,1fr) 64px 72px 58px 82px;gap:6px">
-            <select id="drPlanType" class="compact">${PLAN_TYPES.map(t => `<option ${(pl.type || '免费') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <div class="plan-fields">
+            <select id="drPlanType" aria-label="订阅类型" class="compact">${PLAN_TYPES.map(t => `<option ${(pl.type || '免费') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
             <select id="drPlanCurrency" class="compact" aria-label="币种">${['¥', 'US$', 'HK$', '€', '£'].map(c => `<option value="${c}" ${(pl.currency || (n.region === 'cn' ? '¥' : 'US$')) === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
-            <input type="text" id="drPlanPrice" value="${esc(pl.price || '')}" placeholder="金额">
-            <select id="drPlanCycle" class="compact">${['月', '年', '次'].map(c => `<option value="${c}" ${(pl.cycle || '月') === c ? 'selected' : ''}>/${c}</option>`).join('')}</select>
-            <input type="text" id="drPlanDay" value="${esc(pl.renewDay || '')}" placeholder="MM-DD">
+            <input type="text" id="drPlanPrice" aria-label="金额" inputmode="decimal" value="${esc(pl.price || '')}" placeholder="金额">
+            <select id="drPlanCycle" aria-label="计费周期" class="compact">${['月', '年', '次'].map(c => `<option value="${c}" ${(pl.cycle || '月') === c ? 'selected' : ''}>/${c}</option>`).join('')}</select>
+            <input type="text" id="drPlanDay" aria-label="扣费日期，月付可只填日，年付填写月和日" value="${esc(pl.renewDay || '')}" placeholder="月-日">
           </div>
+          <small class="why" id="planHint" role="status">月付可填每月几号，年付填月-日。短月按月末估算。</small>
           <div class="insp-kv-row">
             <span class="insp-kv-lbl">梯子</span>
             <div class="insp-kv-val">${curNetEnt ? `${hIcon(iconKey(curNetEnt), 16)}<span class="cjump" data-drjump="${esc(curNetEnt.id)}" style="cursor:pointer;overflow:hidden;text-overflow:ellipsis">${esc(labelOf(curNetEnt))}</span>` : '<span class="mute">直连（不用梯子）</span>'}</div>
@@ -6483,16 +6556,27 @@ function renderAccountDrawer() {
           onSelect: it => guardedCommit({ type: 'setPay', accId: id, newPayId: it.id }, `更新扣款渠道为 ${nm(it.id)}`, d => { applyAdd(d, 'pay', it.id, id); const a = findAccRaw(d, id); if (a && (!a.plan || a.plan.type === '免费')) a.plan = { ...(a.plan || {}), type: '付费' }; })
         });
       };
-      const savePlan = () => commit(`更新 ${shortName(n)} 费用设置`, d => {
-        const a = findAccRaw(d, id); if (!a) return;
-        const typeVal = document.getElementById('drPlanType').value;
-        const curVal = document.getElementById('drPlanCurrency')?.value || (a.region === 'cn' ? '¥' : 'US$');
-        const priceVal = document.getElementById('drPlanPrice').value.trim();
-        const cycleVal = document.getElementById('drPlanCycle').value;
-        const dayVal = document.getElementById('drPlanDay').value.trim();
-        a.plan = { ...(a.plan || {}), type: typeVal, currency: curVal, price: priceVal, cycle: cycleVal, renewDay: dayVal };
-      });
-      ['drPlanType', 'drPlanCurrency', 'drPlanPrice', 'drPlanCycle', 'drPlanDay'].forEach(pid => { const el = document.getElementById(pid); if (el) el.onchange = savePlan; });
+      const field = key => dlg.querySelector('#drPlan' + key);
+      const savePlan = () => {
+        const price = field('Price').value.trim();
+        const cycle = field('Cycle').value;
+        const raw = field('Day').value.trim();
+        const date = /^(?:(\d{1,2})[-/.月])?(\d{1,2})日?$/.exec(raw);
+        const month = Number(date?.[1] || 1), day = Number(date?.[2]);
+        const error = price && (!/^\d+(?:\.\d+)?$/.test(price) || !Number.isFinite(+price) || +price <= 0)
+          ? '请填大于零的金额，未知可留空。'
+          : raw && (!date || month<1 || month>12 || day<1 || day>31 ||
+            (cycle !== '月' && (!date[1] || day>new Date(2000,month,0).getDate())))
+          ? '请核对日期。月付可填 31，年付请填有效月日，例如 12-31。' : '';
+        const hint = dlg.querySelector('#planHint');
+        if (error) { hint.textContent = '未保存。' + error; hint.style.color = 'var(--red)'; return; }
+        const renewDay = raw ? [month,day].map(v=>String(v).padStart(2,'0')).join('-') : '';
+        commit(`更新 ${shortName(n)} 费用设置`, d => {
+          const a = findAccRaw(d, id);
+          a.plan = { ...a.plan, type:field('Type').value, currency:field('Currency').value, price, cycle, renewDay };
+        });
+      };
+      for (const input of dlg.querySelectorAll('.plan-fields input,.plan-fields select')) input.onchange = savePlan;
       const nsB = document.getElementById('drNetPickBtn'); if (nsB) nsB.onclick = e => {
         e.stopPropagation();
         openRelationPickerPopover(nsB, {
@@ -6614,8 +6698,8 @@ function wzInfer(cat, name) {
 function openAddDialog(initTab) {
   if (rejectSnapshotEdit()) return;
   const dlg = document.getElementById('dlgAdd');
-  let tab = initTab && ['2step', 'csv', 'paste', 'single'].includes(initTab) ? initTab : (DATA === 'mine' && (CUR.accs || []).length > 0 ? 'single' : '2step');
-  let wizStep = 1, wizCat = 'ai', wizQ = '', singleKind = 'acc';
+  let tab = initTab === 'base' ? 'single' : initTab && ['2step', 'csv', 'paste', 'single'].includes(initTab) ? initTab : (DATA === 'mine' && (CUR.accs || []).length > 0 ? 'single' : '2step');
+  let wizStep = 1, wizCat = 'ai', wizQ = '', singleKind = initTab === 'base' ? 'base' : 'acc';
   let csvState = { items: [], skippedCount: 0, passwordDropped: 0 }, pasteText = '', pasteItems = [];
 
   const draw = () => {
@@ -6899,7 +6983,7 @@ function openAddDialog(initTab) {
         WIZ.inst.forEach(x => { const k = `${x.platform}·${x.tag.trim() || '未起名'}`; cnt[k] = (cnt[k] || 0) + 1; });
         const dupNames = Object.keys(cnt).filter(k => cnt[k] > 1);
         if (dupNames.length) { showToast(`有重名的号：${dupNames.join('、')}，给它们起个不同的名字`); return; }
-        DATA = 'mine'; CUR = loadDS('mine');
+        readSlot('mine');
         commit(`2步建档：${WIZ.inst.length} 个号`, d => {
           WIZ.bases.filter(b => !b.isAccMail).forEach(b => {
             if (!findBaseRaw(d, b.id)) d.bases.push({ id: b.id, cat: b.cat, name: b.name, sub: '', country: b.country || '', status: 'ok', note: '', attrs: {} });
@@ -7007,51 +7091,7 @@ function openCmdDialog() {
   dlg.showModal();
 }
 
-function openBackupDialog() {
-  const dlg = document.getElementById('dlgBackup');
-  const hist = lget('hist', []);
-  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgBkTitle">备份、恢复与说明</h2><button type="button" class="btn sm ghost" id="bkX">✕</button></div></div>
-    <div class="sh-body" style="display:grid;gap:12px">
-      <div class="field-blk"><div class="field-hdr"><span>导出 / 导入本机备份</span></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn sm blue" id="bkExportBtn">导出 JSON 备份</button>
-          <label class="btn sm" style="cursor:pointer">从文件恢复 JSON<input type="file" id="bkImportInp" accept=".json" hidden></label>
-          ${DATA !== 'mine' ? '<button type="button" class="btn sm" id="bkResetDemo">重置当前示例</button>' : ''}
-        </div>
-      </div>
-      <div class="field-blk"><div class="field-hdr"><span>历史修改记录（最近 30 条，点击可回退）</span></div>
-        ${hist.length ? hist.slice(0, 12).map((h, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px"><span><b>${esc(h.txt)}</b> <span class="mute">${esc(h.t)}</span></span><button type="button" class="btn sm" data-bkrev="${i}">恢复</button></div>`).join('') : '<span class="mute">暂无操作记录</span>'}
-      </div>
-      <div class="field-blk"><div class="field-hdr"><span>数据安全说明</span></div><span class="why">你录入的账号、卡尾号、关系与密码本均只存在这台电脑的浏览器本地，绝不会联网上传。导出 JSON 可自行备份到网盘或 U 盘。</span></div>
-    </div>`;
-  document.getElementById('bkX').onclick = () => dlg.close();
-  document.getElementById('bkExportBtn').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(CUR, null, 2)], { type: 'application/json' }));
-    a.download = `lifeline-${DATA}-${today()}.json`; a.click();
-    showToast('✓ 已导出 JSON 备份文件');
-  };
-  document.getElementById('bkImportInp').onchange = ev => {
-    const f = ev.target.files?.[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const parsed = migrateDS(JSON.parse(String(r.result || '{}')));
-        DATA = 'mine'; CUR = parsed; lset('data', CUR); _lastDsRef = null; buildGraph(CUR); renderAll(); dlg.close();
-        showToast('✓ 已恢复到「我的档案」');
-      } catch { showToast('备份文件格式不对'); }
-    };
-    r.readAsText(f);
-  };
-  const rd = document.getElementById('bkResetDemo');
-  if (rd) rd.onclick = () => { localStorage.removeItem(lsk('data')); localStorage.removeItem(lsk('hist')); useData(DATA); dlg.close(); showToast('已还原初始示例'); };
-  dlg.querySelectorAll('[data-bkrev]').forEach(b => b.onclick = () => {
-    const snap = hist[+b.dataset.bkrev]; if (!snap) return;
-    commit('回退到历史版本', () => { CUR = migrateDS(clone(snap.ds)); });
-    dlg.close();
-  });
-  dlg.showModal();
-}
+let openBackupDialog; // Installed by profile-ui.js before the first interaction.
 
 function openAboutDialog() {
   const dlg = document.getElementById('dlgAbout');
@@ -7160,7 +7200,7 @@ function renderAll() {
 
 /* 启动初始化 */
 DATA = hasMineAny() ? 'mine' : 'heavy';
-CUR = loadDS(DATA);
+readSlot(DATA);
 const appearancePreview = getUrlAppearanceParams();
 applyPalette(getInitialPalette(), false, !appearancePreview.palette);
 setAppearanceMode(getInitialAppearanceMode(), false, !appearancePreview.theme);
@@ -7183,7 +7223,6 @@ document.getElementById('addBtn').onclick = () => {
   openAddDialog();
 };
 document.getElementById('cmdKBtn').onclick = openCmdDialog;
-document.getElementById('backupBtn').onclick = openBackupDialog;
 document.getElementById('aboutBtn').onclick = openAboutDialog;
 document.getElementById('themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -7263,9 +7302,13 @@ renderMeView = function () {
   if (APP.meSub !== 'accs') return;
   const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
   if (!accs.length) return;
-  root.insertAdjacentHTML('beforeend',
-    `<details class="me-overview"><summary>档案统计</summary>${meStats29(accs)}</details>`);
-  root.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
+  root.insertAdjacentHTML('beforeend','<details class="me-overview"><summary>档案统计</summary></details>');
+  const stats = root.querySelector('.me-overview');
+  stats.ontoggle = () => {
+    if (!stats.open || stats.querySelector('.stats29')) return;
+    stats.insertAdjacentHTML('beforeend',meStats29(accs));
+    stats.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
+  };
 };
 
 function meStats29(accs) {
@@ -7298,13 +7341,12 @@ function meStats29(accs) {
       <button type="button" class="hb29" data-mst="${esc(id)}">${hIcon(iconKey(BY[id]), 20)}<span class="hb29-n">${esc(shortName(BY[id]))}</span><span class="hb29-t"><i style="width:${n / max3 * 100}%"></i></span><b>${n}</b></button>`).join('') || '<p class="mute29">没有号靠别的号登录</p>'}</div>`;
 
   // 4 每月花费（与订阅日历同源，含付费与共享车）
-  const toUsd = { 'US$': 1, '$': 1, 'HK$': 0.128, '¥': 0.14, '€': 1.08, '£': 1.27 };
-  const spend = accs.filter(a => recurringPlan(a) && +a.plan.price > 0).map(a => {
+  const spend = accs.filter(a => recurringPlan(a) && Number.isFinite(+a.plan.price) && +a.plan.price > 0 && RATES_CNY[a.plan.currency || 'US$']).map(a => {
     const m = Number(a.plan.price) * (a.plan.cycle === '年' ? 1 / 12 : 1);
-    return { a, m, usd: m * (toUsd[a.plan.currency] ?? 1) };
+    return { a, m, usd: m * RATES_CNY[a.plan.currency || 'US$'] / RATES_CNY['US$'] };
   }).sort((x, y) => y.usd - x.usd);
   const tot = spend.reduce((s, x) => s + x.usd, 0), max4 = spend[0]?.usd || 1;
-  const c4 = `<div class="sc29 lg"><h3>每月花费</h3><div class="big29"><b>≈ $${Math.round(tot)}</b><span>折成美元</span></div>${spend.slice(0, 4).map(x => `
+  const c4 = `<div class="sc29 lg"><h3>每月花费</h3><div class="big29"><b>≈ $${Math.round(tot)}</b><span>按固定汇率估算</span></div>${spend.slice(0, 4).map(x => `
       <button type="button" class="hb29" data-mst="${esc(x.a.id)}">${hIcon(iconKey(x.a), 20)}<span class="hb29-n">${esc(shortName(x.a))}</span><span class="hb29-t"><i class="blue" style="width:${x.usd / max4 * 100}%"></i></span><b>${esc((x.a.plan.currency || '') + Math.round(x.m))}</b></button>`).join('')}</div>`;
 
   return `<div class="stats29">${c1}${c2}${c3}${c4}</div>`;
@@ -7313,7 +7355,7 @@ function meStats29(accs) {
 /* ---------- 假如出事：先选“出了什么事”，再选“是哪个”；结果统一四档 ---------- */
 const DKIND = [
   ['ban', '号被封了', 'acc'], ['phone', '手机号没了', 'phone'], ['pay', '卡不能用了', 'pay'],
-  ['net', '梯子断了', 'net'], ['mail', '邮箱进不去', 'mail'], ['dev', '设备丢了', 'dev']
+  ['net', '梯子断了', 'net'], ['mail', '邮箱进不去', 'mail'], ['dev', '设备丢了', 'dev'], ['otp', '验证器不可用', 'otp']
 ];
 const LOSE_TIER = { lost: 'dead', appeal: 'dead', temp: 'save', self: 'save', wait: 'save', inconv: 'minor', payfail: 'minor' };
 const LOSE_SUB = { unverified: '登录待核实', lost: '进不去', appeal: '要申诉补卡', temp: '靠还登着的设备', self: '能自己找回', wait: '先救上游的号', inconv: '只是梯子断了', payfail: '只是扣不了款', affected: '少了备用方式' };
@@ -7323,8 +7365,15 @@ renderDrillView = function () {
   const root = document.getElementById('vDrill');
   if (!root) return;
   buildGraphIfNeeded(CUR);
-  if (!DRILL_STATE.k29) DRILL_STATE.k29 = 'ban';
+  if (!ENT.some(e => e.isAcc && (e.lifecycle || 'active') === 'active')) {
+    root.innerHTML = '<div class="glass-box drill-empty"><h2>先记一个账号</h2><p>添加一个账号和登录入口，就能模拟入口失效后会影响谁。</p><button class="btn blue" id="firstScenario">开始建图</button> <button class="btn" data-assist="link">找助手帮忙</button></div>';
+    root.querySelector('#firstScenario').onclick = () => openAddDialog('single');
+    return;
+  }
+  const currentKind = DKIND.find(([k])=>k===DRILL_STATE.k29);
+  if (!currentKind || currentKind[2] !== 'acc' && !ENT.some(n=>n.cat===currentKind[2])) DRILL_STATE.k29 = 'ban';
   const kind = DRILL_STATE.k29, col = DKIND.find(x => x[0] === kind)[2];
+  const view = DRILL_STATE.v29 || (innerWidth < 900 ? 'list' : 'graph');
   const cands = col === 'acc'
     ? ENT.filter(e => e.isAcc && (e.lifecycle || 'active') === 'active').sort((a, b) => ((OUT[b.id] || []).length - (OUT[a.id] || []).length))
     : ENT.filter(e => !e.isAcc && e.cat === col);
@@ -7367,7 +7416,7 @@ renderDrillView = function () {
   const order = { dead: 0, save: 1, minor: 2 };
   hits.sort((a, b) => order[a.tier] - order[b.tier]);
   const n = t => hits.filter(h => h.tier === t).length;
-  const money = hits.filter(h => h.tier !== 'save' && ['付费', '共享车'].includes(BY[h.id]?.plan?.type) && BY[h.id]?.plan?.price)
+  const money = hits.filter(h => h.tier !== 'save' && BY[h.id] && recurringPlan(BY[h.id]) && Number.isFinite(+BY[h.id].plan.price) && +BY[h.id].plan.price > 0)
     .map(h => BY[h.id].plan)
     .reduce((m, p) => {
       const monthly = Number(p.price || 0) * (p.cycle === '年' ? 1 / 12 : 1);
@@ -7404,8 +7453,8 @@ renderDrillView = function () {
 
     <div class="drill-split dr29-split">
       <div class="lg list29 dr29-list">
-        <div class="dr29-vt"><div class="seg29"><button type="button" class="${DRILL_STATE.v29 !== 'list' ? 'on' : ''}" data-dv="graph">图</button><button type="button" class="${DRILL_STATE.v29 === 'list' ? 'on' : ''}" data-dv="list">列表</button></div></div>
-        ${DRILL_STATE.v29 !== 'list' ? (hits.length ? drillSvg29({ ic: iconKey(BY[picked[0]] || {}), name: originName, what: col === 'acc' ? '被封' : '没了' }, hits, sel, okN) : '<div class="row29"><div class="row29-b"><b>已记录的关系里没有发现受影响的账号</b></div><span class="st29 green">未见影响</span></div>') : `
+        <div class="dr29-vt"><div class="seg29"><button type="button" class="${view !== 'list' ? 'on' : ''}" data-dv="graph">图</button><button type="button" class="${view === 'list' ? 'on' : ''}" data-dv="list">列表</button></div></div>
+        ${view !== 'list' ? (hits.length ? drillSvg29({ ic: iconKey(BY[picked[0]] || {}), name: originName, what: col === 'acc' ? '被封' : '没了' }, hits, sel, okN) : '<div class="row29"><div class="row29-b"><b>已记录的关系里没有发现受影响的账号</b></div><span class="st29 green">未见影响</span></div>') : `
         <div class="dr29-origin">${hIcon(iconKey(BY[picked[0]] || {}), 28)}<b>${esc(originName)}</b><span>${col === 'acc' ? '被封' : '没了'}</span></div>
         ${['dead', 'save', 'minor'].filter(t => n(t)).map(t => `<div class="dr29-g ${TIER[t][1]}">${TIER[t][0]}</div>${hits.filter(h => h.tier === t).map(h => `
           <button type="button" class="row29 tap ${sel === h ? 'sel' : ''}" data-hk="${esc(h.key)}">${hIcon(h.ic, 28)}<div class="row29-b"><b>${esc(h.title)}</b><span>${esc(h.sub)}</span></div><i class="chev29">›</i></button>`).join('')}`).join('')
@@ -7458,7 +7507,17 @@ renderDrillView = function () {
   });
   root.querySelectorAll('[data-dsc]').forEach(b => b.onclick = () => { DRILL_STATE.banScope = b.dataset.dsc; DRILL_STATE.selKey = null; renderDrillView(); });
   root.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { DRILL_STATE.v29 = b.dataset.dv; renderDrillView(); });
-  root.querySelectorAll('[data-hk]').forEach(b => b.onclick = () => { DRILL_STATE.selKey = b.dataset.hk; renderDrillView(); });
+  root.querySelectorAll('[data-hk]').forEach(b => {
+    b.onclick = () => {
+      DRILL_STATE.selKey = b.dataset.hk;
+      renderDrillView();
+      if (innerWidth < 900) root.querySelector('.dr29-detail')?.scrollIntoView({block:'center',behavior:lgReduced()?'instant':'smooth'});
+    };
+    if (b.matches('g')) {
+      b.setAttribute('tabindex','0'); b.setAttribute('role','button');
+      b.onkeydown = e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); b.onclick(); } };
+    }
+  });
   const mo = root.querySelector('#dr29More'); if (mo) mo.onclick = () => { DRILL_STATE.allC = !DRILL_STATE.allC; renderDrillView(); };
   const pb = root.querySelector('#dr29Pb'); if (pb) pb.onclick = () => openPlaybook29(dgKey(BY[sel.id].fam), 'lostLogin');
   const op = root.querySelector('#dr29Open'); if (op) op.onclick = () => openAccountDrawer(sel.id, 'rel');
@@ -7523,7 +7582,7 @@ function drillSvg29(origin, hits, sel, okN) {
     });
   });
   s += `<rect x="16" y="${oy}" width="216" height="64" rx="16" fill="var(--red-bg)" stroke="var(--red29)" stroke-width="2"/>${svgIcon(origin.ic, 30, oy + 18, 28)}<text x="68" y="${oy + 30}" font-size="14" font-weight="700" fill="currentColor">${esc(origin.name.length > 9 ? origin.name.slice(0, 9) + '…' : origin.name)}</text><text x="68" y="${oy + 49}" font-size="12" fill="var(--red29)">${esc(origin.what)}</text>`;
-  if (okN) s += `<rect x="290" y="${H - 38}" width="${Math.min(260, W - 310)}" height="28" rx="14" fill="var(--green-bg)"/><text x="${290 + Math.min(260, W - 310) / 2}" y="${H - 19}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--green-ink)">另外 ${okN} 个号没事</text>`;
+  if (okN) s += `<rect x="290" y="${H - 38}" width="${Math.min(260, W - 310)}" height="28" rx="14" fill="var(--green-bg)"/><text x="${290 + Math.min(260, W - 310) / 2}" y="${H - 19}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--green-ink)">另有 ${okN} 个账号未见影响</text>`;
   return `<svg class="dsvg29" viewBox="0 0 ${W} ${H}" width="100%" style="max-height:${Math.max(320, H)}px">${s}</svg>`;
 }
 
