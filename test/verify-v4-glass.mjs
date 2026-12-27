@@ -351,8 +351,32 @@ try {
   }
   await evaluate(()=>{window.__LF_V27__.switchMainTab('graph'); document.querySelector('[data-gm="full"]').click()});
   await screenshot('442-tip.png');
+  assert.ok(await evaluate(()=>{
+    const app=window.__LF_V27__;
+    app.openAddDialog('2step');
+    document.querySelector('#wNextBtn').click();
+    const empty = document.querySelector('#wSaveBtn').disabled && !document.querySelector('[data-idel]');
+    document.querySelector('#dlgAdd').close();
+    return empty;
+  }), 'Batch entry must start empty');
+  assert.deepEqual(await evaluate(()=>{
+    const app=window.__LF_V27__;
+    app.openAddDialog('single');
+    const name=document.querySelector('#sgName');
+    name.value='Gmail';
+    name.dispatchEvent(new Event('input'));
+    const parents=document.querySelector('#sgParent');
+    const res=[document.querySelectorAll('[data-sgl].on').length,parents.value,parents.options.length];
+    document.querySelector('#dlgAdd').close();
+    const csv=app.analyzeBrowserCsv('url,username\nhttps://mail.google.com,one\nhttps://gemini.google.com,one');
+    return [...res,csv.items[0].svc.sort()];
+  }),[0,'',4,['Gemini','Gmail']]);
   await evaluate(()=>{document.querySelector('#closeMapTip').click();document.querySelector('[data-gm="full"]').click()});
   await screenshot('442-full.png');
+  assert.deepEqual(await evaluate(() => {
+    const icon = id => document.querySelector('#g [data-gid="'+id+'"] .node-mini [data-icon]')?.dataset.icon;
+    return ['gk','x1','qq','wx','hf','owner','codes','nA','cm','store:g3','store:ap2'].map(icon);
+  }), ['Grok','X','qq.com','微信','huggingface.co','他人','恢复码','网络','手机号','Google Play','App Store']);
   assert.ok(await evaluate(()=>!document.querySelector('#mapNote').textContent && document.querySelector('#g path[data-compact]').getAttribute('d')===document.querySelector('#g path[data-compact]').dataset.compact));
   assert.ok(await evaluate(()=>{
     const node=document.querySelector('#g .gnode');

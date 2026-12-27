@@ -73,7 +73,10 @@ function sanitize(value, key = '') {
 
 function detectKind(b) {
   if (b._asset?.kind || b.attrs?._origAsset?.kind) return b._asset?.kind || b.attrs._origAsset.kind;
-  if (b.cat === 'pay') return /Play|App Store|余额|代扣|渠道|PayPal/i.test(`${b.attrs?.kind} ${b.name}`) && !/礼品卡/.test(b.attrs?.kind || '') ? 'payChannel' : 'card';
+  if (b.cat === 'pay') {
+    if (/银行卡|借记卡|信用卡|礼品卡|虚拟卡/.test(b.attrs?.kind || b.name)) return 'card';
+    return /Google Play|App Store|余额|代扣|渠道|PayPal|支付宝|微信支付/i.test(b.attrs?.kind || b.name) ? 'payChannel' : 'card';
+  }
   if (b.cat === 'otp') return /恢复/.test(`${b.attrs?.kind} ${b.name}`) ? 'recoveryCodes' : 'authenticator';
   return Object.keys(KIND_TO_CAT_01).find(kind => KIND_TO_CAT_01[kind] === b.cat) || 'person';
 }
@@ -83,16 +86,17 @@ export function profileToInternalDS(profile) {
   const idps = new Set([...links.filter(l => l.rel === 'loginVia').map(l => l.from), ...assets.map(a => a.account)]);
   const linksTo = id => links.filter(l => l.to === id);
   const from = (items, ...rels) => [...new Set(items.filter(l => rels.includes(l.rel)).map(l => l.from))];
+  const kinds = new Map(assets.map(a => [a.id,a.kind]));
   const bases = assets.map(ast => {
     const rels = linksTo(ast.id);
     const cat = KIND_TO_CAT_01[ast.kind] || 'ext';
     const attrs = { ...ast.attrs };
     attrs.account = ast.account;
     attrs.devId = from(rels, 'device')[0] ?? ast.device;
-    attrs.phoneId = from(rels, ast.kind === 'payChannel' ? 'pays' : 'verifyPhone')[0];
+    attrs.phoneId = from(rels, 'verifyPhone')[0];
     const rec = from(rels, 'recover');
-    attrs.recPhoneId = rec[0];
-    attrs.recMailId = rec[1];
+    attrs.recPhoneId = rec.find(id => kinds.get(id) === 'phone');
+    attrs.recMailId = rec.find(id => kinds.get(id) === 'email');
     if (cat === 'mail') attrs.otpId = from(rels, 'twofa')[0];
     if (ast.shared !== undefined) attrs.shared = ast.shared;
     if (ast.keepalive !== undefined) attrs.nextKeepalive = ast.keepalive;
@@ -208,14 +212,15 @@ export function internalDSToProfile(ds, privacy = ds._profileMeta?.privacy || 'f
     const kind = detectKind(b);
     const host = account ?? (_origAsset && _origAsset.account);
     push(devId, b.id, 'device');
-    push(phoneId, b.id, kind === 'payChannel' || nodes.get(phoneId)?.cat === 'pay' ? 'pays' : 'verifyPhone');
+    push(phoneId, b.id, nodes.get(phoneId)?.cat === 'pay' ? 'pays' : 'verifyPhone');
     push(recPhoneId, b.id, 'recover');
     push(recMailId, b.id, 'recover');
     push(otpId, b.id, 'twofa');
-    const tail = /\d{4}/.exec(b.sub || '')?.[0];
+    const detail = (b.sub || '').replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, '');
+    const tail = /\d{4}(?!\d)/.exec(detail)?.[0];
     return { ...old, id: b.id, kind, label: b.name || b.id, country: b.country || undefined, note: b.note || '',
       account: nodes.has(host) ? host : undefined, device: nodes.has(devId) ? devId : undefined, shared: attrs.shared, keepalive: nextKeepalive,
-      tail: ['phone', 'card'].includes(kind) ? tail || old.tail : old.tail, type: attrs.kind === '虚拟卡' ? 'virtual' : old.type,
+      tail: ['phone', 'card'].includes(kind) ? tail ?? (old.ui?.sub === b.sub ? old.tail : undefined) : old.tail, type: attrs.kind === '虚拟卡' ? 'virtual' : old.type,
       attrs, ui: { ...old.ui, sub: b.sub, status: b.status } };
   });
   // Unsupported or extra parallel relations remain explicit in the live model.

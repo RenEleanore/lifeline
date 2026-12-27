@@ -12,6 +12,23 @@ import { dependencyGraph, traceLoss } from '../engine/core.mjs';
 import { internalDSToProfile, profileToInternalDS } from '../src/profile.mjs';
 import { parseProfilePatch, previewProfilePatch } from '../src/patch.mjs';
 
+test('asset types, tails and recovery slots survive editing without guessed links', () => {
+  const profile = { accounts: [], assets: [
+    { id:'p', kind:'phone', label:'SIM', tail:'5678', keepalive:'2027-01-04' },
+    { id:'m', kind:'email' }, { id:'backup', kind:'email' }, { id:'codes', kind:'recoveryCodes', label:'纸质备份' }
+  ], links: [{from:'backup',to:'m',rel:'recover'}, {from:'p',to:'m',rel:'recover'}] };
+  const ds = profileToInternalDS(profile);
+  assert.equal(ds.bases[1].attrs.recMailId, 'backup');
+  assert.equal(ds.bases[1].attrs.recPhoneId, 'p');
+  ds.bases.push({ id:'gift', cat:'pay', name:'Google Play 礼品卡' }, { id:'wallet', cat:'pay', name:'微信支付' });
+  ds.bases[0].sub = '13800001123 · 保号 2027-01-04';
+  const result = internalDSToProfile(ds);
+  assert.equal(result.assets[0].tail,'1123');
+  assert.deepEqual(result.assets.slice(3).map(a=>a.kind), ['recoveryCodes','card','payChannel']);
+  ds.bases[0].sub = '保号 2027-01-04';
+  assert.equal(internalDSToProfile(ds).assets[0].tail, undefined);
+});
+
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const example = JSON.parse(read('../schema/lifeline-profile.example.json'));
 const conflict = JSON.parse(read('../schema/lifeline-profile.conflict.example.json'));

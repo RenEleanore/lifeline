@@ -1718,6 +1718,11 @@ dialog.sheet::backdrop { background: rgba(15, 23, 42, 0.34); backdrop-filter: bl
   gap: 4px;
 }
 .mode-tile.on { border-color: var(--blue); background: var(--blue-bg); }
+@media (max-width: 720px) {
+  #dlgAdd .bento-3 { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+  #dlgAdd .mode-tile { align-items: center; padding: 12px 2px; font-size: 13px; }
+  #dlgAdd .mode-tile .mute { display: none; }
+}
 .frow {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
