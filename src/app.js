@@ -7406,20 +7406,28 @@ resetGraphSelection();
 
 const routes=document.getElementById('navTabs');
 const pages=[...routes.querySelectorAll('button')];
+// The moving lens reveals a magnified, non-interactive copy of the same label.
+pages.forEach((button,i)=>{
+  const label=document.createElement('span');
+  label.append(...button.childNodes);
+  const magnified=label.cloneNode(true);
+  magnified.setAttribute('aria-hidden','true');
+  button.append(label,magnified);
+  button.style.setProperty('--origin',i*100+'%');
+});
 routes.onclick=e=>{
   const button=e.target.closest('[data-tab]');
   if (button) switchMainTab(button.dataset.tab);
 };
 routes.onpointerdown=e=>{
   if(!e.isPrimary || e.button) return;
-  const r=routes.getBoundingClientRect(), unit=(r.width-8)/3;
-  updateLiquidLens(unit-16,r.height-24);
-  const start=(e.clientX-r.left-4)/unit-.5;
+  const r=routes.getBoundingClientRect(), slot=pages[0].getBoundingClientRect(), unit=slot.width;
+  updateLiquidLens(unit-10,r.height-18);
+  const start=(e.clientX-slot.left)/unit-.5;
   const offset=start-Math.max(0,Math.min(2,Math.round(start)));
   const move=ev=>{
-    const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5-offset));
-    routes.style.setProperty('--route',x*100+'%');
-    routes.style.setProperty('--gleam',(25+x*25)+'%');
+    const x=Math.max(0,Math.min(2,(ev.clientX-slot.left)/unit-.5-offset));
+    routes.style.setProperty('--route',x);
     pages.forEach((b,i)=>b.classList.toggle('route-target',Math.round(x)===i));
     return pages[Math.round(x)];
   };
@@ -7431,7 +7439,6 @@ routes.onpointerdown=e=>{
     const target=move(ev);
     routes.classList.remove('tracking');
     routes.style.removeProperty('--route');
-    routes.style.removeProperty('--gleam');
     target.classList.remove('route-target');
     routes.onpointercancel=routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
     if(ev.type==='pointerup' && ev.clientY>=r.top-20 && ev.clientY<=r.bottom+20) switchMainTab(target.dataset.tab);

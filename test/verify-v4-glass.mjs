@@ -767,10 +767,16 @@ try {
   await screenshot('390-dock-1-press.png', 0);
   const between = { x: Math.round((from.x + to.x) / 2), y: from.y };
   await touch('touchMove', between);
+  await delay(240);
   const track = await evaluate(() => {
     const rect = document.querySelector('#navTabs .route-light').getBoundingClientRect();
     const base=document.querySelector('#navTabs').getBoundingClientRect();
     if(Math.abs(rect.y+rect.height/2-base.y-base.height/2)>.5)throw Error('Lens slipped vertically');
+    const labels=[...document.querySelectorAll('#navTabs span[aria-hidden]')].filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.x+r.width/2>rect.left && r.x+r.width/2<rect.right;
+    });
+    if(labels.length!==2 || labels.some(el=>getComputedStyle(el).clipPath==='none'||parseFloat(getComputedStyle(el.querySelector('svg')).scale)<=1))throw Error('Both labels should magnify under the lens');
     return rect.x + rect.width / 2;
   });
   assert.ok(Math.abs(track - between.x) < 4, `Mobile lens follows finger: ${track} vs ${between.x}`);
@@ -778,11 +784,24 @@ try {
   await screenshot('390-dock-2-drag.png', 0);
   await touch('touchMove', to);
   await assertLens('#navTabs');
+  await delay(250);
+  const checkRim=side=>evaluate(side=>{
+    const dock=document.querySelector('#navTabs'), base=dock.getBoundingClientRect();
+    const lens=dock.querySelector('.route-light').getBoundingClientRect();
+    const gaps=[lens.top-base.top,base.bottom-lens.bottom,side==='left'?lens.left-base.left:base.right-lens.right];
+    if(Math.min(...gaps)<0 || Math.max(...gaps)-Math.min(...gaps)>2)throw Error('Uneven lens inset '+gaps);
+  },side);
+  await checkRim('left');
   await touch('touchEnd');
   assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Release commits the nearest tab');
   await screenshot('390-dock-3-release.png');
   await click('[data-tab="subs"]');
   await screenshot('390-subscriptions.png',420);
+  const right=await point('#navTabs [data-tab="subs"]');
+  await touch('touchStart',right);
+  await delay(260);
+  await checkRim('right');
+  await touch('touchEnd');
   const month = () => evaluate(() => document.querySelector('.sub-cal-live .sub-cal-ym').textContent);
   const initial = await month();
   const pt = await point('.sub-grid');
