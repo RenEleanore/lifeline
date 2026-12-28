@@ -649,8 +649,8 @@
     if (!BY[id]) return;
     exitIntro();
     if (APP.tab==='graph' && (G.mode!=='mm' || G.center!==id)) {
-      const {center,sel,mode,view,boxKey}=G;
-      G.trail=[...(G.trail||[]).slice(-29),{center,sel,mode,view,boxKey}];
+      const {center,sel,mode,view,boxKey,chain}=G;
+      G.trail=[...(G.trail||[]).slice(-29),{center,sel,mode,view,boxKey,chain}];
     }
     Object.assign(G,{sel:id,center:id,mode:'mm',view:null,expanded:false,inspOpen:true,edit:false,pickFrom:null});
     switchMainTab('graph');

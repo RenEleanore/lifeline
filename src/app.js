@@ -5714,21 +5714,24 @@ function queueSvgView(svg) {
 }
 
 function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
+  const compact=w<150;
   const number = iconNumbers.get(id);
   const stC = n.st === 'bad' ? '#ef4444' : n.st === 'warn' ? '#f59e0b' : '#22c55e';
   const stroke = selected ? '#0071e3' : 'var(--svg-card-stroke)';
-  const sub = n.isAcc ? (n.fold ? n.sub : (n.loginName || '')) : (n.sub || '');
+  const sub = compact ? "" : n.isAcc ? (n.fold ? n.sub : (n.loginName || '')) : (n.sub || '');
+  const name=shortName(n);
+  const split=compact && tw(name,14)>w-48 ? name.lastIndexOf(' ') : -1;
   return `<g tabindex="0" role="button" aria-label="${esc(shortName(n))}" class="gnode${dimmed ? ' is-dim' : ''}" data-gid="${esc(id)}" style="cursor:pointer">
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--svg-card)" stroke="${stroke}" stroke-width="${selected ? 2.4 : 1.2}"/>
-    <circle cx="${x + 10}" cy="${y + 10}" r="3.2" fill="${stC}"/>
-    <g class="node-icon">${svgIcon(iconKey(n), x + 16, y + (h - 28) / 2, 28)}</g>
+    <circle cx="${x + (compact?6:10)}" cy="${y + (compact?6:10)}" r="3.2" fill="${stC}"/>
+    <g class="node-icon">${svgIcon(iconKey(n), x + (compact?9:16), y + (h - 28) / 2, 28)}</g>
     <g transform="translate(${x+w/2} ${y+h/2})"><g class="node-mini">
       <rect width="56" height="56" x="-28" y="-28" rx="15" fill="var(--svg-card)" stroke="${stroke}" stroke-width="3"/>
       <rect x="-66" y="-30" width="132" height="60" fill="transparent"/>
       ${svgIcon(iconKey(n),-25,-25,50)}
       ${number || n.fold ? `<circle cx="31" cy="-10" r="18" fill="var(--ink)" stroke="var(--glass-card)" stroke-width="2"/><text x="31" y="-1" font-size="26" font-weight="800" fill="var(--glass-card)" text-anchor="middle">${number || '+'}</text>` : ''}
     </g></g>
-    <text x="${x + 50}" y="${y + (sub ? 22 : h / 2 + 5)}" fill="var(--ink)" font-size="13.5" font-weight="700">${esc(clip(shortName(n), w - (n.fold ? 105 : 62), 13.5))}</text>
+    ${split>0 ? `<text x="${x+42}" y="${y+h/2-3}" fill="var(--ink)" font-size="13" font-weight="700">${esc(clip(name.slice(0,split),w-48,13))}<tspan x="${x+42}" dy="15">${esc(clip(name.slice(split+1),w-48,13))}</tspan></text>` : `<text x="${x + (compact?42:50)}" y="${y + (sub ? 22 : h / 2 + 5)}" fill="var(--ink)" font-size="13.5" font-weight="700">${esc(clip(name, w - (n.fold ? 105 : compact?47:62), 13.5))}</text>`}
     ${sub ? `<text class="node-sub" x="${x + 50}" y="${y + 39}" fill="var(--mute)" font-size="11.5">${esc(clip(sub, w - (n.fold ? 105 : 62), 11.5))}</text>` : ''}
     ${n.fold ? `<g data-unfold="${esc(n.key)}"><rect x="${x + w - 50}" y="${y + 13}" width="42" height="22" rx="7" fill="var(--blue-bg)"/><text x="${x + w - 29}" y="${y + 28}" text-anchor="middle" fill="var(--blue)" font-size="11.5" font-weight="700">展开</text></g>` : ''}
   </g>`;
@@ -5736,7 +5739,7 @@ function drawCardSvg(id, n, x, y, w, h, selected, dimmed) {
 
 function drawFullSvg(svg) {
   const { disp, es, cols, colGroups } = fullGraphModel();
-  const CW = 236, CH = 50, ROW = 60, GAP = innerWidth < 900 ? 52 : 166, TOP = 54, PAD = 34;
+  const CW = 236, CH = 50, ROW = 60, GAP = innerWidth < 900 ? 118 : 196, TOP = 54, PAD = 34;
   const colNames = { base: '① 手机·设备·邮箱', idp: '② 主账号', acct: '③ 各平台账号', pn: '④ 付款与梯子' };
   const xs = []; let cx = PAD;
   cols.forEach(() => { xs.push(cx); cx += CW + GAP; });
@@ -5855,6 +5858,42 @@ function drawFocusSvg(svg) {
   const cid = BY[G.center] ? G.center : (ENT.find(e => e.isAcc)?.id || ENT[0]?.id);
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
+  if(!G.chain && !G.losses.length){
+    // 2026-12-14：上游、当前账号、下游。多条关系共用一张卡。
+    const w=svg.clientWidth||390,h=svg.clientHeight||580;
+    const small=w<630, cw=small?124:Math.min(216,Math.floor(w*.25));
+    const gap=small?36:84, step=cw+gap, W=2*step+cw;
+    const up=(IN[cid]||[]).filter(e=>BY[e.a]&&e.a!==cid);
+    const down=(OUT[cid]||[]).filter(e=>BY[e.b]&&e.b!==cid);
+    const ids=[...new Set(up.map(e=>e.a))], peers=new Set(ids);
+    const children=[...new Set(down.map(e=>e.b).filter(id=>id!==cid&&!peers.has(id)))];
+    const count=Math.max(ids.length,children.length,1);
+    const top=50,bottom=innerWidth<900&&G.sel?124:12;
+    const row=Math.max(45,Math.min(60,((h-top-bottom)/.82-34)/count));
+    const ch=Math.min(48,row-5), H=count*row+34, mid=H/2+14;
+    const pos=new Map([[cid,[step,mid]]]);
+    let cards='',lines='';
+    for(const [list,x,label] of [[ids,0,'它依赖的'],[children,step*2,'依赖它的']]){
+      if(list.length)cards+=`<text x="${x+cw/2}" y="18" text-anchor="middle" font-size="14" font-weight="600" fill="var(--sub)">${label} · ${list.length}</text>`;
+      list.forEach((id,i)=>pos.set(id,[x,mid+(i-(list.length-1)/2)*row]));
+    }
+    for(const e of [...up,...down]){
+      const [x,y]=pos.get(e.a),[u,v]=pos.get(e.b);
+      const a=x+cw/2,b=u+cw/2,c=(a+b)/2;
+      lines+=`<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="M${a} ${y} H${a+Math.sign(b-a)*cw/2} C${c} ${y} ${c} ${v} ${b-Math.sign(b-a)*cw/2} ${v} H${b}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k==='recover'?'stroke-dasharray="5 4"':''}/>`;
+    }
+    for(const [id,[x,y]] of pos)cards+=drawCardSvg(id,BY[id],x,y-ch/2,cw,ch,id===cid||id===G.sel,false);
+    svg.innerHTML=lines+cards;
+    G.box={x:0,y:0,w:W,h:H};
+    const key=['classic',cid,w,h,H,!!G.sel].join(':');
+    if(!G.view||G.boxKey!==key){
+      const scale=Math.min(1.16,(w-16)/W,Math.max(.64,(h-top-bottom)/H));
+      G.view={x:(W-w/scale)/2,y:(H-(h+top-bottom)/scale)/2,w:w/scale,h:h/scale};
+      G.boxKey=key;
+    }
+    applySvgView(svg);
+    return;
+  }
   const depth = new Map([[cid,0]]), parent = new Map();
   // Walk each direction independently. A shared resource must not fan out to unrelated siblings.
   for (const sign of [-1,1]) {
@@ -6168,7 +6207,7 @@ function renderGraphView() {
     </div>
     <div class="map-split ${G.inspOpen ? '' : 'no-insp'}">
       <div class="canvas" id="gCanvas">
-        ${G.mode==='mm'&&!G.tour&&!G.edit&&!G.losses.length ? '<button class="btn sm" aria-pressed="'+!!G.showCross+'" id="crossLinks">'+(G.showCross?'仅主线':'全部连线')+'</button>' : ''}
+        ${G.mode==='mm'&&!G.tour&&!G.edit&&!G.losses.length ? `<div class="focus-tools"><button class="btn sm" id="chainMode">${G.chain?'直接关系':'完整链路'}</button>${G.chain?'<button class="btn sm" aria-pressed="'+!!G.showCross+'" id="crossLinks">'+(G.showCross?'仅主线':'全部连线')+'</button>':''}</div>` : ''}
         <div class="crumb" id="crumb">${G.mode === 'mm' ? `<button type="button" class="lk" id="crumbFull">全景</button>${G.hist.slice(-3).map(hid => ` › <button type="button" class="lk" data-crumb="${esc(hid)}">${esc(nm(hid))}</button>`).join('')}` : ''}</div>
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g" aria-label="账号关系图"></svg>
@@ -6181,6 +6220,8 @@ function renderGraphView() {
   bindSplitResizer(root.querySelector('.map-split'), '--insp-w', 'graphInspW', 260, 760);
 
   const svg = document.getElementById('g');
+  const chain=root.querySelector('#chainMode');
+  if(chain)chain.onclick=()=>{G.chain=!G.chain;G.view=null;renderGraphView()};
   const cross=root.querySelector('#crossLinks');if(cross)cross.onclick=()=>{G.showCross=!G.showCross;renderGraphView()};
   if (G.tour) drawIntro(svg);
   else if (G.mode === 'mm') drawFocusSvg(svg);

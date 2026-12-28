@@ -399,24 +399,26 @@ label.tog {
 #mast button.dsw-sel:before{content:attr(data-avatar);font-weight:750;font-size:16px}
 #mast .unbacked:after{content:'';width:7px;height:7px;border-radius:50%;background:#f59e0b;position:absolute;right:4px;top:5px}
 #navTabs {position:fixed;left:50%;translate:-50% 0;top:calc(var(--safe-top) + 5px);width:min(360px,42vw);height:46px;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;isolation:isolate;z-index:75;touch-action:none;user-select:none;border-radius:32px;background:color-mix(in srgb,var(--sub) 8%,transparent)}
-#navTabs button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;font-size:14px;font-weight:650;border:none;background:transparent;color:var(--sub);padding:0;border-radius:32px;touch-action:none}
+#navTabs button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;line-height:1.15;font-size:14px;font-weight:650;border:none;background:transparent;color:var(--sub);padding:0;border-radius:32px;touch-action:none}
 #navTabs button.on {color:var(--accent)}
-.route-light{pointer-events:none;position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:999px;background:linear-gradient(155deg,#ffffff57,transparent 60%),color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 0 1px 1px #ffffffbc,inset 0 -1px 2px #30679718,0 2px 6px #153d661c;translate:var(--route,100%) 0;transition:translate .39s cubic-bezier(.18,.84,.25,1.09),scale .38s cubic-bezier(.16,.9,.25,1.38),box-shadow .25s}
+.route-light{pointer-events:none;position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:999px;background:linear-gradient(155deg,#ffffff57,transparent 60%),color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 0 1px 1px #ffffffbd,0 0 6px #153d6614;translate:var(--route,100%) 0;transition:translate .39s cubic-bezier(.18,.84,.25,1.09),scale .38s cubic-bezier(.16,.9,.25,1.38),box-shadow .25s}
 #navTabs:has([data-tab=me].on){--route:0%}
 #navTabs:has([data-tab=subs].on){--route:200%}
 #navTabs:not(:has(.on)) .route-light{opacity:0}
-#navTabs.tracking .route-light{transition:scale .2s,box-shadow .2s;scale:1.10 1.19;opacity:1;backdrop-filter:url(#lf-lens);box-shadow:inset 1px 1px 2px #fffd,inset -1px -2px 3px #fff8,0 5px 17px #183a6129}
+#navTabs.tracking .route-light{transition:scale .2s,box-shadow .2s;scale:1.10 1.16;opacity:1;box-shadow:inset 0 0 3px #fffd,0 0 12px #183a6120}
+/* Keep refraction inside the frosted base when the outer highlight expands. */
+#navTabs.tracking .route-light::before{content:"";position:absolute;inset:8px;border-radius:inherit;backdrop-filter:url(#lf-lens);mask-image:radial-gradient(ellipse,black 46%,transparent 72%)}
 #navTabs.tracking .route-target{color:var(--accent)}
 @media(max-width:899px){
  #mast .quick-add span{display:none}
  #navTabs {top:auto;bottom:calc(14px + var(--safe-bottom));width:min(272px,calc(100vw - 32px));height:62px;background:none}
- #navTabs::before{content:'';position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--glass-card) 73%,transparent);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 1px #fffa,0 4px 18px #142c4e20;pointer-events:none}
+ #navTabs::before{content:'';position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--glass-card) 73%,transparent);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 0 1px #fff,0 2px 15px #142c4e17;pointer-events:none}
  #navTabs button {flex-direction:column;gap:3px;font-size:12px}
  body:has(dialog[open]) #navTabs {opacity:0;pointer-events:none}
 }
 @media(min-width:900px){main.main{padding:calc(var(--topbar-height) + 20px) clamp(20px,3vw,54px) 28px!important}}
 @media(prefers-reduced-motion:reduce){#navTabs .route-light,#navTabs.tracking .route-light{transition:none;scale:1}}
-@media(prefers-reduced-transparency:reduce),(forced-colors:active){#navTabs::before{background:var(--glass-card)}#navTabs.tracking .route-light{backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#navTabs::before{background:var(--glass-card)}#navTabs.tracking .route-light::before{backdrop-filter:none}}
 #navTabs button:focus:not(:focus-visible){outline:none}
 #navTabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 #tools #addBtn svg{display:block;stroke:currentColor;stroke-width:2.4;width:21px;height:21px}
@@ -4180,7 +4182,8 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .bill-entry small{margin-left:auto;color:var(--sub);flex:none}
 .bill-entry input{accent-color:var(--accent);width:18px;height:18px}
 #billSave{margin:12px 0;width:100%;min-height:44px}
-#crossLinks{position:absolute;top:9px;left:10px;z-index:2;padding:7px 12px;font-size:12px}
+.focus-tools{position:absolute;top:9px;left:10px;z-index:2;display:flex;gap:6px}
+.focus-tools button{padding:7px 12px;font-size:12px}
 .following .crumb{display:none}
 #vGraph .chain-name{font-size:12px}
 @media(min-width:900px){

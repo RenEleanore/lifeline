@@ -386,6 +386,11 @@ try {
   await delay(350);
   await evaluate(()=>document.querySelector('[data-cmdacc="g1"]').click());
   await screenshot('google.png');
+  assert.ok(await evaluate(()=>{
+    const at=id=>document.querySelector('#g [data-gid="'+id+'"]').getBoundingClientRect().left;
+    return !document.querySelector('#g [data-gid="g1"]').textContent.includes('…') && at('cm')<at('g1') && at('g1')<at('g2') && !!document.querySelector('#g path[data-ea][d*="C"]');
+  }),'Classic focus has left inputs, center account and right dependents');
+  await evaluate(()=>document.querySelector('#chainMode').click());
   const chain=await evaluate(()=>{
     const ids=()=>Array.from(document.querySelectorAll('#g .chain-node'),e=>e.dataset.gid).sort();
     const count=()=>document.querySelectorAll('#g path[data-ea]').length;
@@ -491,8 +496,8 @@ try {
   assert.ok(await evaluate(()=>{
     const app=window.__LF_V27__, nodes=[...document.querySelectorAll('#g [data-gid]')].map(el=>el.dataset.gid);
     const direct=app.EDGES.filter(e=>e.a==='cm'||e.b==='cm').map(e=>e.a==='cm'?e.b:e.a);
-    return app.G.mode==='mm' && nodes.length>new Set(direct).size+1 && direct.every(id=>nodes.includes(id)) && new Set(nodes).size===nodes.length;
-  }), 'One tap shows every direct dependency and follows the chain beyond one hop');
+    return app.G.mode==='mm' && nodes.length===new Set(direct).size+1 && direct.every(id=>nodes.includes(id)) && new Set(nodes).size===nodes.length;
+  }), 'One tap shows every direct dependency once in classic focus');
   assert.ok(await evaluate(()=>{
     const view=document.querySelector('#g').getAttribute('viewBox');
     document.querySelector('#g [data-gid="g1"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
@@ -690,17 +695,19 @@ try {
       const root = document.querySelector(group);
       const thumb = root.querySelector(group==='#navTabs'?'.route-light':'.lg-thumb');
       const label = root.querySelector(group==='#navTabs'?'.route-target':'.lg-over');
-      const lens = getComputedStyle(thumb);
+      const lens = getComputedStyle(thumb,group==='#navTabs'?'::before':null);
       const ink = label && getComputedStyle(label);
       return {
         held: group==='#navTabs'?root.classList.contains('tracking'):thumb.classList.contains('is-dragging'),
         filter: lens.backdropFilter,
+        inset: lens.top,
         map: document.querySelector('#lf-lens-map').getAttribute('href')?.startsWith('data:image/png'),
         readable: group==='#navTabs'?!!ink&&ink.filter==='none':ink?.color === 'rgb(245, 245, 247)' && ink.filter === 'none' && Number(ink.zIndex) > Number(lens.zIndex),
       };
     }, group);
     assert.equal(state.held, true, 'Lens activates on pointerdown');
     assert.match(state.filter, /url\(.*lf-lens/, 'Held thumb must use the local refraction filter');
+    if(group==='#navTabs')assert.ok(parseFloat(state.inset)>=5,'Lens samples inside the dock rim');
     assert.equal(state.map, true, 'Offline displacement map must be present');
     assert.equal(state.readable, true, 'Dark label stays opaque, unfiltered and above refraction');
   }
@@ -741,6 +748,8 @@ try {
   await touch('touchMove', between);
   const track = await evaluate(() => {
     const rect = document.querySelector('#navTabs .route-light').getBoundingClientRect();
+    const base=document.querySelector('#navTabs').getBoundingClientRect();
+    if(Math.abs(rect.y+rect.height/2-base.y-base.height/2)>.5)throw Error('Lens slipped vertically');
     return rect.x + rect.width / 2;
   });
   assert.ok(Math.abs(track - between.x) < 4, `Mobile lens follows finger: ${track} vs ${between.x}`);
