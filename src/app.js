@@ -3971,15 +3971,14 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     if (payEnt?.isAcc && payEnt.fam === 'apple') return '苹果内购：需在 iPhone「设置 → Apple 账号 → 订阅」退订';
     if (payEnt?.isAcc && payEnt.fam === 'google') return 'Play 代扣：需在 Google Play「付款与订阅」退订';
     if (acc.plan?.type === '共享车') return '合租车位：到期前联系车主停止续费';
-    return '官网直付：需在平台账单页关闭自动续费（卸载 App 不停扣）';
+    return '请先在原购买平台或应用商店关闭自动续费。';
   };
   const payRiskOf = payEnt => {
     if (!payEnt) return '';
     if (payEnt.attrs?.retired || payEnt.status === 'bad') return '扣款卡已停用';
-    if (payEnt.attrs?.origin === '来源不明') return '低价/不明礼品卡易掉订阅';
-    if (payEnt.attrs?.kind === '虚拟卡') return '虚拟卡易拒付/触发风控';
+    if (payEnt.attrs?.origin === '来源不明') return '礼品卡来源待核对';
     if (payEnt.status === 'warn') return '扣款渠道需留心';
-    if (payEnt.isAcc && payEnt.src === 'bought') return '代扣主号为买号，注意封号连带';
+    if (payEnt.isAcc && payEnt.src === 'bought') return '请核对代扣账号的使用权';
     return '';
   };
 
@@ -3996,7 +3995,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const isPastMonth = (y < nowY) || (y === nowY && m < nowM);
 
   const paidAccs = activeAccs.filter(recurringPlan);
-  if(!paidAccs.length) return `<section class="bill-start lg" id="subCalPage"><h2>添加第一笔订阅</h2><p>粘贴订阅清单或从表格导入，自动生成扣费日历。</p><button class="btn blue" id="subAddBtn">导入订阅</button><button class="btn" data-assist="bill">请助手整理</button></section>`;
+  const allBills = [];
   const receipt = [];
   const scheduled = [];
   const unscheduled = [];
@@ -4008,17 +4007,15 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     const cnyVal = known ? val * rate : 0;
     receipt.push({ a, annual: cnyVal * (pl.cycle === '年' ? 1 : 12), known });
     const day = renewalIn(a, y, m);
-    if (!day) {
-      if (pl.cycle !== '年' || !renewalIn(a, y, Number(String(pl.renewDay).slice(0,2))-1)) unscheduled.push({ a, pl });
-      continue;
-    }
-    const paid = isPastMonth || (isCurMonth && day < nowD);
     const cp = (a.pays || []).find(p => p.cur);
     const payEnt = cp ? BY[cp.ref] : null;
     const payLabel = cp ? (payEnt?.isAcc ? payMediatorLabel(payEnt) : nm(cp.ref)) : '未记扣款渠道';
     const payRisk = payRiskOf(payEnt);
     const cancelTip = cancelHintOf(a, payEnt);
-    scheduled.push({ a, pl, day, paid, cnyVal, payLabel, payRisk, cancelTip });
+    const item={a,pl,day,paid:isPastMonth || (isCurMonth && day < nowD),cnyVal,payLabel,payRisk,cancelTip};
+    allBills.push(item);
+    if(day) scheduled.push(item);
+    else if(pl.cycle!=='年'||!renewalIn(a,y,Number(String(pl.renewDay).slice(0,2))-1)) unscheduled.push(item);
   }
 
   const byDay = new Map();
@@ -4103,29 +4100,30 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     const cycleStr = it.pl.cycle ? `/${it.pl.cycle}` : '';
     const isCancel = it.a.renewIntent === 'cancel';
     const intentTag = isCancel
-      ? '<span class="tag-lv orange" style="font-size:11px;padding:1px 7px">到期退订</span>'
+      ? '<span class="tag-lv orange" style="font-size:11px;padding:1px 7px">待退订</span>'
       : '';
     const riskTag = it.payRisk
       ? `<span class="tag-lv red" style="font-size:10.5px;padding:1px 6px" title="${esc(it.payRisk)}">扣款风险</span>`
       : '';
-    return `<div class="sub-row-wrap ${it.paid ? 'is-paid' : ''}">
+    return `<div class="sub-row-wrap ${view!=='list' && it.paid ? 'is-paid' : ''}">
       <button type="button" class="sub-row" data-openacc="${esc(it.a.id)}" data-drtab="rel" title="${esc(it.cancelTip)}">
         <span class="sub-row-ic" style="width:38px;height:38px">
           ${hIcon(iconKey(it.a), 38)}
         </span>
         <span class="sub-row-body">
           <span class="sub-row-title"><span>${esc(shortName(it.a))}</span>${intentTag}${riskTag}</span>
-          <span class="sub-row-sub">${esc(fmtWhen(it.day))} · ${esc(it.payLabel)}</span>
+          <span class="sub-row-sub">${esc(view==='list'||!it.day ? (it.pl.renewDay ? (it.pl.cycle==='年'?'每年 '+it.pl.renewDay:'每月 '+it.pl.renewDay.slice(-2)+' 日'):'待补日期') : fmtWhen(it.day))} · ${esc(it.payLabel)}</span>
         </span>
         <span class="sub-row-price">
           <b>${esc(priceStr)}</b>
           <span>${esc(it.pl.name || (cycleStr ? `按${it.pl.cycle}续费` : '自动续费'))}</span>
         </span>
       </button>
-      ${(!it.paid || isCancel || it.payRisk) ? `<div class="sub-row-foot">
-        ${isCancel || it.payRisk ? `<span class="sub-row-tip">${esc(isCancel ? it.cancelTip : it.payRisk)}</span>` : '<span></span>'}
-        ${!it.paid ? `<button type="button" class="sub-quick-btn ${isCancel ? 'on' : ''}" data-subtoggle="${esc(it.a.id)}" title="${isCancel ? '恢复自动续费提醒' : '标记为到期前退订并显示退订渠道'}">${isCancel ? '撤销标记' : '标记待退订'}</button>` : ''}
-      </div>` : ''}
+      <div class="sub-row-foot">
+        ${isCancel||it.payRisk?'<span class="sub-row-tip">'+esc(isCancel?it.cancelTip:it.payRisk)+'</span>':''}
+        <button type="button" class="sub-quick-btn" data-subtoggle="${esc(it.a.id)}">${isCancel?'撤销标记':'提醒我退订'}</button>
+        <button type="button" class="sub-quick-btn stop-sub" data-rk-stopsub="${esc(it.a.id)}">结束订阅</button>
+      </div>
     </div>`;
   };
 
@@ -4146,7 +4144,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const saved = receipt.reduce((sum, item) => sum + (SUB_STATE.skipped.has(item.a.id) ? item.annual : 0), 0);
   const unknown = receipt.filter(item => !item.known).length;
   const net = Math.max(0, annual - saved);
-  const view = SUB_STATE.view;
+  const view = paidAccs.length ? SUB_STATE.view : 'calendar';
   const receiptHtml = view === 'receipt' ? `<div class="cost-receipt">
     <div aria-live="polite"><span>试算后 · 每年约</span><strong>${fmtHero(net)}</strong>
     <p>每月 ${fmtHero(net / 12)}　每天 ${fmtHero(net / 365)}</p>
@@ -4168,16 +4166,16 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         </div>
         <div class="sub-list">${selDayItems.map(rowHtml).join('')}</div>
       </div>`
-    : `<div class="sub-up-head">
+    : `${scheduled.length ? `<div class="sub-up-head">
         <h3>${upcomingItems.length ? `预计扣费（${upcomingItems.length}）` : `本月排期（${paidItems.length}）`}</h3>
-        <button type="button" class="sub-sort-btn" id="subSortBtn">${SUB_STATE.sort === 'date' ? '按日期' : '按金额'}</button>
-      </div>
+        ${scheduled.length>1?`<button type="button" class="sub-sort-btn" id="subSortBtn">${SUB_STATE.sort === 'date' ? '按日期' : '按金额'}</button>`:''}
+      </div>`:''}
       <div class="sub-list">
         ${upcomingItems.length
           ? upcomingItems.map(rowHtml).join('')
           : (paidItems.length
             ? paidItems.map(rowHtml).join('')
-            : '<div class="sub-empty">这个月暂无排期扣费的订阅；点右上角「＋ 记订阅」或点开任意账号填上金额与扣款日即可同步上历。</div>')}
+            : '<div class="sub-empty">'+(paidAccs.length?'这个月没有排期。可在「全部订阅」查看其他月份和未填日期的项目。':'粘贴清单或导入表格，即可在日历上看到扣费日。')+'</div>')}
       </div>
       ${upcomingItems.length && paidItems.length ? `
         <details class="sub-fold-sec">
@@ -4186,23 +4184,14 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         </details>
       ` : ''}
       ${unscheduled.length ? `
-        <details class="sub-fold-sec">
-          <summary>未填扣款日（${unscheduled.length} 项）</summary>
-          <div class="sub-list" style="margin-top:6px">${unscheduled.map(({ a, pl }) => `<button type="button" class="sub-row" data-openacc="${esc(a.id)}" data-drtab="rel">
-            <span class="sub-row-ic">${hIcon(iconKey(a), 40)}</span>
-            <span class="sub-row-body">
-              <span class="sub-row-title">${esc(shortName(a))}</span>
-              <span class="sub-row-sub">${esc(pl.name || pl.type || '已绑卡')} · 暂未记录扣款日</span>
-            </span>
-            <span class="sub-row-price"><b>${esc(pl.price ? `${pl.currency || ''}${pl.price}` : '已绑卡')}</b><span>点击补填</span></span>
-          </button>`).join('')}</div>
-        </details>
+        <div class="sub-up-head"><h3>待补日期（${unscheduled.length}）</h3></div>
+        <div class="sub-list">${unscheduled.map(rowHtml).join('')}</div>
       ` : ''}`;
 
   return `<section class="sub-panel glass-box" id="subCalPage" aria-label="订阅">
     <div class="bill-heading"><div><span>${esc(heroSubText)}</span><strong>${esc(fmtHero(heroCny))}</strong></div>
     <button type="button" id="subAddBtn" class="btn blue">导入订阅</button>
-      <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
+      <details class="sub-tools"><summary aria-label="订阅工具"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></summary><div class="sub-bar-acts">
         <button type="button" class="sub-pill-toggle" id="subCurToggle">${SUB_STATE.currency === 'cny' ? '切 USD $' : '切 CNY ¥'}</button>
         ${paidAccs.length ? '<button type="button" class="sub-pill-toggle" id="subIcsBtn">导出日历</button>' : ''}
         <button type="button" class="sub-pill-toggle" data-assist="bill">问助手</button>
@@ -4211,16 +4200,16 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     <div class="bill-summary">${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}
     ${nextCharge?'<b>下一笔　'+nextCharge.day+' 日 · '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal?fmtHero(nextCharge.cnyVal):'')+'</b>':''}</div>
     <div class="sub-panel-body">
-      <div class="seg cost-switch">${[['calendar','日历'],['list','账单'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
-      ${view === 'receipt' ? receiptHtml : `<div class="sub-split ${view === 'list' ? 'list-only' : ''}">
-        <div class="sub-split-cal">${view === 'list' ? calInnerHtml.split('<div class="sub-dow">')[0] : `
+      <div class="seg cost-switch" ${paidAccs.length?"":"hidden"}>${[['calendar','日历'],['list','全部订阅'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
+      ${view === 'receipt' ? receiptHtml : view==='list'?'<div class="sub-list">'+allBills.map(rowHtml).join('')+'</div>':`<div class="sub-split">
+        <div class="sub-split-cal">
           <div class="sub-cal-stage">
             <div class="sub-cal-under-2" aria-hidden="true"></div>
             <div class="sub-cal-under" aria-hidden="true"></div>
             <div class="sub-rings" aria-hidden="true">${ringsHtml}</div>
             <div class="sub-cal-card sub-cal-live">${calInnerHtml}</div>
           </div>
-          <p class="sub-cal-tip">左右滑动翻月 · 点图标查看当天账单</p>`}</div>
+          <p class="sub-cal-tip">左右滑动翻月 · 点图标查看当天账单</p></div>
         <div class="sub-split-list">
           ${riskySubs.length ? `<div class="sub-risk-note">⚠ ${riskySubs.length} 笔订阅（约 ${esc(fmtHero(riskyCny))}）请核对付款方式</div>` : ''}
           <div class="sub-up">${rightListHtml}</div>
@@ -4703,7 +4692,7 @@ function renderMeView() {
     ? `<span class="demo-pill"><span>示例：${DATA === 'heavy' ? '阿杰（号多）' : '小林（号少）'}</span><button type="button" class="lk" id="meToMineBtn">切到我的档案</button></span>`
     : '';
 
-  let bodyHtml = '', filteredAccs;
+  let bodyHtml = '';
 
   if (APP.meSub === 'subs') {
     bodyHtml = renderSubscriptionsCalendarHtml(activeAccs);
@@ -4966,34 +4955,34 @@ function renderMeView() {
     </div>` : '';
 
     const nextAction = bestAction();
-    bodyHtml = `${nextAction ? `<div class="glass-box today-task"><b>今天先核对 ${esc(nm(nextAction.account))} 的备用登录</b><button class="btn sm blue" id="riskTrial">试算影响</button></div>` : ''}${radarHtml}<div class="filter-bar risk-filters">
-        <button type="button" class="pk ${RISK_STATE.filter === 'all' ? 'on' : ''}" data-rf="all">全部 ${issues.length} 件</button>
-        <button type="button" class="pk ${RISK_STATE.filter === 'red' ? 'on' : ''}" data-rf="red">马上处理 ${redIssues.length} 件</button>
-        <button type="button" class="pk ${RISK_STATE.filter === 'orange' ? 'on' : ''}" data-rf="orange">建议留意 ${orgIssues.length} 件</button>
-        <button type="button" class="pk ${RISK_STATE.filter === 'due' ? 'on' : ''}" data-rf="due">30天到期 (${due30.length})</button>
-        <button class="btn sm" data-assist="audit">助手核对</button>
+    const dueMatches=due30.filter(u=>!qL||(u.title+u.sub).toLowerCase().includes(qL));
+    bodyHtml = `<div class="review-bar">
+        <select id="riskFilter" aria-label="筛选待处理事项">${[['all','全部事项',issues.length],['red','马上处理',redIssues.length],['orange','建议留意',orgIssues.length],['due','30 天内到期',due30.length]].map(([key,label,count])=>`<option value="${key}" ${key===RISK_STATE.filter?'selected':''}>${label} · ${count}</option>`).join('')}</select>
         <input type="text" id="riskQ" value="${esc(RISK_STATE.q)}" placeholder="搜隐患关键词…">
-        <select id="homeRegionSel" aria-label="平时在哪用">${HOME_CHOICES.map(x => `<option ${(ds.home || '中国大陆') === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
-        <button type="button" class="btn sm" id="exportIcsBtn">导出日历 (.ics)</button>
       </div>
-      ${pendActive.length ? `<div class="glass-box" style="padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>⏳ ${pendActive.length} 个新导入账号待核对</b>
+      ${pendActive.length && !qL && RISK_STATE.filter==='all' ? `<details class="glass-box" style="padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <summary>核对新导入的账号（${pendActive.length}）</summary>
         ${pendActive.map(a => `<button type="button" class="pk" data-openacc="${esc(a.id)}">${esc(shortName(a))}</button>`).join('')}
         <button type="button" class="btn sm ok" id="pendAllOkBtn" style="margin-left:auto">✓ 全部标为无误</button>
-      </div>` : ''}
+      </details>` : ''}
       ${RISK_STATE.filter !== 'due' ? (shown.length ? `
         ${shown.some(x => x.lv === 'red') ? `<div class="grp-hdr" style="color:var(--red-ink)">🔴 马上处理</div><div class="glass-box risk-group">${shown.filter(x => x.lv === 'red').map(riskRowHtml).join('')}</div>` : ''}
         ${shown.some(x => x.lv === 'orange') ? `<div class="grp-hdr" style="color:var(--orange-ink)">🟠 建议留意</div><div class="glass-box risk-group">${shown.filter(x => x.lv === 'orange').map(riskRowHtml).join('')}</div>` : ''}
       ` : '<div class="glass-box" style="padding:16px;margin-bottom:12px"><span class="why">当前筛选下没有待处理隐患。</span></div>') : ''}
-      <h2 class="grp-hdr"><span>30 天内扣款与保号</span><span class="mute">${due30.length}</span></h2>
-      ${due30.length ? `<div class="due-grid">${due30.map(dueCardHtml).join('')}</div>` : '<div class="glass-box" style="padding:14px"><span class="why">未来 30 天内没有到期或保号项。</span></div>'}
-      ${archivedAccs.length ? `<details class="glass-box" style="margin-top:12px;padding:12px 16px"><summary class="why" style="cursor:pointer;font-weight:700">已封 / 已注销记录（${archivedAccs.length}）</summary><div style="display:grid;gap:8px;margin-top:10px">${archivedAccs.map(a => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>${hIcon(iconKey(a), 20)} <b>${esc(shortName(a))}</b> · <span class="why">${esc(LC_LABEL[a.lifecycle] || '归档')} ${esc(a.lifecycleDate || '')}</span></span><button type="button" class="btn sm" data-openacc="${esc(a.id)}">查看</button></div>`).join('')}</div></details>` : ''}
+      ${RISK_STATE.filter==='due'?`<h2 class="grp-hdr">30 天内扣款与保号</h2>
+      ${dueMatches.length ? `<div class="due-grid">${dueMatches.map(dueCardHtml).join('')}</div>` : '<p>没有匹配的到期项目。</p>'}` : ''}
+      <details class="review-more glass-box"><summary>备用登录、提醒与导出</summary>
+        ${nextAction ? `<div class="today-task"><b>核对 ${esc(nm(nextAction.account))} 的备用登录</b><button class="btn sm" id="riskTrial">试算影响</button></div>` : ''}${radarHtml}
+        <div class="filter-bar"><button class="btn sm" data-assist="audit">助手核对</button>
+        <select id="homeRegionSel" aria-label="平时在哪用">${HOME_CHOICES.map(x => `<option ${(ds.home || '中国大陆') === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        <button type="button" class="btn sm" id="exportIcsBtn">导出日历</button></div>
+      </details>
       ${dismissedCnt ? `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px" class="why"><span>已隐藏 ${dismissedCnt} 条忽略提醒</span><button type="button" class="lk" id="restoreDismissedBtn">恢复全部提醒</button></div>` : ''}`;
   } else {
     // sub === 'table' (费用与手机卡 / 清单盘点)
     const qL = TBL_STATE.q.trim().toLowerCase();
     const matchEnt = e => !qL || `${labelOf(e)} ${e.loginName || ''} ${e.sub || ''} ${(e.svc || []).join(' ')} ${e.note || ''}`.toLowerCase().includes(qL);
-    const subNav = [['login', '账号总表'], ['spend', '订阅支出'], ['bases', '底层资产'], ['archived', `归档 (${archivedAccs.length})`]];
+    const subNav = [['login', '账号总表'], ['bases', '设备与资源'], ['archived', `归档 (${archivedAccs.length})`]];
 
     let tblHtml = '';
     if (TBL_STATE.sub === 'login') {
@@ -5003,12 +4992,9 @@ function renderMeView() {
         const recs = (a.recIds || []).map(nm).join('、') || '未记录';
         return `<tr class="ar" data-openacc="${esc(a.id)}"><td>${hIcon(iconKey(a), 22)} <b>${esc(shortName(a))}</b></td><td>${esc(a.loginName || '—')}</td><td>${esc(lps)}</td><td>${esc(recs)}</td><td>${esc(a.netId ? nm(a.netId) : '直连')}</td></tr>`;
       }).join('')}</tbody></table></div>`;
-    } else if (TBL_STATE.sub === 'spend') {
-      filteredAccs = activeAccs.filter(a => (TBL_STATE.region === 'all' || a.region === TBL_STATE.region) && matchEnt(a));
-      tblHtml = renderSubscriptionsCalendarHtml(filteredAccs);
     } else if (TBL_STATE.sub === 'bases') {
       const list = (ds.bases || []).filter(matchEnt);
-      tblHtml = `<div class="glass-box tbl-wrap"><table class="data-tbl"><thead><tr><th>类型</th><th>名称</th><th>尾号 / 说明</th><th>连着几个号</th><th>状态</th></tr></thead><tbody>${list.map(b => {
+      tblHtml = `<div class="glass-box tbl-wrap"><table class="data-tbl resources"><thead><tr><th>类型</th><th>名称</th><th>尾号 / 说明</th><th>连着几个号</th><th>状态</th></tr></thead><tbody>${list.map(b => {
         const cnt = new Set((OUT[b.id] || []).filter(e => BY[e.b]?.isAcc).map(e=>e.b)).size;
         const stTag = b.attrs?.retired || b.status === 'bad' ? '<span class="tag-lv red">已停用</span>' : b.status === 'warn' ? '<span class="tag-lv orange">留意</span>' : '<span class="tag-lv ok">正常</span>';
         return `<tr class="ar" data-openacc="${esc(b.id)}"><td>${esc(CATS[b.cat] || b.cat)}</td><td>${hIcon(iconKey(b), 22)} <b>${esc(b.name)}</b></td><td>${esc(b.sub || b.note || '—')}</td><td>${cnt}</td><td>${stTag}</td></tr>`;
@@ -5029,10 +5015,10 @@ function renderMeView() {
 
     if (tblHtml.includes('<tbody></tbody>')) tblHtml = '<div class="glass-box tbl-empty">没有符合条件的记录</div>';
     const lts = TBL_STATE.sub === 'bases' ? (ds.localTools || []).filter(matchEnt) : [];
-    bodyHtml = `<div class="filter-bar">
-        <div class="seg">${subNav.map(([k, v]) => `<button type="button" class="${TBL_STATE.sub === k ? 'on' : ''}" data-tsub="${k}">${v}</button>`).join('')}</div>
+    bodyHtml = `<div class="inventory-bar">
+        <select id="inventory" aria-label="资产类别">${subNav.map(([k,v])=>`<option value="${k}" ${TBL_STATE.sub===k?'selected':''}>${v}</option>`).join('')}</select>
         <input type="search" aria-label="搜索资产" id="tblQ" value="${esc(TBL_STATE.q)}" placeholder="搜账号、卡尾号或备注…">
-        ${['login', 'spend'].includes(TBL_STATE.sub) ? `<div class="seg">${Object.entries(REG).map(([k, v]) => `<button type="button" class="${TBL_STATE.region === k ? 'on' : ''}" data-treg="${k}">${v}</button>`).join('')}</div>` : ''}
+        ${TBL_STATE.sub==='login'?`<select id="inventoryRegion" aria-label="账号地区">${Object.entries(REG).map(([k,v])=>`<option value="${k}" ${TBL_STATE.region===k?'selected':''}>${v}</option>`).join('')}</select>`:''}
       </div>
       ${tblHtml}
       ${lts.length ? `<div class="grp-hdr" style="margin-top:16px"><span>🧰 纯本地工具（不连账号，只记装哪台电脑）</span></div>
@@ -5064,7 +5050,22 @@ function renderMeView() {
     openAccountDrawer(el.dataset.openacc, el.dataset.drtab || 'rel');
     if (el.closest('#subCalPage')) document.getElementById('drPlanType')?.scrollIntoView({ block:'center' });
   });
-
+  root.querySelectorAll('[data-rk-stopsub]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.rkStopsub, original=CUR;
+    sheet29(`<h3>结束 ${esc(nm(id))} 的订阅？</h3>
+      <p>只移除本地费用设置、排期和提醒，保留账号和关联。实际扣费请在原购买平台关闭。</p>
+      <button class="btn blue" id="stopLocal">确认结束本地订阅</button> <button class="btn" id="keepLocal">取消</button>`,body=>{
+      body.querySelector('#keepLocal').onclick=closeSheet29;
+      body.querySelector('#stopLocal').onclick=()=>{
+        if(CUR!==original)return showToast('档案已变化，请重试');
+        if(commit(`${nm(id)} 已结束本地订阅`,d=>{
+          const a=findAccRaw(d,id);
+          a.plan={type:'免费'};
+          a.renewIntent='auto';
+        })) closeSheet29();
+      };
+    });
+  });
   if (APP.meSub === 'accs' || APP.meSub === 'subs') {
     if (APP.meSub === 'subs') return bindSubscriptionsCalendar(root, activeAccs);
     const filters = root.querySelector('#accountFilters');
@@ -5103,7 +5104,7 @@ function renderMeView() {
       else RISK_STATE.expanded.delete(k);
       row.setAttribute('aria-expanded', String(open));
     });
-    root.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { RISK_STATE.filter = b.dataset.rf; renderMeView(); });
+    root.querySelector('#riskFilter').onchange=e=>{RISK_STATE.filter=e.target.value;renderMeView()};
     root.querySelectorAll('[data-radar-sim]').forEach(b => b.onclick = () => {
       const ent = BY[b.dataset.radarSim];
       if (!ent) return;
@@ -5151,12 +5152,11 @@ function renderMeView() {
     root.querySelectorAll('[data-rk-fix]').forEach(b => b.onclick = () => { const f = hardFixes[+b.dataset.rkFix]; if (f) openFixDialog(f); });
     root.querySelectorAll('[data-rk-bump]').forEach(b => b.onclick = () => { const nxt = addDays(today(), 180); commit(`${nm(b.dataset.rkBump)} 保号延至 ${nxt}`, d => { const fb = findBaseRaw(d, b.dataset.rkBump); if (fb) (fb.attrs = fb.attrs || {}).nextKeepalive = nxt; }); });
     root.querySelectorAll('[data-rk-cancel]').forEach(b => b.onclick = () => commit(`${nm(b.dataset.rkCancel)} 标为到期前退订`, d => { const a = findAccRaw(d, b.dataset.rkCancel); if (a) a.renewIntent = 'cancel'; }));
-    root.querySelectorAll('[data-rk-stopsub]').forEach(b => b.onclick = () => commit(`${nm(b.dataset.rkStopsub)} 已退订`, d => { const a = findAccRaw(d, b.dataset.rkStopsub); if (a) { a.plan = { type: '免费' }; a.renewIntent = 'none'; } }));
     root.querySelectorAll('[data-rk-mute]').forEach(b => b.onclick = () => commit(`${nm(b.dataset.rkMute)} 不再提醒`, d => { const a = findAccRaw(d, b.dataset.rkMute); if (a) a.muteReminder = true; }));
   } else {
-    if (TBL_STATE.sub === 'spend') bindSubscriptionsCalendar(root, filteredAccs);
-    root.querySelectorAll('[data-tsub]').forEach(b => b.onclick = () => { TBL_STATE.sub = b.dataset.tsub; renderMeView(); });
-    root.querySelectorAll('[data-treg]').forEach(b => b.onclick = () => { TBL_STATE.region = b.dataset.treg; renderMeView(); });
+    root.querySelector('#inventory').onchange=e=>{TBL_STATE.sub=e.target.value;TBL_STATE.q='';renderMeView()};
+    const region=root.querySelector('#inventoryRegion');
+    if(region)region.onchange=e=>{TBL_STATE.region=e.target.value;renderMeView()};
     root.querySelectorAll('[data-dellt]').forEach(b => b.onclick = () => commit('移除本地工具', d => { d.localTools = (d.localTools || []).filter(x => x.id !== b.dataset.dellt); }));
     const tq = document.getElementById('tblQ');
     if (tq) {
@@ -5935,7 +5935,7 @@ function drawFocusSvg(svg) {
         d='M'+x1+' '+y1+' V'+fork+' H'+lane+' V'+join+' H'+x2+' V'+y2;
       }
     }
-    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#749ccc':'#9baebf')+'" stroke-linejoin="round" stroke-width="'+(direct?2:1.6)+'" fill="none"/>';
+    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+edgeColor(e)+'" opacity="'+(direct?.84:.66)+'" stroke-linejoin="round" stroke-width="'+(direct?2:1.6)+'" fill="none"/>';
   }
   for (const [id,[x,y]] of pos) {
     const n=BY[id], main=id===cid, s=main?48:36, number=iconNumbers.get(id);
@@ -6082,7 +6082,7 @@ function renderInspectorHtml() {
   const inspLoginCands = caps ? caps.filterLoginCands(ENT.filter(x => x.id !== n.id && (x.isIdp || ['phone', 'otp', 'mail', 'dev', 'ext'].includes(x.col)))) : [];
   const inspRecCands = caps ? caps.filterRecoveryCands(ENT.filter(x => x.id !== n.id && (x.isIdp || ['phone', 'otp', 'mail', 'id', 'ext'].includes(x.col)))) : [];
 
-  return `<div style="display:flex;align-items:center;gap:10px">
+  return `<div class="inspector-title" style="display:flex;align-items:center;gap:10px">
       ${hIcon(iconKey(n), 32)}
       <div style="min-width:0;flex:1">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:16px">${esc(shortName(n))}</b>${rst ? `<span class="tag-lv ${rst.cls}">${esc(rst.label.split(' · ')[0])}</span>` : ''}</div>
@@ -6093,7 +6093,7 @@ function renderInspectorHtml() {
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="btn sm blue" id="inspFocusBtn">${G.mode === 'mm' && G.center === n.id ? '看全局' : '🎯 聚焦'}</button>
       <button type="button" class="btn sm" id="inspDrawerBtn">全部编辑 →</button>
-      <button type="button" class="btn sm ghost" id="inspMoreBtn">⋯</button>
+      <button type="button" class="btn sm ghost" id="inspMoreBtn" aria-label="更多账号操作">⋯</button>
     </div>
     ${n.isAcc ? `
       <div class="field-blk">
@@ -7371,8 +7371,10 @@ routes.onpointerdown=e=>{
   if(!e.isPrimary || e.button) return;
   const r=routes.getBoundingClientRect(), unit=(r.width-8)/3;
   updateLiquidLens(unit,r.height-8);
+  const start=(e.clientX-r.left-4)/unit-.5;
+  const offset=start-Math.max(0,Math.min(2,Math.round(start)));
   const move=ev=>{
-    const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5));
+    const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5-offset));
     routes.style.setProperty('--route',x*100+'%');
     pages.forEach((b,i)=>b.classList.toggle('route-target',Math.round(x)===i));
     return pages[Math.round(x)];
@@ -7381,12 +7383,12 @@ routes.onpointerdown=e=>{
   routes.classList.add('tracking');
   move(e);
   routes.onpointermove=move;
-  routes.onlostpointercapture=routes.onpointerup=ev=>{
+  routes.onpointercancel=routes.onlostpointercapture=routes.onpointerup=ev=>{
     const target=move(ev);
     routes.classList.remove('tracking');
     routes.style.removeProperty('--route');
     target.classList.remove('route-target');
-    routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
+    routes.onpointercancel=routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
     if(ev.type==='pointerup' && ev.clientY>=r.top-20 && ev.clientY<=r.bottom+20) switchMainTab(target.dataset.tab);
   };
 };
@@ -7396,6 +7398,7 @@ const _dswSel = document.getElementById('dswSel');
 _dswSel.onchange = e => useData(e.target.value);
 enhanceGlassSelect(_dswSel, '切换档案');
 document.getElementById('addBtn').onclick = () => {
+  if(APP.tab==='me' && APP.meSub==='subs')return importSubscriptions();
   if (['heavy', 'light'].includes(DATA)) useData('mine');
   openAddDialog();
 };
@@ -7488,7 +7491,7 @@ renderMeView = function () {
     <div><span>在用账号</span><strong>${accs.length}</strong></div>
     <button id="reviewNow"><span>需核对账号</span><strong>${review}</strong></button>
     <button id="dueSoon"><span>7 天内续费</span><strong>${soon}</strong></button></section>`);
-  root.querySelector('#reviewNow').onclick=()=>{APP.meSub='risks';renderMeView()};
+  root.querySelector('#reviewNow').onclick=()=>{RISK_STATE.q='';RISK_STATE.filter='all';APP.meSub='risks';renderMeView()};
   root.querySelector('#dueSoon').onclick=()=>switchMainTab('subs');
 };
 

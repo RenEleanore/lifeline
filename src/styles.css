@@ -401,21 +401,25 @@ label.tog {
 #navTabs {position:fixed;left:50%;translate:-50% 0;top:calc(var(--safe-top) + 5px);width:min(360px,42vw);height:46px;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;isolation:isolate;z-index:75;touch-action:none;user-select:none;border-radius:32px;background:color-mix(in srgb,var(--sub) 8%,transparent)}
 #navTabs button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;font-size:14px;font-weight:650;border:none;background:transparent;color:var(--sub);padding:0;border-radius:32px;touch-action:none}
 #navTabs button.on {color:var(--accent)}
-.route-light{pointer-events:none;position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:28px;background:var(--glass-card);box-shadow:inset 0 1px 1px #ffffff8c,0 2px 9px #1835541a;z-index:-1;translate:var(--route,100%) 0;transition:translate .32s cubic-bezier(.2,.86,.26,1.08),scale .2s}
+.route-light{pointer-events:none;position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:999px;background:linear-gradient(155deg,#ffffff57,transparent 60%),color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 0 1px 1px #ffffffbc,inset 0 -1px 2px #30679718,0 2px 6px #153d661c;translate:var(--route,100%) 0;transition:translate .39s cubic-bezier(.18,.84,.25,1.09),scale .38s cubic-bezier(.16,.9,.25,1.38),box-shadow .25s}
 #navTabs:has([data-tab=me].on){--route:0%}
 #navTabs:has([data-tab=subs].on){--route:200%}
 #navTabs:not(:has(.on)) .route-light{opacity:0}
-#navTabs.tracking .route-light{transition:scale .2s;scale:1.04 1.1;opacity:1;backdrop-filter:url(#lf-lens)}
+#navTabs.tracking .route-light{transition:scale .2s,box-shadow .2s;scale:1.10 1.19;opacity:1;backdrop-filter:url(#lf-lens);box-shadow:inset 1px 1px 2px #fffd,inset -1px -2px 3px #fff8,0 5px 17px #183a6129}
 #navTabs.tracking .route-target{color:var(--accent)}
 @media(max-width:899px){
  #mast .quick-add span{display:none}
- #navTabs {top:auto;bottom:calc(10px + var(--safe-bottom));width:min(348px,calc(100vw - 30px));height:60px;background:color-mix(in srgb,var(--glass-card) 86%,transparent);backdrop-filter:blur(22px) saturate(155%);box-shadow:inset 0 1px 1px #fff8,0 6px 26px #142c4e24}
+ #navTabs {top:auto;bottom:calc(14px + var(--safe-bottom));width:min(272px,calc(100vw - 32px));height:62px;background:none}
+ #navTabs::before{content:'';position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--glass-card) 73%,transparent);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 1px #fffa,0 4px 18px #142c4e20;pointer-events:none}
  #navTabs button {flex-direction:column;gap:3px;font-size:12px}
- #navTabs .route-light{background:var(--blue-bg)}
  body:has(dialog[open]) #navTabs {opacity:0;pointer-events:none}
 }
 @media(min-width:900px){main.main{padding:calc(var(--topbar-height) + 20px) clamp(20px,3vw,54px) 28px!important}}
-@media(prefers-reduced-motion:reduce){.route-light{transition:none}}
+@media(prefers-reduced-motion:reduce){#navTabs .route-light,#navTabs.tracking .route-light{transition:none;scale:1}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#navTabs::before{background:var(--glass-card)}#navTabs.tracking .route-light{backdrop-filter:none}}
+#navTabs button:focus:not(:focus-visible){outline:none}
+#navTabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#tools #addBtn svg{display:block;stroke:currentColor;stroke-width:2.4;width:21px;height:21px}
 main.main {
   margin-left:0;
   padding: 12px 18px 28px;
@@ -3760,7 +3764,6 @@ html[data-theme="dark"] .sub-day-more {
 }
 .sub-quick-btn {
   flex: none;
-  margin-left: auto;
   height: 27px;
   padding: 0 11px;
   border-radius: 999px;
@@ -3934,8 +3937,6 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 #g[data-detail="icons"] .gnode>text {font-size:17px;font-weight:650}
 #g[data-detail="detail"] .gnode>rect {filter:drop-shadow(0 4px 6px #10294119)}
 #g[data-detail="overview"] path[data-ea]:not(.edge-hit) {vector-effect:non-scaling-stroke;stroke-width:1.35;opacity:.74}
-#vGraph:not(.simulating) #g[data-detail="overview"] .map-lines:has([data-trace="all"]) {opacity:.38}
-#vGraph:not(.simulating) #g[data-detail="overview"] path[data-trace="all"]:not(.edge-hit) {stroke:var(--sub);stroke-dasharray:none;opacity:1}
 #vGraph.following #mapNote:has(#closeMapTip) {padding-right:36px!important}
 #vGraph.following #closeMapTip {top:50%;transform:translateY(-50%)}
 @media(max-width:899px){
@@ -3947,10 +3948,11 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
   #vGraph:not(.following) #g[data-detail="overview"] .gnode.is-dim {opacity:.16}
 }
 #vGraph:not(.simulating) #g path[data-trace="dim"] {visibility:hidden}
-#vGraph:not(.simulating) #g path[data-trace="active"]:not(.edge-hit) {stroke:var(--accent);stroke-width:2.2;vector-effect:non-scaling-stroke;opacity:1}
+#vGraph:not(.simulating) #g path[data-trace="active"]:not(.edge-hit) {stroke-width:2.2;vector-effect:non-scaling-stroke;opacity:1}
 #g[data-detail="overview"] .gnode .node-mini {stroke-linejoin:round}
 #g[data-detail="overview"] .node-mini>rect:first-child {stroke-width:4}
-#mapNote:has(#closeMapTip) {padding-inline:38px}
+#mapNote:has(#closeMapTip){padding-inline:38px;max-width:calc(100% - 96px)}
+#vGraph #closeMapTip{top:2px;right:2px;display:grid;place-items:center;padding:0}
 #closeMapTip,#clearMapPick {position:absolute;z-index:1;right:2px;top:2px;width:36px;height:36px;border:0;background:transparent;font:22px/1 system-ui;color:var(--sub);cursor:pointer}
 #clearMapPick {display:none}
 #vGraph.simulating #g .gnode {opacity:1!important}
@@ -4005,8 +4007,6 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .sub-cal-under-stay {position:absolute;inset:14px 0 0;z-index:3;pointer-events:none}
 .sub-cal-nav button {min-width:38px;min-height:38px}
 .cost-switch {margin:0 0 18px}
-.sub-split.list-only {display:block}
-.sub-split.list-only .sub-split-cal {max-width:none}
 .cost-receipt {display:grid;grid-template-columns:1fr 1.5fr;gap:22px;align-items:start}
 .cost-receipt>div:first-child {padding:24px;border-radius:22px;background:linear-gradient(150deg,var(--blue-bg),var(--lg-well));line-height:1.6}
 .cost-receipt strong {display:block;font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;overflow-wrap:anywhere}
@@ -4090,8 +4090,6 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .chain-name {paint-order:stroke;stroke:var(--glass-card);stroke-width:4px;stroke-linejoin:round}
 .chain-node:is(.cut,.affected,.spared) .chain-ring {stroke:var(--impact);stroke-width:4px}
 .chain-node:focus-visible .chain-ring {stroke:var(--accent)}
-#g path[data-ea][data-trace="all"]:not(.edge-hit,.cut,.spared){stroke:#819aba}
-#g path[data-ea][data-trace="active"]:not(.edge-hit,.cut,.spared){stroke:var(--accent)}
 #mapLink {touch-action:none;user-select:none}
 .link-ghost {stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none;stroke-dasharray:6 4}
 .link-hover {filter:drop-shadow(0 0 6px var(--accent))}
@@ -4132,17 +4130,48 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .overview{padding:18px 0;border:1px solid var(--line);border-radius:22px;background:var(--glass-card);margin:0 0 14px}
 .overview>*{display:grid;justify-items:start;gap:6px;flex:1;padding:0 5%;color:var(--ink);font:inherit;background:none;border:none}
 .overview button{cursor:pointer;border-left:1px solid var(--line)}
-.overview span,.bill-heading span,.bill-summary,.bill-start p{font-size:13px;color:var(--sub)}
+.overview span,.bill-heading span,.bill-summary{font-size:13px;color:var(--sub)}
 .overview strong,.bill-heading strong{display:block;font-size:clamp(23px,4vw,32px);line-height:1.16;letter-spacing:-.03em}
 .overview button strong{color:var(--accent)}
 .bill-heading>div{margin-right:auto}
-.bill-heading strong{margin-top:5px}
-.bill-summary{flex-wrap:wrap;justify-content:space-between;margin:10px 0 18px;gap:6px}
-.bill-summary b{font-weight:600;color:var(--ink)}
-.bill-start{max-width:700px;text-align:center;margin:6vh auto;padding:42px 16px;border-radius:26px}
-.bill-start h2{font-size:22px;margin:0}
-.bill-start p{margin:12px 0 24px}
-.bill-start button{margin:3px}
+.bill-heading span{font-size:clamp(14px,3vw,17px);font-weight:550}
+.bill-heading strong{font-size:clamp(29px,7vw,40px);margin-top:3px;font-variant-numeric:tabular-nums}
+.bill-heading #subAddBtn{flex:none;font-size:14px;padding:0 13px;min-height:38px}
+#subCalPage .sub-tools summary{line-height:1;box-sizing:border-box;margin:0;padding:0!important}
+.bill-summary{flex-wrap:wrap;justify-content:space-between;margin:4px 0 8px;gap:4px}
+.bill-summary b{font-weight:500}
+#subCalPage .cost-switch[hidden]{display:none}
+#subCalPage .sub-up:has(.sub-empty){margin-top:0}
+#subCalPage .sub-empty{padding:8px 4px;font-size:13px}
+#subCalPage .sub-risk-note{background:var(--orange-bg);color:var(--orange-ink)}
+#subCalPage .sub-row-foot{padding:0;justify-content:flex-end;gap:6px}
+#subCalPage .sub-quick-btn{min-height:36px;font-size:13px}
+#subCalPage .stop-sub{color:var(--accent)}
+#subCalPage .sub-row-wrap.is-paid{opacity:1}
+.review-bar,.inventory-bar{display:flex;align-items:center;margin-bottom:14px;gap:8px}
+#vMe :is(.review-bar,.inventory-bar)>*{width:auto;min-width:0;height:40px;font-size:14px}
+#vMe :is(.review-bar,.inventory-bar) input{flex:1}
+#vMe :is(.review-bar,.inventory-bar) select{padding-inline:9px;max-width:42%}
+#vMe .review-more{margin:16px 0;padding:14px;font-size:14px}
+#vMe .review-more summary{cursor:pointer;font-weight:600}
+#vMe .review-more[open] summary{margin-bottom:14px}
+@media(max-width:899px){
+  #vMe .data-tbl.resources tbody{display:grid;gap:0}
+  #vMe .data-tbl.resources tr{margin:0;border-radius:0;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+  #vMe .resources td:nth-child(2){grid-area:1/1;margin:0}
+  #vMe .resources td:nth-child(5){grid-area:1/2;justify-self:end}
+  #vMe .resources td:nth-child(3){grid-area:2/1;color:var(--sub)}
+  #vMe .resources td:nth-child(4){grid-area:2/2;color:var(--sub);justify-self:end;gap:4px}
+  #vMe .resources td:after,#vMe .resources td:not(:nth-child(4)):before{display:none!important}
+  #vMe .resources td:first-child{display:none}
+  #vMe .resources tr:first-child{border-radius:18px 18px 0 0}
+  #vMe .resources tr:last-child{border-radius:0 0 18px 18px}
+  #vMe .resources tr:only-child{border-radius:18px}
+  #vMe .resources td:nth-child(4):before{content:'关联账号'!important;min-width:0!important}
+  #vGraph.expanded .inspector{overflow:hidden}
+  #vGraph.expanded .node-details{min-height:0;overflow:auto;overscroll-behavior:contain}
+  #vGraph .inspector-title,#vGraph .inspector #inspFocusBtn,#vGraph .inspector #inspDrawerBtn{display:none}
+}
 #billText{display:block;width:100%;border:1px solid var(--line);background:var(--blue-bg);color:var(--ink);padding:12px;border-radius:16px;font:inherit;line-height:1.6}
 .bill-file{display:flex;flex-wrap:wrap;font-weight:600;gap:10px;align-items:center;margin:16px 0;font-size:14px}
 .bill-file input{max-width:100%}

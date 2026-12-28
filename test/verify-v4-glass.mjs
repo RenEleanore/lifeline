@@ -339,6 +339,13 @@ try {
   await open('index.html',418,889,true,'?bills=418');
   await evaluate(()=>{localStorage.setItem('lf27.subCollapsed','1');let a=window.__LF_V27__;a.useData('mine');document.querySelector('[data-tab="subs"]').click()});
   await screenshot('empty418.png');
+  assert.ok(await evaluate(()=>!!document.querySelector('.sub-cal-live .sub-grid')),'Empty calendar');
+  await delay(400);
+  assert.ok(await evaluate(()=>{
+    const r=document.querySelector('.route-light').getBoundingClientRect(),t=document.querySelector('#navTabs .on').getBoundingClientRect();
+    const add=getComputedStyle(document.querySelector('#addBtn'));
+    return Math.abs(r.x-t.x)<1 && Math.abs(r.y-t.y)<1 && add.backgroundColor!==add.color && add.backgroundColor!=='rgba(0, 0, 0, 0)';
+  }),'Rightmost tab aligned and add button visible');
   await evaluate(()=>{document.querySelector('#subAddBtn').click();let x=document.querySelector('#billText');x.value='Netflix ¥45 每月 15日\nChatGPT $20 月 8日\n云盘 98 年 12-03\nNetflix ¥45 每月 15日';x.dispatchEvent(new Event('input'))});
   await screenshot('import418.png');
   assert.equal(await evaluate(()=>document.querySelectorAll('#billPreview input:checked').length),3);
@@ -348,6 +355,13 @@ try {
 
   assert.equal(await evaluate(()=>document.querySelector('#navTabs').getBoundingClientRect().height>30),true);
   assert.deepEqual(await evaluate(()=>window.__LF_V27__.CUR.accs.map(a=>a.plan.cycle)),['月','月','年']);
+  const totalBefore=await evaluate(()=>document.querySelector('.bill-heading strong').textContent);
+  await evaluate(()=>{document.querySelector('[data-cost="list"]').click();document.querySelector('[data-rk-stopsub]').click();document.querySelector('#stopLocal').click()});
+  await delay(380);
+  assert.deepEqual(await evaluate(()=>[window.__LF_V27__.CUR.accs.length,document.querySelectorAll('[data-rk-stopsub]').length]),[3,2]);
+  assert.notEqual(await evaluate(()=>document.querySelector('.bill-heading strong').textContent),totalBefore);
+  await evaluate(()=>{window.__LF_V27__.undoLast();document.querySelector('[data-cost="calendar"]').click()});
+  assert.equal(await evaluate(()=>document.querySelector('.bill-heading strong').textContent),totalBefore);
   await evaluate(()=>{
     document.getElementById('mobMoreBtn').click();
     document.querySelector('#subAddBtn').click();
@@ -462,6 +476,7 @@ try {
   }),[0,'',4,['Gemini','Gmail']]);
   await evaluate(()=>{document.querySelector('#closeMapTip').click();document.querySelector('[data-gm="full"]').click()});
   await screenshot('442-full.png');
+  assert.ok(await evaluate(()=>new Set([...document.querySelectorAll('#g path[data-trace="all"]:not(.edge-hit)')].map(p=>getComputedStyle(p).stroke)).size>=4),'Keep relation colors at overview zoom');
   assert.deepEqual(await evaluate(() => {
     const icon = id => document.querySelector('#g [data-gid="'+id+'"] .node-mini [data-icon]')?.dataset.icon;
     return ['gk','x1','qq','wx','hf','owner','codes','nA','cm','store:g3','store:ap2'].map(icon);
@@ -506,7 +521,7 @@ try {
     el('accDrawer').close(); app.undoLast();
     return blocked && saved;
   }), 'Reject invalid schedules and support month-end entry');
-  await evaluate(()=>{document.querySelector('[data-tsub="bases"]').click();document.querySelector('#tblQ').value='6610';document.querySelector('#tblQ').dispatchEvent(new Event('input'))});
+  await evaluate(()=>{const inv=document.querySelector('#inventory');inv.value='bases';inv.dispatchEvent(new Event('change'));document.querySelector('#tblQ').value='6610';document.querySelector('#tblQ').dispatchEvent(new Event('input'))});
   await screenshot('442-search.png',300);
   assert.ok(await evaluate(()=>document.querySelector('.data-tbl tbody')?.textContent.includes('6610')),'Search by phone suffix');
   await evaluate(()=>{window.__LF_V27__.TBL_STATE.sub='login';window.__LF_V27__.TBL_STATE.q=''});
