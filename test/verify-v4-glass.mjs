@@ -384,13 +384,13 @@ try {
   for(const tab of ['me','drill','graph','help']){
     await evaluate(tab=>{window.__LF_V27__.switchMainTab(tab);scrollTo(0,0)},tab);
     await screenshot('442-'+tab+'.png',600);
-    assert.ok(await evaluate(()=>{
+    assert.ok(await evaluate(tab=>{
       const nav = document.querySelector('#navTabs');
       const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width/2;
       return document.documentElement.scrollWidth<=innerWidth &&
         document.querySelector('button.dsw-sel').offsetWidth===40 &&
-        Math.abs(center(nav.querySelector('.nav-tab.on'))-center(nav.querySelector('.lg-thumb')))<2;
-    }), 'Mobile layout and dock alignment: '+tab);
+        (!["me","graph"].includes(tab) ? !nav.querySelector(".on") : Math.abs(center(nav.querySelector('.nav-tab.on'))-center(nav.querySelector('.lg-thumb')))<2);
+    },tab), 'Mobile layout and dock alignment: '+tab);
   }
   await evaluate(()=>{window.__LF_V27__.switchMainTab('graph'); document.querySelector('[data-gm="full"]').click()});
   await screenshot('442-tip.png');
@@ -428,10 +428,16 @@ try {
   await evaluate(()=>document.querySelector('#g [data-gid="cm"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
   await screenshot('442-trace.png');
   assert.ok(await evaluate(()=>{
-    const panel = document.querySelector('#vGraph .inspector').getBoundingClientRect();
-    return [...document.querySelectorAll('#g .node-mini>rect:first-child')].every(icon=>icon.getBoundingClientRect().bottom<panel.top);
-  }), 'Fitted icons must clear the action panel');
-  assert.ok(await evaluate(()=>getComputedStyle(document.querySelector('#g path[data-trace="dim"]')).visibility==='hidden'));
+    const app=window.__LF_V27__, nodes=[...document.querySelectorAll('#g [data-gid]')].map(el=>el.dataset.gid);
+    const direct=app.EDGES.filter(e=>e.a==='cm'||e.b==='cm').map(e=>e.a==='cm'?e.b:e.a);
+    return app.G.mode==='mm' && nodes.length>new Set(direct).size+1 && direct.every(id=>nodes.includes(id)) && new Set(nodes).size===nodes.length;
+  }), 'One tap shows every direct dependency and follows the chain beyond one hop');
+  assert.ok(await evaluate(()=>{
+    const view=document.querySelector('#g').getAttribute('viewBox');
+    document.querySelector('#g [data-gid="g1"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    document.querySelector('#traceBack').click();
+    return document.querySelector('#g').getAttribute('viewBox')===view && window.__LF_V27__.G.center==='cm';
+  }),'Back restores the previous chain and zoom');
   await evaluate(()=>{document.querySelector('#clearMapPick').click();localStorage.removeItem('lf27.mapTips');document.querySelector('button.dsw-sel').click()});
   await screenshot('442-avatar.png',500);
   await evaluate(()=>{
@@ -516,7 +522,7 @@ try {
 
   // 2. Verify no black focus outline on clicking nav / seg buttons
   const focusCheck = await evaluate(() => {
-    const navBtn = document.querySelector('.nav-tab[data-tab="kb"]');
+    const navBtn = document.querySelector('.nav-tab[data-tab="me"]');
     navBtn.focus();
     const navOutline = getComputedStyle(navBtn).outlineStyle;
     const navOutlineWidth = getComputedStyle(navBtn).outlineWidth;
@@ -684,7 +690,7 @@ try {
   await touch('touchEnd');
   assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Release commits the nearest tab');
   await screenshot('390-dock-3-release.png');
-  await click('[data-mesub="subs"]');
+  await click('[data-tab="subs"]');
   await screenshot('390-subscriptions.png',420);
   const month = () => evaluate(() => document.querySelector('.sub-cal-live .sub-cal-ym').textContent);
   const initial = await month();
@@ -719,7 +725,27 @@ try {
     return [different,total === cost(),before === JSON.stringify(window.__LF_V27__.CUR)];
   }),[true,true,true]);
   await screenshot('390-receipt.png');
+  await click('[data-tab="me"]');
+  await click('[data-openacc="g1"]');
+  await delay(650);
+  const account=await evaluate(()=>window.__LF_V27__.DRAWER.id);
+  await touch('touchStart',{x:245,y:280});
+  await touch('touchMove',{x:108,y:280});
+  await touch('touchEnd');
+  await delay(240);
+  assert.notEqual(await evaluate(()=>window.__LF_V27__.DRAWER.id),account,'Swipe between visible accounts');
+  await click('#drTrace');
+  await click('#cmdKBtn');
+  await evaluate(()=>{const input=document.querySelector('#cmdInp');input.value='Google';input.dispatchEvent(new Event('input'))});
+  assert.ok(await evaluate(()=>['[data-cmdacc="g1"]','[data-cmdplat]','[data-bill="true"]'].every(s=>document.querySelector(s))));
+  await click('[data-cmdacc="g1"]');
+  await screenshot('390-google-chain.png');
+  await click('.zoom-tools summary');
+  await click('#zin');
+  await click('#zfit');
+  await click('[data-gm="full"]');
   await evaluate(() => { const app=window.__LF_V27__; app.useData('heavy'); app.switchMainTab('graph'); });
+  await delay(320);
   await screenshot('390-overview.png');
   assert.equal(await evaluate(() => {
     const bar = document.querySelector('.g-bar');
@@ -730,13 +756,23 @@ try {
     const edges = window.__LF_V27__.EDGES;
     return [paths.length > 1,paths.every(p => edges.some(e => e.a === p.dataset.ea && e.b === p.dataset.eb && e.k === p.dataset.rel))];
   }),[true,true]);
-  await touch('touchStart',await point('#g [data-gid="cm"]'));
+  const cmPoint = await point('#g [data-gid="cm"]');
+  assert.equal(await evaluate(pt=>document.elementFromPoint(pt.x,pt.y)?.closest('[data-gid]')?.dataset.gid,cmPoint),'cm');
+  await touch('touchStart',cmPoint);
   await touch('touchEnd');
-  await delay(180);
+  await delay(400);
   await screenshot('390-selected.png');
+  const linkStart=await point('#mapLink'), linkEnd=await point('#g [data-gid="g1"]');
+  await touch('touchStart',linkStart);
+  await touch('touchMove',{x:linkStart.x,y:linkStart.y-40});
+  await touch('touchMove',linkEnd);
+  await touch('touchEnd');
+  await delay(130);
+  assert.ok(await evaluate(()=>!!document.querySelector('#mapNote [data-remove]')), 'Drag to inspect existing relation');
+  await click('#relEnd');
   await evaluate(() => document.getElementById('gSimulate').click());
   await screenshot('390-impact.png');
-  await evaluate(() => document.getElementById('mapFocus').click());
+  assert.equal(await evaluate(()=>window.__LF_V27__.G.mode),'mm');
   await screenshot('390-focused.png');
   assert.deepEqual(await evaluate(() => {
     const app = window.__LF_V27__, before = JSON.stringify(app.CUR);
@@ -783,7 +819,7 @@ try {
       ds.accs[2].plan = { type:'付费', price:'20', currency:'¥', cycle:'次',renewDay:'01-01' };
     });
     app.switchMainTab('me');
-    document.querySelector('[data-mesub="subs"]').click();
+    document.querySelector('[data-tab="subs"]').click();
     document.querySelector('[data-cost="receipt"]').click();
     const total = document.querySelector('.cost-receipt strong').textContent;
     const rows = document.querySelectorAll('[data-skip]').length;
@@ -897,10 +933,10 @@ try {
       await evaluate((tab, sub) => {
         const app = window.__LF_V27__;
         if (sub) app.APP.meSub = sub;
-        document.querySelector(`#navTabs [data-tab="${tab}"]`).click();
+        app.switchMainTab(tab);
         scrollTo(0, 0);
       }, tab, sub);
-      assert.equal(await evaluate(() => document.querySelector('#navTabs .nav-tab.on')?.dataset.tab), tab);
+      assert.equal(await evaluate(()=>window.__LF_V27__.APP.tab),tab);
       assert.equal(await evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `360 ${mode} ${slug} overflow`);
       if (slug === 'accounts') {
         await click('#accountFilters');
@@ -918,16 +954,16 @@ try {
       if (slug==='accounts') await click('#accountFilters');
       await screenshot(`360-${slug}-${mode}.png`, 80);
       if (slug==='accounts') {
-        await click('[data-mesub="subs"]');
+        await click('[data-tab="subs"]');
         await screenshot(`360-subscriptions-${mode}.png`,250);
       }
     }
-    await click('[data-tab="drill"]');
+    await click('#cmdKBtn'); await click('#dlgCmd [data-go="drill"]');
     await click('[data-dmode="change"]');
     assert.equal(await evaluate(() => window.__LF_V27__.DRILL_STATE.mode), 'change');
     await screenshot(`360-migration-${mode}.png`, 100);
   }
-  await click('#navHelpBtn');
+  await click('#cmdKBtn'); await click('#dlgCmd [data-go="help"]');
   await evaluate(() => scrollTo(0, 410));
   await delay(100);
   assert.deepEqual(await evaluate(() => [
@@ -935,7 +971,7 @@ try {
     getComputedStyle(document.documentElement).backgroundColor,
   ]), [0, 'rgb(11, 12, 16)'], 'Dark scrolled guide keeps the native backdrop and fixed top bar');
   await screenshot('360-guide-scrolled-dark.png', 0);
-  await click('#navTabs [data-tab="kb"]');
+  await click('#cmdKBtn'); await click('#dlgCmd [data-go="kb"]');
   await click('#vKb [data-plat="google"]');
   await click('#vKb [data-allfacts]');
   assert.ok(await evaluate(() => document.querySelector('#sheet29[open] .f29 a[href^="http"]')), 'Knowledge references retain source links');

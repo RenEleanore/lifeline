@@ -3947,7 +3947,7 @@ const ME_STATE = {
   filter: 'all',  // all | red | warn | due
   group: 'type',  // type | owner | risk | plat
   zone: 'all',    // all | google | apple | ai | dev | social | cn | bases
-  view: 'card',   // card | list
+  view: 'list',   // card | list
   q: '',
   ime: false
 };
@@ -4051,8 +4051,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   }
 
   const totalCny = scheduled.reduce((s, x) => s + x.cnyVal, 0);
-  const remainCny = scheduled.filter(x => !x.paid).reduce((s, x) => s + x.cnyVal, 0);
-  const heroCny = isCurMonth ? remainCny : totalCny;
+  const heroCny = totalCny;
   const fmtHero = cny => {
     if (SUB_STATE.currency === 'usd') {
       const u = cny * USD_PER_CNY;
@@ -4062,7 +4061,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   };
 
   const heroSubText = isCurMonth
-    ? '本月剩余待扣费'
+    ? '本月预计合计'
     : isPastMonth
       ? `${y}年${m + 1}月 排期合计`
       : `${y}年${m + 1}月 预计扣费`;
@@ -4116,6 +4115,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
       : (a.day - b.day) || (b.cnyVal - a.cnyVal)
   );
   const upcomingItems = sortList(scheduled.filter(x => !x.paid));
+  const nextCharge = isCurMonth && scheduled.filter(x=>!x.paid).sort((a,b)=>a.day-b.day)[0];
   const paidItems = sortList(scheduled.filter(x => x.paid));
   const selDayItems = byDay.has(selectedDay) ? sortList(byDay.get(selectedDay)) : null;
 
@@ -4230,7 +4230,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         ${chevSvg}
         <span class="sub-bar-title" title="按固定汇率估算，实际扣款以平台账单为准">订阅日历</span>
         <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
-        <span class="sub-bar-meta">${esc(heroSubText)} · 年约 ${fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
+        <span class="sub-bar-meta">${esc(heroSubText)}${nextCharge ? ' · '+nextCharge.day+' 日 '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal ? fmtHero(nextCharge.cnyVal) : '金额待填') : ' · 年约 '+fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
         ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
       </button>
       <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
@@ -4757,13 +4757,8 @@ function renderMeView() {
         if (ME_STATE.view === 'list') {
           return `<button type="button" class="acc-row" data-openacc="${esc(a.id)}">
             ${hIcon(iconKey(a), 24)}
-            <b>${esc(shortName(a))}</b>${rstChip}
-            <span class="why">${esc(a.loginName || '')}</span>
-            ${subBadge}
-            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' 或 '))}</span>` : ''}
-            ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
-            ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
-            <span style="margin-left:auto;font-size:12.5px">${priority}</span>${priority === dPill ? '' : dPill}
+            <span class="account-name"><b>${esc(shortName(a))}</b><span class="why">${esc(a.loginName || '')}</span></span>
+            <span class="account-status">${priority}${priority === dPill ? '' : dPill}</span>
           </button>`;
         }
         return `<button type="button" class="acc-card ${cls}" data-openacc="${esc(a.id)}">
@@ -5017,10 +5012,9 @@ function renderMeView() {
       <div class="bento-3">${lts.map(t => `<div class="glass-box" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>${hIcon(t.name, 22)} <b>${esc(t.name)}</b> <span class="why">${esc(t.devId ? nm(t.devId) : '')}</span></span><button type="button" class="btn sm ghost" data-dellt="${esc(t.id)}">移除</button></div>`).join('')}</div>` : ''}`;
   }
 
-  root.innerHTML = `<div class="me-top">
+  root.innerHTML = `<div class="me-top" ${APP.meSub==="subs" ? "hidden" : ""}>
       <div class="seg" role="group" aria-label="档案视图">
         <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 ${activeAccs.length}</button>
-        <button type="button" class="${APP.meSub === 'subs' ? 'on' : ''}" data-mesub="subs">订阅</button>
         <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
@@ -5526,6 +5520,7 @@ function openRelationPickerPopover(anchor, cfg) {
 }
 
 function resetGraphSelection() {
+  G.trail = [];
   const def = BY.g1 || ENT.find(e => e.isAcc && IN[e.id]?.length && OUT[e.id]?.length)
     || ENT.find(e => e.isAcc && IN[e.id]?.length) || ENT.find(e => e.isAcc) || ENT[0];
   G.sel = null;
@@ -5833,29 +5828,89 @@ function drawFocusSvg(svg) {
   const cid = BY[G.center] ? G.center : (ENT.find(e => e.isAcc)?.id || ENT[0]?.id);
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
-  const upEs = (IN[cid] || []).filter(e => BY[e.a]), dnEs = (OUT[cid] || []).filter(e => BY[e.b]);
-  if (innerWidth < 900) return drawPocketFocus(svg,cid,upEs,dnEs);
-  const CW = 216, CH = 48, ROW = 58;
-  const maxR = Math.max(upEs.length, dnEs.length, 1);
-  const W = 900, H = Math.max(300, maxR * ROW + 90), cx = 342, cy = H / 2 - CH / 2;
-  let out = `<text x="150" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">← 靠这些（上游 ${upEs.length}）</text><text x="735" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">靠它的（下游 ${dnEs.length}） →</text>`;
-  upEs.forEach((e, i) => {
-    const y = 50 + i * ROW, x = 36;
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(cid)}" d="M${x + CW},${y + CH / 2} C${x + CW + 55},${y + CH / 2} ${cx - 55},${cy + CH / 2} ${cx},${cy + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
-    out += drawCardSvg(e.a, BY[e.a], x, y, CW, CH, e.a === G.sel, false);
-  });
-  dnEs.forEach((e, i) => {
-    const y = 50 + i * ROW, x = 648;
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(cid)}" data-eb="${esc(e.b)}" d="M${cx + CW},${cy + CH / 2} C${cx + CW + 55},${cy + CH / 2} ${x - 55},${y + CH / 2} ${x},${y + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
-    out += drawCardSvg(e.b, BY[e.b], x, y, CW, CH, e.b === G.sel, false);
-  });
-  out += drawCardSvg(cid, BY[cid], cx, cy, CW, CH, cid === G.sel, false);
-  svg.innerHTML = out;
-  G.box = { x: 0, y: 0, w: W, h: H };
-  const bKey = `mm:${cid}:${upEs.length}:${dnEs.length}`;
-  if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
+  const depth = new Map([[cid,0]]);
+  // Walk each direction independently. A shared resource must not fan out to unrelated siblings.
+  for (const sign of [-1,1]) {
+    const queue = [cid], seen = new Set(queue);
+    for (const id of queue) {
+      for (const link of (sign < 0 ? IN : OUT)[id] || []) {
+        const next = sign < 0 ? link.a : link.b;
+        if (!BY[next] || seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+        const level = sign * (Math.abs(depth.get(id))+1);
+        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) depth.set(next,level);
+      }
+    }
+  }
+  // Show downstream billing sources once, without traversing other purchases on those cards.
+  for (const [id,d] of [...depth]) if (d>0) {
+    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) depth.set(e.a,d+1);
+  }
+  const rows = new Map();
+  for (const [id,d] of depth) {
+    if (!rows.has(d)) rows.set(d,[]);
+    rows.get(d).push(id);
+  }
+  const w = svg.clientWidth || 350, h = svg.clientHeight || 580;
+  const cols = Math.max(3,Math.min(8,Math.floor(w/80)));
+  const W = cols*84, pos = new Map();
+  let y = 52;
+  for (const d of [...rows.keys()].sort((a,b)=>a-b)) {
+    const group = rows.get(d);
+    const lines = Math.ceil(group.length/cols);
+    const per = Math.ceil(group.length/lines);
+    for (let i=0;i<group.length;i+=per) {
+      const row = group.slice(i,i+per);
+      row.forEach((id,j)=>pos.set(id,[W*(j+.5)/row.length,y]));
+      y += 85;
+    }
+    y += 15;
+  }
+  let out = '';
+  const pairs = new Map();
+  for (const e of EDGES) {
+    if (!pos.has(e.a) || !pos.has(e.b)) continue;
+    const key=JSON.stringify([e.a,e.b]);
+    if (!pairs.has(key)) pairs.set(key,e);
+  }
+  for (const e of pairs.values()) {
+    const [x1,y1]=pos.get(e.a),[x2,y2]=pos.get(e.b);
+    const mid=(y1+y2)/2;
+    const direct=e.a===cid || e.b===cid;
+    let d='M'+x1+' '+y1+' C'+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2;
+    if (y1===y2) d='M'+x1+' '+y1+' Q'+((x1+x2)/2)+' '+(y1-74)+' '+x2+' '+y2;
+    else if (Math.abs(y2-y1)>140) {
+      const dy=Math.sign(y2-y1);
+      const nearX=e.a===cid?x2:x1;
+      const lane=nearX<W*.4?12:nearX>W*.6?W-12:W/3;
+      const start=y1+(dy>0?54:-35),end=y2-(dy>0?35:-54);
+      d='M'+x1+' '+y1+' C'+x1+' '+start+' '+lane+' '+(start-dy*10)+' '+lane+' '+(start+dy*18)+' L'+lane+' '+(end-dy*18)+' C'+lane+' '+(end+dy*10)+' '+x2+' '+end+' '+x2+' '+y2;
+    }
+    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#729fd8':'#98abc3')+'" stroke-width="'+(direct?2:1.6)+'" fill="none" '+(e.k==='recover'?'stroke-dasharray="5 4"':'')+'/>';
+  }
+  for (const [id,[x,y]] of pos) {
+    const n=BY[id], main=id===cid, s=main?48:36, number=iconNumbers.get(id);
+    out+='<g class="chain-node" transform="translate('+x+' '+y+')" role="button" tabindex="0" data-gid="'+esc(id)+'" aria-label="'+esc(shortName(n))+'">'+
+      '<rect x="-36" y="-29" width="72" height="77" rx="16" fill="transparent"/>'+
+      '<rect class="chain-ring" x="'+(-s/2-4)+'" y="'+(-s/2-4)+'" width="'+(s+8)+'" height="'+(s+8)+'" rx="14" fill="var(--glass-card)" stroke="'+(main?'var(--blue)':'var(--svg-card-stroke)')+'" stroke-width="'+(main?3:1)+'"/>'+
+      svgIcon(iconKey(n),-s/2,-s/2,s)+
+      (number?'<circle cx="19" cy="-17" r="9" fill="var(--ink)"/><text x="19" y="-13" font-size="11" text-anchor="middle" fill="var(--glass-card)">'+number+'</text>':'')+
+      '<text class="chain-name" y="'+(s/2+20)+'" fill="var(--ink)" font-weight="'+(main?750:600)+'" font-size="12" text-anchor="middle">'+esc(clip(shortName(n),main?152:76,12))+'</text></g>';
+  }
+  svg.innerHTML=out;
+  G.box={x:0,y:0,w:W,h:y-50};
+  const key='mm:'+cid+':'+w+':'+h+':'+pos.size+':'+!!G.sel+':'+!!G.losses.length;
+  if (!G.view || key!==G.boxKey) {
+    const top=G.losses.length?104:6,bottom=innerWidth<900&&G.sel?124:12;
+    const room=Math.max(150,h-top-bottom);
+    const scale=Math.min(1.26,(w-6)/W,Math.max(.79,room/G.box.h));
+    const half=room/scale/2;
+    const center=half*2>=G.box.h?G.box.h/2:Math.max(half,Math.min(G.box.h-half,pos.get(cid)[1]));
+    G.view={x:(W-w/scale)/2,y:center-(h+top-bottom)/2/scale,w:w/scale,h:h/scale};
+    G.boxKey=key;
+  }
   applySvgView(svg);
-
 }
 
 function openGuardDialog(res, onConfirm, onCancel) {
@@ -6055,7 +6110,7 @@ function renderGraphView() {
       <div class="seg">${[['all', '全部'], ['login', '只看登录'], ['sole', '没退路'], ['paynet', '钱与梯子']].map(([k, t]) => `<button type="button" class="${G.lens === k ? 'on' : ''}" data-gl="${k}">${t}</button>`).join('')}</div>
       <div class="right">
         <input type="search" id="gFindInp" class="g-find-inp" value="${esc(G.findQ || '')}" placeholder="找账号" aria-label="搜索并定位关系图节点" autocomplete="off">
-        <button class="btn sm" id="mapAdd">＋ 添加</button>
+        ${G.trail?.length ? '<button class="btn sm" id="traceBack">‹ 返回</button>' : ''}
         <button type="button" class="btn sm ghost hist-btn" data-undo title="撤销 (Ctrl/Cmd + Z)">↩</button>
         <button type="button" class="btn sm ghost hist-btn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)">↪</button>
         <button type="button" class="btn sm ${G.edit ? 'blue' : ''}" id="gEditBtn">${G.edit ? '退出连线' : '连线'}</button>
@@ -6069,8 +6124,7 @@ function renderGraphView() {
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g" aria-label="账号关系图"></svg>
         <div id="mapNote" aria-live="polite"></div>
-        <div class="legend-bar"><span class="leg"><i style="border-top-color:#ff3b30"></i>没退路</span><span class="leg"><i style="border-top-color:#0071e3"></i>登录</span><span class="leg"><i style="border-top-color:#5856d6"></i>用主号</span><span class="leg"><i style="border-top-color:#64748b;border-top-style:dashed"></i>找回</span><span class="leg"><i style="border-top-color:#0e7490"></i>扣款</span><span class="leg"><i style="border-top-color:#15803d"></i>梯子</span></div>
-        <div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div>
+        <details class="zoom-tools"><summary aria-label="缩放与适合窗口" title="缩放与适合窗口">⛶</summary><div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div></details>
       </div>
       ${G.inspOpen ? '<div class="split-handle" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整关系图和右侧栏的比例，双击恢复"></div>' : ''}
       <aside class="glass-box inspector">${graphTools(selected)}<div class="node-details">${renderInspectorHtml()}</div></aside>
@@ -6108,9 +6162,10 @@ function renderGraphView() {
   document.getElementById('zin').onclick = () => zoom(1 / 1.25);
   document.getElementById('zout').onclick = () => zoom(1.25);
   document.getElementById('z100').onclick = () => { if (!G.box) return; const r = svg.getBoundingClientRect(); G.view = { x: G.box.x, y: G.box.y, w: r.width || 960, h: r.height || 600 }; applySvgView(svg); };
-  document.getElementById('zfit').onclick = () => { G.view = null; G.boxKey = ''; renderGraphView(); };
+  document.getElementById('zfit').onclick = () => { if(G.box){ G.view=fitBox(svg,G.box); applySvgView(svg); } };
 
   root.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => {
+    G.trail=[];
     exitIntro(); G.mode = b.dataset.gm;
     if (G.mode === 'mm' && G.sel && BY[G.sel]) {
       G.center = G.sel;
@@ -6142,26 +6197,7 @@ function renderGraphView() {
       if (hit.fam && hit.fam !== 'other') G.foldOne[`${hit.col}:${hit.fam}`] = false;
       exitIntro();
       if (G.edit) return handleLinkPick(hit.id);
-      G.sel = hit.id; G.inspOpen = true;
-      if (innerWidth < 900) G.mode = 'mm';
-      if (G.mode === 'mm') {
-        G.center = hit.id;
-        if (!G.hist.includes(hit.id)) G.hist.push(hit.id);
-        G.view = null; G.boxKey = '';
-        renderGraphView();
-      } else {
-        renderGraphView();
-        const p = G.pos?.[hit.id];
-        const svgNow = document.getElementById('g');
-        if (p && svgNow && G.view) {
-          const nw = Math.min(G.view.w, svgNow.clientWidth * 1.35), nh = nw * G.view.h / G.view.w;
-          G.view = { x: p[0] + 118 - nw / 2, y: p[1] + 25 - nh / 2, w: nw, h: nh };
-          applySvgView(svgNow);
-          const gNode = svgNow.querySelector(`.gnode[data-gid="${CSS.escape(hit.id)}"]`);
-          if (gNode) { gNode.classList.add('is-pulse'); setTimeout(() => gNode.classList.remove('is-pulse'), 950); }
-        }
-      }
-      showToast(`已定位到「${shortName(hit)}」`);
+      focusAccount(hit.id);
     };
   }
   const cf = document.getElementById('crumbFull'); if (cf) cf.onclick = () => { G.mode = 'full'; G.view = null; G.boxKey = ''; renderGraphView(); };
@@ -6505,7 +6541,7 @@ function renderAccountDrawer() {
       ${n.isAcc ? `<div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rel' ? 'on' : ''}" data-drt="rel">关系与退路</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'info' ? 'on' : ''}" data-drt="info">资料与备份</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rules' ? 'on' : ''}" data-drt="rules">风险与规则</button></div>` : ''}
     </div>
     <div class="dr-body">${bodyHtml}</div>
-    <div class="dr-foot"><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sm ghost hist-btn" data-undo>↩ 撤销</button><button type="button" class="btn sm ghost hist-btn" data-redo>↪ 恢复</button></div><button type="button" class="btn sm" id="drDoneBtn">完成</button></div>`;
+    <div class="dr-foot"><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sm ghost hist-btn" data-undo>↩ 撤销</button><button type="button" class="btn sm ghost hist-btn" data-redo>↪ 恢复</button></div>${BY[id]?'<button class="btn sm" id="drTrace">在图中看</button>':''}<button type="button" class="btn sm" id="drDoneBtn">完成</button></div>`;
 
   const bd = dlg.querySelector('.dr-body');
   if (bd) bd.scrollTop = bdPrevScroll;
@@ -6513,6 +6549,27 @@ function renderAccountDrawer() {
   const closeDr = () => dlg.close();
   document.getElementById('drCloseBtn').onclick = closeDr;
   document.getElementById('drDoneBtn').onclick = closeDr;
+  const trace = dlg.querySelector('#drTrace');
+  if (trace) trace.onclick=()=>{closeDr();focusAccount(id)};
+  let origin;
+  bd.style.touchAction='pan-y pinch-zoom';
+  bd.ontouchstart=e=>{
+    origin=e.touches.length===1 && !e.target.closest('input,textarea,select,[contenteditable],.seg') ? e.touches[0] : null;
+  };
+  bd.ontouchend=e=>{
+    if (!origin || e.touches.length) return;
+    const dx=origin.clientX-e.changedTouches[0].clientX;
+    if (Math.abs(dx)<85 || Math.abs(origin.clientY-e.changedTouches[0].clientY)>36) return;
+    if (e.cancelable) e.preventDefault();
+    const shown=[...document.querySelectorAll("#vMe.on [data-openacc]")].map(el=>BY[el.dataset.openacc]).filter(x=>x && !!x.isAcc===!!n.isAcc);
+    const list=shown.length>1 && shown.some(x=>x.id===id) ? [...new Set(shown)] : ENT.filter(x=>!!x.isAcc===!!n.isAcc);
+    const i=list.findIndex(x=>x.id===id);
+    const next=list[i+Math.sign(dx)];
+    if (i>=0 && next) {
+      openAccountDrawer(next.id,DRAWER.tab);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dlg.querySelector('.dr-body').animate([{translate:Math.sign(dx)*44+'px 0',opacity:.4},{translate:'0 0',opacity:1}],{duration:220});
+    }
+  };
   document.getElementById('drStateBtn').onclick = () => { closeDr(); openLifecycleDialog(id); };
   dlg.querySelectorAll('[data-undo]').forEach(b => { b.onclick = undoLast; });
   dlg.querySelectorAll('[data-redo]').forEach(b => { b.onclick = redoLast; });
@@ -7108,17 +7165,29 @@ function openAddDialog(initTab) {
 
 function openCmdDialog() {
   const dlg = document.getElementById('dlgCmd');
-  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgCmdTitle">全站 1 秒快查</h2><button type="button" class="btn sm ghost" id="cmdX">✕</button></div><input type="text" id="cmdInp" autofocus placeholder="搜你的账号、邮箱、平台指南或英文报错…"></div><div class="sh-body" id="cmdRes" style="display:grid;gap:6px"></div>`;
+  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgCmdTitle">搜索</h2><button type="button" class="btn sm ghost" id="cmdX">✕</button></div><input type="text" id="cmdInp" autofocus placeholder="账号、邮箱、平台或订阅"></div><div class="sh-body" id="cmdRes" style="display:grid;gap:6px"></div>`;
   document.getElementById('cmdX').onclick = () => dlg.close();
   const inp = document.getElementById('cmdInp'), res = document.getElementById('cmdRes');
   const run = () => {
     const ql = inp.value.trim().toLowerCase();
-    if (!ql) { res.innerHTML = '<span class="why">输入账号名、邮箱后缀或报错关键词即可直达。</span>'; return; }
-    const hits = ENT.filter(e => `${labelOf(e)} ${e.loginName || ''} ${(e.svc || []).join(' ')}`.toLowerCase().includes(ql)).slice(0, 8);
-    const plats = allKbPlats().filter(k => matchAppQuery(kbPlatName(k), ql) || k.includes(ql)).slice(0, 4);
-    res.innerHTML = `${hits.map(e => `<button type="button" class="hit-row" data-cmdacc="${esc(e.id)}">${hIcon(iconKey(e), 22)}<b>${esc(labelOf(e))}</b><span class="mute" style="margin-left:auto">${esc(e.loginName || '')}</span></button>`).join('')}${plats.map(p => `<button type="button" class="hit-row" data-cmdplat="${esc(p)}">${kbIcon(p, 22)}<b>${esc(kbPlatName(p))}</b><span class="mute" style="margin-left:auto">平台一页看懂 →</span></button>`).join('')}` || '<span class="why">没有匹配结果。</span>';
-    res.querySelectorAll('[data-cmdacc]').forEach(b => b.onclick = () => { dlg.close(); openAccountDrawer(b.dataset.cmdacc, 'rel'); });
-    res.querySelectorAll('[data-cmdplat]').forEach(b => b.onclick = () => { dlg.close(); KB_STATE.plat = b.dataset.cmdplat; KB_STATE.mode = 'top'; switchMainTab('kb'); });
+    if (!ql) {
+      res.innerHTML='<button class="hit-row" data-go="kb">查平台</button><button class="hit-row" data-go="drill">假如出事与换绑清单</button><button class="hit-row" data-go="help">使用指南</button>';
+      res.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{dlg.close();if(b.dataset.go==='kb')Object.assign(KB_STATE,{plat:null,open:null,legacy:false,legacyHome:false});switchMainTab(b.dataset.go)});
+      return;
+    }
+    const hits=ENT.filter(e=>[shortName(e),e.alias,e.platform,e.loginName,e.plan?.name,...(e.svc||[])].join(' ').toLowerCase().includes(ql));
+    const ids=new Set(hits.map(e=>e.id));
+    const linked=ENT.filter(e=>!ids.has(e.id)&&e.loginPaths?.some(path=>path.some(id=>ids.has(id))));
+    const plats=allKbPlats().filter(k=>matchAppQuery(kbPlatName(k),ql)||k.includes(ql));
+    const row=(e,kind)=>`<button type="button" class="hit-row" data-bill="${kind==='订阅详情'}" data-cmdacc="${esc(e.id)}">${hIcon(iconKey(e),23)}<b>${esc(labelOf(e))}</b><span class="mute" style="margin-left:auto">${kind}</span></button>`;
+    res.innerHTML=hits.map(e=>row(e,'在图中看')).join('')+plats.map(p=>`<button class="hit-row" data-cmdplat="${esc(p)}">${kbIcon(p,22)}<b>${esc(kbPlatName(p))}</b>平台资料</button>`).join('')+
+      linked.map(e=>row(e,'关联登录')).join('')+[...hits,...linked].filter(e=>e.isAcc&&recurringPlan(e)).map(e=>row(e,'订阅详情')).join('')||'<span class="why">没有匹配结果</span>';
+    res.querySelectorAll('[data-cmdacc]').forEach(b=>b.onclick=()=>{
+      dlg.close();
+      if (b.dataset.bill==='true') openAccountDrawer(b.dataset.cmdacc,'info');
+      else focusAccount(b.dataset.cmdacc);
+    });
+    res.querySelectorAll('[data-cmdplat]').forEach(b => b.onclick = () => { dlg.close(); KB_STATE.open=null; KB_STATE.plat = b.dataset.cmdplat; KB_STATE.mode = 'top'; switchMainTab('kb'); });
   };
   inp.oninput = run;
   run();
@@ -7201,7 +7270,7 @@ function switchMainTab(tabId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   const map = { kb: 'vKb', me: 'vMe', graph: 'vGraph', drill: 'vDrill' };
   document.getElementById(map[tabId])?.classList.add('on');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tabId));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (tabId==='me' && APP.meSub==='subs'?'subs':tabId)));
   renderAll();
 }
 
@@ -7243,7 +7312,6 @@ resetGraphSelection();
 
 document.querySelectorAll('.nav-tab').forEach(t => {
   t.onclick = () => {
-    if (t.dataset.tab === 'kb') KB_STATE.plat = null;
     switchMainTab(t.dataset.tab);
   };
 });

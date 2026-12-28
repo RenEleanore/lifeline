@@ -4484,7 +4484,7 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .sub-curl-overlay {overflow:visible;clip-path:inset(-32px -24px -30px -24px round 22px)}
 #subCalPage:has(.sub-curl-overlay) {z-index:4}
 @media(max-width:899px){
-  #navTabs {display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+  #navTabs {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
   #navTabs .nav-tab {width:100%;min-width:0;margin:0!important}
   .rail button.dsw-sel {display:flex!important;justify-content:center!important;align-items:center!important;width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;border-radius:50%!important;touch-action:none;color:var(--accent)!important;background:linear-gradient(155deg,var(--glass-card),var(--blue-bg))!important;box-shadow:inset 0 1px 1px #ffffff88,0 2px 7px #1626431c!important}
   .rail button.dsw-sel>* {display:none}
@@ -4515,3 +4515,48 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
   .sub-panel .sub-grid {row-gap:1px}
 }
 @media(prefers-reduced-motion:reduce){#g .gnode *,#navTabs .ic-g {transition:none!important}}
+.chain-node {cursor:pointer}
+.chain-name {paint-order:stroke;stroke:var(--glass-card);stroke-width:4px;stroke-linejoin:round}
+.chain-node:is(.cut,.affected,.spared) .chain-ring {stroke:var(--impact);stroke-width:4px}
+.chain-node:focus-visible .chain-ring {stroke:var(--accent)}
+#g path[data-ea][data-trace="all"]:not(.edge-hit,.cut,.spared){stroke:#819aba}
+#g path[data-ea][data-trace="active"]:not(.edge-hit,.cut,.spared){stroke:var(--accent)}
+#mapLink {touch-action:none;user-select:none}
+.link-ghost {stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none;stroke-dasharray:6 4}
+.link-hover {filter:drop-shadow(0 0 6px var(--accent))}
+.zoom-tools{position:absolute;right:7px;top:7px;z-index:4}
+#vGraph .zoom-tools summary::before {display:none}
+#vGraph .zoom-tools summary {padding:0!important;display:grid;place-items:center;font-size:19px}
+.zoom-tools summary {cursor:pointer;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--glass-card);font-size:18px;color:var(--sub)}
+#vGraph .zoom-tools .zbar{position:absolute!important;top:38px!important;right:0!important;bottom:auto!important;width:max-content}
+.touring .zoom-tools,.simulating .zoom-tools,.linking .zoom-tools{display:none}
+#g .chain-name{transition:opacity .2s}
+#g[data-detail="overview"] .chain-name{opacity:0}
+#vGraph .g-bar .right {min-width:0}
+#vGraph .g-bar #traceBack {white-space:nowrap}
+#vMe .acc-list {grid-template-columns:minmax(0,1fr)}
+#vMe .acc-row {min-height:58px;padding:10px 13px;gap:11px}
+.account-name,.account-status {display:grid;gap:3px;min-width:0}
+.account-name>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-status {margin-left:auto;text-align:right;font-size:12px;max-width:44%;justify-items:end;color:var(--sub)}
+#vGraph .chain-node text{pointer-events:none}
+#g .chain-node .chain-ring {transition:stroke .2s}
+#g .chain-node .chain-name{font-size:13px}
+#vGraph.following #g path[data-ea]:not(.edge-hit,.cut,.spared){opacity:.78}
+#vMe .me-top[hidden]{display:none!important}
+@media(max-width:899px){
+  .rail-head #cmdKBtn {display:inline-flex!important;width:36px;padding:6px}
+  #navTabs {max-width:360px!important}
+  #vGraph .map-acts #mapFocus, #vGraph:not(.expanded) .ghost-q, #vGraph:not(.expanded) .inspector [data-assist]{display:none!important}
+  #vGraph .map-acts {display:flex;gap:5px}
+  #vGraph .map-acts button {flex:1;padding:6px 9px;white-space:nowrap}
+  #vGraph .map-acts .blue {flex:1.7}
+  #vGraph.following #mapNote:has(#closeMapTip){display:none}
+}
+@media(max-width:390px){.rail-head #undoBtn{display:none!important}}
+@media(max-width:899px){#vGraph:not(.expanded) .inspector.by-node{top:var(--node-y);bottom:auto}}
+@media(prefers-reduced-motion:no-preference){
+  .chain-node .chain-ring {transition:stroke .22s}
+  .by-node {animation:showActions .18s ease-out}
+  @keyframes showActions {from{opacity:0;translate:0 6px}}
+}

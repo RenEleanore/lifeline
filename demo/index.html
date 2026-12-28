@@ -4493,7 +4493,7 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .sub-curl-overlay {overflow:visible;clip-path:inset(-32px -24px -30px -24px round 22px)}
 #subCalPage:has(.sub-curl-overlay) {z-index:4}
 @media(max-width:899px){
-  #navTabs {display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+  #navTabs {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
   #navTabs .nav-tab {width:100%;min-width:0;margin:0!important}
   .rail button.dsw-sel {display:flex!important;justify-content:center!important;align-items:center!important;width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;border-radius:50%!important;touch-action:none;color:var(--accent)!important;background:linear-gradient(155deg,var(--glass-card),var(--blue-bg))!important;box-shadow:inset 0 1px 1px #ffffff88,0 2px 7px #1626431c!important}
   .rail button.dsw-sel>* {display:none}
@@ -4524,6 +4524,51 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
   .sub-panel .sub-grid {row-gap:1px}
 }
 @media(prefers-reduced-motion:reduce){#g .gnode *,#navTabs .ic-g {transition:none!important}}
+.chain-node {cursor:pointer}
+.chain-name {paint-order:stroke;stroke:var(--glass-card);stroke-width:4px;stroke-linejoin:round}
+.chain-node:is(.cut,.affected,.spared) .chain-ring {stroke:var(--impact);stroke-width:4px}
+.chain-node:focus-visible .chain-ring {stroke:var(--accent)}
+#g path[data-ea][data-trace="all"]:not(.edge-hit,.cut,.spared){stroke:#819aba}
+#g path[data-ea][data-trace="active"]:not(.edge-hit,.cut,.spared){stroke:var(--accent)}
+#mapLink {touch-action:none;user-select:none}
+.link-ghost {stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none;stroke-dasharray:6 4}
+.link-hover {filter:drop-shadow(0 0 6px var(--accent))}
+.zoom-tools{position:absolute;right:7px;top:7px;z-index:4}
+#vGraph .zoom-tools summary::before {display:none}
+#vGraph .zoom-tools summary {padding:0!important;display:grid;place-items:center;font-size:19px}
+.zoom-tools summary {cursor:pointer;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--glass-card);font-size:18px;color:var(--sub)}
+#vGraph .zoom-tools .zbar{position:absolute!important;top:38px!important;right:0!important;bottom:auto!important;width:max-content}
+.touring .zoom-tools,.simulating .zoom-tools,.linking .zoom-tools{display:none}
+#g .chain-name{transition:opacity .2s}
+#g[data-detail="overview"] .chain-name{opacity:0}
+#vGraph .g-bar .right {min-width:0}
+#vGraph .g-bar #traceBack {white-space:nowrap}
+#vMe .acc-list {grid-template-columns:minmax(0,1fr)}
+#vMe .acc-row {min-height:58px;padding:10px 13px;gap:11px}
+.account-name,.account-status {display:grid;gap:3px;min-width:0}
+.account-name>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-status {margin-left:auto;text-align:right;font-size:12px;max-width:44%;justify-items:end;color:var(--sub)}
+#vGraph .chain-node text{pointer-events:none}
+#g .chain-node .chain-ring {transition:stroke .2s}
+#g .chain-node .chain-name{font-size:13px}
+#vGraph.following #g path[data-ea]:not(.edge-hit,.cut,.spared){opacity:.78}
+#vMe .me-top[hidden]{display:none!important}
+@media(max-width:899px){
+  .rail-head #cmdKBtn {display:inline-flex!important;width:36px;padding:6px}
+  #navTabs {max-width:360px!important}
+  #vGraph .map-acts #mapFocus, #vGraph:not(.expanded) .ghost-q, #vGraph:not(.expanded) .inspector [data-assist]{display:none!important}
+  #vGraph .map-acts {display:flex;gap:5px}
+  #vGraph .map-acts button {flex:1;padding:6px 9px;white-space:nowrap}
+  #vGraph .map-acts .blue {flex:1.7}
+  #vGraph.following #mapNote:has(#closeMapTip){display:none}
+}
+@media(max-width:390px){.rail-head #undoBtn{display:none!important}}
+@media(max-width:899px){#vGraph:not(.expanded) .inspector.by-node{top:var(--node-y);bottom:auto}}
+@media(prefers-reduced-motion:no-preference){
+  .chain-node .chain-ring {transition:stroke .22s}
+  .by-node {animation:showActions .18s ease-out}
+  @keyframes showActions {from{opacity:0;translate:0 6px}}
+}
 </style>
 </head>
 <body>
@@ -4539,15 +4584,14 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
       <div class="rail-head-acts">
         <button type="button" class="btn sm ghost hist-btn" id="undoBtn" data-undo title="撤销 (Ctrl/Cmd + Z)" aria-label="撤销" disabled>↩</button>
         <button type="button" class="btn sm ghost hist-btn" id="redoBtn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)" aria-label="恢复" disabled>↪</button>
-        <button type="button" class="btn sm ghost" id="cmdKBtn" title="全站 1 秒快查 (Ctrl/Cmd + K)" aria-label="全站快查"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+        <button type="button" class="btn sm ghost" id="cmdKBtn" title="搜索账号与平台 (Ctrl/Cmd + K)" aria-label="全站快查"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
       </div>
     </div>
 
     <nav class="nav-tabs" id="navTabs" aria-label="主导航">
-      <button type="button" class="nav-tab on" data-tab="kb"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/></svg></i><span>查平台</span></button>
-      <button type="button" class="nav-tab" data-tab="me"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span>我的账号</span><span class="nav-badge hidden" id="railBadge">0</span></button>
+      <button type="button" class="nav-tab" data-tab="me"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span>账号</span><span class="nav-badge hidden" id="railBadge">0</span></button>
       <button type="button" class="nav-tab" data-tab="graph"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.8M7.3 13l9.4 4.8"/></svg></i><span>关系图</span></button>
-      <button type="button" class="nav-tab" data-tab="drill"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></svg></i><span>假如出事</span></button>
+      <button type="button" class="nav-tab" data-tab="subs"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 11h18M8 16h4"/></svg></i><span>订阅</span></button>
     </nav>
 
     <button type="button" class="btn blue rail-add" id="addBtn" aria-label="录入"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
@@ -9583,7 +9627,7 @@ const ME_STATE = {
   filter: 'all',  // all | red | warn | due
   group: 'type',  // type | owner | risk | plat
   zone: 'all',    // all | google | apple | ai | dev | social | cn | bases
-  view: 'card',   // card | list
+  view: 'list',   // card | list
   q: '',
   ime: false
 };
@@ -9687,8 +9731,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   }
 
   const totalCny = scheduled.reduce((s, x) => s + x.cnyVal, 0);
-  const remainCny = scheduled.filter(x => !x.paid).reduce((s, x) => s + x.cnyVal, 0);
-  const heroCny = isCurMonth ? remainCny : totalCny;
+  const heroCny = totalCny;
   const fmtHero = cny => {
     if (SUB_STATE.currency === 'usd') {
       const u = cny * USD_PER_CNY;
@@ -9698,7 +9741,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   };
 
   const heroSubText = isCurMonth
-    ? '本月剩余待扣费'
+    ? '本月预计合计'
     : isPastMonth
       ? `${y}年${m + 1}月 排期合计`
       : `${y}年${m + 1}月 预计扣费`;
@@ -9752,6 +9795,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
       : (a.day - b.day) || (b.cnyVal - a.cnyVal)
   );
   const upcomingItems = sortList(scheduled.filter(x => !x.paid));
+  const nextCharge = isCurMonth && scheduled.filter(x=>!x.paid).sort((a,b)=>a.day-b.day)[0];
   const paidItems = sortList(scheduled.filter(x => x.paid));
   const selDayItems = byDay.has(selectedDay) ? sortList(byDay.get(selectedDay)) : null;
 
@@ -9866,7 +9910,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         ${chevSvg}
         <span class="sub-bar-title" title="按固定汇率估算，实际扣款以平台账单为准">订阅日历</span>
         <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
-        <span class="sub-bar-meta">${esc(heroSubText)} · 年约 ${fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
+        <span class="sub-bar-meta">${esc(heroSubText)}${nextCharge ? ' · '+nextCharge.day+' 日 '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal ? fmtHero(nextCharge.cnyVal) : '金额待填') : ' · 年约 '+fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
         ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
       </button>
       <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
@@ -10393,13 +10437,8 @@ function renderMeView() {
         if (ME_STATE.view === 'list') {
           return `<button type="button" class="acc-row" data-openacc="${esc(a.id)}">
             ${hIcon(iconKey(a), 24)}
-            <b>${esc(shortName(a))}</b>${rstChip}
-            <span class="why">${esc(a.loginName || '')}</span>
-            ${subBadge}
-            ${lps.length ? `<span class="mini-chip">🔑 ${esc(lps.join(' 或 '))}</span>` : ''}
-            ${payNm ? `<span class="mini-chip pay">💳 ${esc(payNm)}</span>` : ''}
-            ${netNm ? `<span class="mini-chip">🌐 ${esc(netNm)}</span>` : ''}
-            <span style="margin-left:auto;font-size:12.5px">${priority}</span>${priority === dPill ? '' : dPill}
+            <span class="account-name"><b>${esc(shortName(a))}</b><span class="why">${esc(a.loginName || '')}</span></span>
+            <span class="account-status">${priority}${priority === dPill ? '' : dPill}</span>
           </button>`;
         }
         return `<button type="button" class="acc-card ${cls}" data-openacc="${esc(a.id)}">
@@ -10653,10 +10692,9 @@ function renderMeView() {
       <div class="bento-3">${lts.map(t => `<div class="glass-box" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>${hIcon(t.name, 22)} <b>${esc(t.name)}</b> <span class="why">${esc(t.devId ? nm(t.devId) : '')}</span></span><button type="button" class="btn sm ghost" data-dellt="${esc(t.id)}">移除</button></div>`).join('')}</div>` : ''}`;
   }
 
-  root.innerHTML = `<div class="me-top">
+  root.innerHTML = `<div class="me-top" ${APP.meSub==="subs" ? "hidden" : ""}>
       <div class="seg" role="group" aria-label="档案视图">
         <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 ${activeAccs.length}</button>
-        <button type="button" class="${APP.meSub === 'subs' ? 'on' : ''}" data-mesub="subs">订阅</button>
         <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
@@ -11162,6 +11200,7 @@ function openRelationPickerPopover(anchor, cfg) {
 }
 
 function resetGraphSelection() {
+  G.trail = [];
   const def = BY.g1 || ENT.find(e => e.isAcc && IN[e.id]?.length && OUT[e.id]?.length)
     || ENT.find(e => e.isAcc && IN[e.id]?.length) || ENT.find(e => e.isAcc) || ENT[0];
   G.sel = null;
@@ -11469,29 +11508,89 @@ function drawFocusSvg(svg) {
   const cid = BY[G.center] ? G.center : (ENT.find(e => e.isAcc)?.id || ENT[0]?.id);
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
-  const upEs = (IN[cid] || []).filter(e => BY[e.a]), dnEs = (OUT[cid] || []).filter(e => BY[e.b]);
-  if (innerWidth < 900) return drawPocketFocus(svg,cid,upEs,dnEs);
-  const CW = 216, CH = 48, ROW = 58;
-  const maxR = Math.max(upEs.length, dnEs.length, 1);
-  const W = 900, H = Math.max(300, maxR * ROW + 90), cx = 342, cy = H / 2 - CH / 2;
-  let out = `<text x="150" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">← 靠这些（上游 ${upEs.length}）</text><text x="735" y="28" text-anchor="middle" fill="var(--sub)" font-size="13" font-weight="700">靠它的（下游 ${dnEs.length}） →</text>`;
-  upEs.forEach((e, i) => {
-    const y = 50 + i * ROW, x = 36;
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(e.a)}" data-eb="${esc(cid)}" d="M${x + CW},${y + CH / 2} C${x + CW + 55},${y + CH / 2} ${cx - 55},${cy + CH / 2} ${cx},${cy + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
-    out += drawCardSvg(e.a, BY[e.a], x, y, CW, CH, e.a === G.sel, false);
-  });
-  dnEs.forEach((e, i) => {
-    const y = 50 + i * ROW, x = 648;
-    out += `<path data-rel="${esc(e.k)}" data-ea="${esc(cid)}" data-eb="${esc(e.b)}" d="M${cx + CW},${cy + CH / 2} C${cx + CW + 55},${cy + CH / 2} ${x - 55},${y + CH / 2} ${x},${y + CH / 2}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k === 'recover' ? 'stroke-dasharray="5 4"' : ''}/>`;
-    out += drawCardSvg(e.b, BY[e.b], x, y, CW, CH, e.b === G.sel, false);
-  });
-  out += drawCardSvg(cid, BY[cid], cx, cy, CW, CH, cid === G.sel, false);
-  svg.innerHTML = out;
-  G.box = { x: 0, y: 0, w: W, h: H };
-  const bKey = `mm:${cid}:${upEs.length}:${dnEs.length}`;
-  if (!G.view || G.boxKey !== bKey) { G.view = fitBox(svg, G.box); G.boxKey = bKey; }
+  const depth = new Map([[cid,0]]);
+  // Walk each direction independently. A shared resource must not fan out to unrelated siblings.
+  for (const sign of [-1,1]) {
+    const queue = [cid], seen = new Set(queue);
+    for (const id of queue) {
+      for (const link of (sign < 0 ? IN : OUT)[id] || []) {
+        const next = sign < 0 ? link.a : link.b;
+        if (!BY[next] || seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+        const level = sign * (Math.abs(depth.get(id))+1);
+        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) depth.set(next,level);
+      }
+    }
+  }
+  // Show downstream billing sources once, without traversing other purchases on those cards.
+  for (const [id,d] of [...depth]) if (d>0) {
+    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) depth.set(e.a,d+1);
+  }
+  const rows = new Map();
+  for (const [id,d] of depth) {
+    if (!rows.has(d)) rows.set(d,[]);
+    rows.get(d).push(id);
+  }
+  const w = svg.clientWidth || 350, h = svg.clientHeight || 580;
+  const cols = Math.max(3,Math.min(8,Math.floor(w/80)));
+  const W = cols*84, pos = new Map();
+  let y = 52;
+  for (const d of [...rows.keys()].sort((a,b)=>a-b)) {
+    const group = rows.get(d);
+    const lines = Math.ceil(group.length/cols);
+    const per = Math.ceil(group.length/lines);
+    for (let i=0;i<group.length;i+=per) {
+      const row = group.slice(i,i+per);
+      row.forEach((id,j)=>pos.set(id,[W*(j+.5)/row.length,y]));
+      y += 85;
+    }
+    y += 15;
+  }
+  let out = '';
+  const pairs = new Map();
+  for (const e of EDGES) {
+    if (!pos.has(e.a) || !pos.has(e.b)) continue;
+    const key=JSON.stringify([e.a,e.b]);
+    if (!pairs.has(key)) pairs.set(key,e);
+  }
+  for (const e of pairs.values()) {
+    const [x1,y1]=pos.get(e.a),[x2,y2]=pos.get(e.b);
+    const mid=(y1+y2)/2;
+    const direct=e.a===cid || e.b===cid;
+    let d='M'+x1+' '+y1+' C'+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2;
+    if (y1===y2) d='M'+x1+' '+y1+' Q'+((x1+x2)/2)+' '+(y1-74)+' '+x2+' '+y2;
+    else if (Math.abs(y2-y1)>140) {
+      const dy=Math.sign(y2-y1);
+      const nearX=e.a===cid?x2:x1;
+      const lane=nearX<W*.4?12:nearX>W*.6?W-12:W/3;
+      const start=y1+(dy>0?54:-35),end=y2-(dy>0?35:-54);
+      d='M'+x1+' '+y1+' C'+x1+' '+start+' '+lane+' '+(start-dy*10)+' '+lane+' '+(start+dy*18)+' L'+lane+' '+(end-dy*18)+' C'+lane+' '+(end+dy*10)+' '+x2+' '+end+' '+x2+' '+y2;
+    }
+    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#729fd8':'#98abc3')+'" stroke-width="'+(direct?2:1.6)+'" fill="none" '+(e.k==='recover'?'stroke-dasharray="5 4"':'')+'/>';
+  }
+  for (const [id,[x,y]] of pos) {
+    const n=BY[id], main=id===cid, s=main?48:36, number=iconNumbers.get(id);
+    out+='<g class="chain-node" transform="translate('+x+' '+y+')" role="button" tabindex="0" data-gid="'+esc(id)+'" aria-label="'+esc(shortName(n))+'">'+
+      '<rect x="-36" y="-29" width="72" height="77" rx="16" fill="transparent"/>'+
+      '<rect class="chain-ring" x="'+(-s/2-4)+'" y="'+(-s/2-4)+'" width="'+(s+8)+'" height="'+(s+8)+'" rx="14" fill="var(--glass-card)" stroke="'+(main?'var(--blue)':'var(--svg-card-stroke)')+'" stroke-width="'+(main?3:1)+'"/>'+
+      svgIcon(iconKey(n),-s/2,-s/2,s)+
+      (number?'<circle cx="19" cy="-17" r="9" fill="var(--ink)"/><text x="19" y="-13" font-size="11" text-anchor="middle" fill="var(--glass-card)">'+number+'</text>':'')+
+      '<text class="chain-name" y="'+(s/2+20)+'" fill="var(--ink)" font-weight="'+(main?750:600)+'" font-size="12" text-anchor="middle">'+esc(clip(shortName(n),main?152:76,12))+'</text></g>';
+  }
+  svg.innerHTML=out;
+  G.box={x:0,y:0,w:W,h:y-50};
+  const key='mm:'+cid+':'+w+':'+h+':'+pos.size+':'+!!G.sel+':'+!!G.losses.length;
+  if (!G.view || key!==G.boxKey) {
+    const top=G.losses.length?104:6,bottom=innerWidth<900&&G.sel?124:12;
+    const room=Math.max(150,h-top-bottom);
+    const scale=Math.min(1.26,(w-6)/W,Math.max(.79,room/G.box.h));
+    const half=room/scale/2;
+    const center=half*2>=G.box.h?G.box.h/2:Math.max(half,Math.min(G.box.h-half,pos.get(cid)[1]));
+    G.view={x:(W-w/scale)/2,y:center-(h+top-bottom)/2/scale,w:w/scale,h:h/scale};
+    G.boxKey=key;
+  }
   applySvgView(svg);
-
 }
 
 function openGuardDialog(res, onConfirm, onCancel) {
@@ -11691,7 +11790,7 @@ function renderGraphView() {
       <div class="seg">${[['all', '全部'], ['login', '只看登录'], ['sole', '没退路'], ['paynet', '钱与梯子']].map(([k, t]) => `<button type="button" class="${G.lens === k ? 'on' : ''}" data-gl="${k}">${t}</button>`).join('')}</div>
       <div class="right">
         <input type="search" id="gFindInp" class="g-find-inp" value="${esc(G.findQ || '')}" placeholder="找账号" aria-label="搜索并定位关系图节点" autocomplete="off">
-        <button class="btn sm" id="mapAdd">＋ 添加</button>
+        ${G.trail?.length ? '<button class="btn sm" id="traceBack">‹ 返回</button>' : ''}
         <button type="button" class="btn sm ghost hist-btn" data-undo title="撤销 (Ctrl/Cmd + Z)">↩</button>
         <button type="button" class="btn sm ghost hist-btn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)">↪</button>
         <button type="button" class="btn sm ${G.edit ? 'blue' : ''}" id="gEditBtn">${G.edit ? '退出连线' : '连线'}</button>
@@ -11705,8 +11804,7 @@ function renderGraphView() {
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g" aria-label="账号关系图"></svg>
         <div id="mapNote" aria-live="polite"></div>
-        <div class="legend-bar"><span class="leg"><i style="border-top-color:#ff3b30"></i>没退路</span><span class="leg"><i style="border-top-color:#0071e3"></i>登录</span><span class="leg"><i style="border-top-color:#5856d6"></i>用主号</span><span class="leg"><i style="border-top-color:#64748b;border-top-style:dashed"></i>找回</span><span class="leg"><i style="border-top-color:#0e7490"></i>扣款</span><span class="leg"><i style="border-top-color:#15803d"></i>梯子</span></div>
-        <div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div>
+        <details class="zoom-tools"><summary aria-label="缩放与适合窗口" title="缩放与适合窗口">⛶</summary><div class="zbar"><span id="zpct">100%</span><button type="button" id="zin" aria-label="放大关系图">+</button><button type="button" id="zout" aria-label="缩小关系图">−</button><button type="button" id="z100" aria-label="恢复实际大小">100%</button><button type="button" id="zfit" aria-label="适合窗口">适合</button></div></details>
       </div>
       ${G.inspOpen ? '<div class="split-handle" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整关系图和右侧栏的比例，双击恢复"></div>' : ''}
       <aside class="glass-box inspector">${graphTools(selected)}<div class="node-details">${renderInspectorHtml()}</div></aside>
@@ -11744,9 +11842,10 @@ function renderGraphView() {
   document.getElementById('zin').onclick = () => zoom(1 / 1.25);
   document.getElementById('zout').onclick = () => zoom(1.25);
   document.getElementById('z100').onclick = () => { if (!G.box) return; const r = svg.getBoundingClientRect(); G.view = { x: G.box.x, y: G.box.y, w: r.width || 960, h: r.height || 600 }; applySvgView(svg); };
-  document.getElementById('zfit').onclick = () => { G.view = null; G.boxKey = ''; renderGraphView(); };
+  document.getElementById('zfit').onclick = () => { if(G.box){ G.view=fitBox(svg,G.box); applySvgView(svg); } };
 
   root.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => {
+    G.trail=[];
     exitIntro(); G.mode = b.dataset.gm;
     if (G.mode === 'mm' && G.sel && BY[G.sel]) {
       G.center = G.sel;
@@ -11778,26 +11877,7 @@ function renderGraphView() {
       if (hit.fam && hit.fam !== 'other') G.foldOne[`${hit.col}:${hit.fam}`] = false;
       exitIntro();
       if (G.edit) return handleLinkPick(hit.id);
-      G.sel = hit.id; G.inspOpen = true;
-      if (innerWidth < 900) G.mode = 'mm';
-      if (G.mode === 'mm') {
-        G.center = hit.id;
-        if (!G.hist.includes(hit.id)) G.hist.push(hit.id);
-        G.view = null; G.boxKey = '';
-        renderGraphView();
-      } else {
-        renderGraphView();
-        const p = G.pos?.[hit.id];
-        const svgNow = document.getElementById('g');
-        if (p && svgNow && G.view) {
-          const nw = Math.min(G.view.w, svgNow.clientWidth * 1.35), nh = nw * G.view.h / G.view.w;
-          G.view = { x: p[0] + 118 - nw / 2, y: p[1] + 25 - nh / 2, w: nw, h: nh };
-          applySvgView(svgNow);
-          const gNode = svgNow.querySelector(`.gnode[data-gid="${CSS.escape(hit.id)}"]`);
-          if (gNode) { gNode.classList.add('is-pulse'); setTimeout(() => gNode.classList.remove('is-pulse'), 950); }
-        }
-      }
-      showToast(`已定位到「${shortName(hit)}」`);
+      focusAccount(hit.id);
     };
   }
   const cf = document.getElementById('crumbFull'); if (cf) cf.onclick = () => { G.mode = 'full'; G.view = null; G.boxKey = ''; renderGraphView(); };
@@ -12141,7 +12221,7 @@ function renderAccountDrawer() {
       ${n.isAcc ? `<div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rel' ? 'on' : ''}" data-drt="rel">关系与退路</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'info' ? 'on' : ''}" data-drt="info">资料与备份</button><button type="button" style="flex:1;justify-content:center" class="${DRAWER.tab === 'rules' ? 'on' : ''}" data-drt="rules">风险与规则</button></div>` : ''}
     </div>
     <div class="dr-body">${bodyHtml}</div>
-    <div class="dr-foot"><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sm ghost hist-btn" data-undo>↩ 撤销</button><button type="button" class="btn sm ghost hist-btn" data-redo>↪ 恢复</button></div><button type="button" class="btn sm" id="drDoneBtn">完成</button></div>`;
+    <div class="dr-foot"><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sm ghost hist-btn" data-undo>↩ 撤销</button><button type="button" class="btn sm ghost hist-btn" data-redo>↪ 恢复</button></div>${BY[id]?'<button class="btn sm" id="drTrace">在图中看</button>':''}<button type="button" class="btn sm" id="drDoneBtn">完成</button></div>`;
 
   const bd = dlg.querySelector('.dr-body');
   if (bd) bd.scrollTop = bdPrevScroll;
@@ -12149,6 +12229,27 @@ function renderAccountDrawer() {
   const closeDr = () => dlg.close();
   document.getElementById('drCloseBtn').onclick = closeDr;
   document.getElementById('drDoneBtn').onclick = closeDr;
+  const trace = dlg.querySelector('#drTrace');
+  if (trace) trace.onclick=()=>{closeDr();focusAccount(id)};
+  let origin;
+  bd.style.touchAction='pan-y pinch-zoom';
+  bd.ontouchstart=e=>{
+    origin=e.touches.length===1 && !e.target.closest('input,textarea,select,[contenteditable],.seg') ? e.touches[0] : null;
+  };
+  bd.ontouchend=e=>{
+    if (!origin || e.touches.length) return;
+    const dx=origin.clientX-e.changedTouches[0].clientX;
+    if (Math.abs(dx)<85 || Math.abs(origin.clientY-e.changedTouches[0].clientY)>36) return;
+    if (e.cancelable) e.preventDefault();
+    const shown=[...document.querySelectorAll("#vMe.on [data-openacc]")].map(el=>BY[el.dataset.openacc]).filter(x=>x && !!x.isAcc===!!n.isAcc);
+    const list=shown.length>1 && shown.some(x=>x.id===id) ? [...new Set(shown)] : ENT.filter(x=>!!x.isAcc===!!n.isAcc);
+    const i=list.findIndex(x=>x.id===id);
+    const next=list[i+Math.sign(dx)];
+    if (i>=0 && next) {
+      openAccountDrawer(next.id,DRAWER.tab);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dlg.querySelector('.dr-body').animate([{translate:Math.sign(dx)*44+'px 0',opacity:.4},{translate:'0 0',opacity:1}],{duration:220});
+    }
+  };
   document.getElementById('drStateBtn').onclick = () => { closeDr(); openLifecycleDialog(id); };
   dlg.querySelectorAll('[data-undo]').forEach(b => { b.onclick = undoLast; });
   dlg.querySelectorAll('[data-redo]').forEach(b => { b.onclick = redoLast; });
@@ -12744,17 +12845,29 @@ function openAddDialog(initTab) {
 
 function openCmdDialog() {
   const dlg = document.getElementById('dlgCmd');
-  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgCmdTitle">全站 1 秒快查</h2><button type="button" class="btn sm ghost" id="cmdX">✕</button></div><input type="text" id="cmdInp" autofocus placeholder="搜你的账号、邮箱、平台指南或英文报错…"></div><div class="sh-body" id="cmdRes" style="display:grid;gap:6px"></div>`;
+  dlg.innerHTML = `<div class="sh-head"><div class="sh-title-row"><h2 id="dlgCmdTitle">搜索</h2><button type="button" class="btn sm ghost" id="cmdX">✕</button></div><input type="text" id="cmdInp" autofocus placeholder="账号、邮箱、平台或订阅"></div><div class="sh-body" id="cmdRes" style="display:grid;gap:6px"></div>`;
   document.getElementById('cmdX').onclick = () => dlg.close();
   const inp = document.getElementById('cmdInp'), res = document.getElementById('cmdRes');
   const run = () => {
     const ql = inp.value.trim().toLowerCase();
-    if (!ql) { res.innerHTML = '<span class="why">输入账号名、邮箱后缀或报错关键词即可直达。</span>'; return; }
-    const hits = ENT.filter(e => `${labelOf(e)} ${e.loginName || ''} ${(e.svc || []).join(' ')}`.toLowerCase().includes(ql)).slice(0, 8);
-    const plats = allKbPlats().filter(k => matchAppQuery(kbPlatName(k), ql) || k.includes(ql)).slice(0, 4);
-    res.innerHTML = `${hits.map(e => `<button type="button" class="hit-row" data-cmdacc="${esc(e.id)}">${hIcon(iconKey(e), 22)}<b>${esc(labelOf(e))}</b><span class="mute" style="margin-left:auto">${esc(e.loginName || '')}</span></button>`).join('')}${plats.map(p => `<button type="button" class="hit-row" data-cmdplat="${esc(p)}">${kbIcon(p, 22)}<b>${esc(kbPlatName(p))}</b><span class="mute" style="margin-left:auto">平台一页看懂 →</span></button>`).join('')}` || '<span class="why">没有匹配结果。</span>';
-    res.querySelectorAll('[data-cmdacc]').forEach(b => b.onclick = () => { dlg.close(); openAccountDrawer(b.dataset.cmdacc, 'rel'); });
-    res.querySelectorAll('[data-cmdplat]').forEach(b => b.onclick = () => { dlg.close(); KB_STATE.plat = b.dataset.cmdplat; KB_STATE.mode = 'top'; switchMainTab('kb'); });
+    if (!ql) {
+      res.innerHTML='<button class="hit-row" data-go="kb">查平台</button><button class="hit-row" data-go="drill">假如出事与换绑清单</button><button class="hit-row" data-go="help">使用指南</button>';
+      res.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{dlg.close();if(b.dataset.go==='kb')Object.assign(KB_STATE,{plat:null,open:null,legacy:false,legacyHome:false});switchMainTab(b.dataset.go)});
+      return;
+    }
+    const hits=ENT.filter(e=>[shortName(e),e.alias,e.platform,e.loginName,e.plan?.name,...(e.svc||[])].join(' ').toLowerCase().includes(ql));
+    const ids=new Set(hits.map(e=>e.id));
+    const linked=ENT.filter(e=>!ids.has(e.id)&&e.loginPaths?.some(path=>path.some(id=>ids.has(id))));
+    const plats=allKbPlats().filter(k=>matchAppQuery(kbPlatName(k),ql)||k.includes(ql));
+    const row=(e,kind)=>`<button type="button" class="hit-row" data-bill="${kind==='订阅详情'}" data-cmdacc="${esc(e.id)}">${hIcon(iconKey(e),23)}<b>${esc(labelOf(e))}</b><span class="mute" style="margin-left:auto">${kind}</span></button>`;
+    res.innerHTML=hits.map(e=>row(e,'在图中看')).join('')+plats.map(p=>`<button class="hit-row" data-cmdplat="${esc(p)}">${kbIcon(p,22)}<b>${esc(kbPlatName(p))}</b>平台资料</button>`).join('')+
+      linked.map(e=>row(e,'关联登录')).join('')+[...hits,...linked].filter(e=>e.isAcc&&recurringPlan(e)).map(e=>row(e,'订阅详情')).join('')||'<span class="why">没有匹配结果</span>';
+    res.querySelectorAll('[data-cmdacc]').forEach(b=>b.onclick=()=>{
+      dlg.close();
+      if (b.dataset.bill==='true') openAccountDrawer(b.dataset.cmdacc,'info');
+      else focusAccount(b.dataset.cmdacc);
+    });
+    res.querySelectorAll('[data-cmdplat]').forEach(b => b.onclick = () => { dlg.close(); KB_STATE.open=null; KB_STATE.plat = b.dataset.cmdplat; KB_STATE.mode = 'top'; switchMainTab('kb'); });
   };
   inp.oninput = run;
   run();
@@ -12837,7 +12950,7 @@ function switchMainTab(tabId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   const map = { kb: 'vKb', me: 'vMe', graph: 'vGraph', drill: 'vDrill' };
   document.getElementById(map[tabId])?.classList.add('on');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tabId));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (tabId==='me' && APP.meSub==='subs'?'subs':tabId)));
   renderAll();
 }
 
@@ -12879,7 +12992,6 @@ resetGraphSelection();
 
 document.querySelectorAll('.nav-tab').forEach(t => {
   t.onclick = () => {
-    if (t.dataset.tab === 'kb') KB_STATE.plat = null;
     switchMainTab(t.dataset.tab);
   };
 });
@@ -14615,47 +14727,15 @@ function openAtlas(platform) {
     }
   }
 
-  function drawPocketFocus(svg,cid,incoming,outgoing) {
-    let paths = '', cards = '', labels = '';
-    function side(edges,up) {
-      const grouped = new Map();
-      for (const e of edges) {
-        const id = up ? e.a : e.b;
-        if (!grouped.has(id)) grouped.set(id,[]);
-        grouped.get(id).push(e);
-      }
-      const entries = [...grouped];
-      const rank = ([id,list]) => Number(G.losses.includes(id))*100 + Number(list.some(e => e.k === 'login' || e.k === 'viaAccount'))*10 + Number(!!BY[id].starred);
-      entries.sort((a,b) => rank(b)-rank(a));
-      if (!entries.length) return;
-      const y = up ? 36 : 266, line = up ? 20 : 350;
-      labels += `<text x="8" y="${line}" font-size="13" fill="var(--sub)">${up ? '它依赖的入口' : '依赖它的账号'}</text>`;
-      if (entries.length > 2) labels += `<g role="button" tabindex="0" data-more="${up ? 'up' : 'down'}">
-        <rect x="220" y="${line-20}" width="124" height="30" rx="15" fill="var(--blue-bg)"/>
-        <text x="282" y="${line}" text-anchor="middle" font-size="13" fill="var(--accent)">查看全部 ${entries.length} 项 ›</text></g>`;
-      entries.slice(0,2).forEach(([id,links],idx) => {
-        const x = entries.length === 1 ? 94 : idx ? 184 : 4;
-        const e = links[0], label = [...new Set(links.map(l => l.groupSize > 1 ? '组合登录' : l.k === 'viaAccount' ? '用它登录' : KNS[l.k] || l.k))].join(' · ');
-        const sx = x+81, tx = entries.length === 1 ? 175 : idx ? 224 : 126;
-        const d = up ? `M${sx},94 C${sx},130 ${tx},117 ${tx},148` : `M${tx},209 C${tx},242 ${sx},230 ${sx},263`;
-        paths += `<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="${d}" stroke="${edgeColor(e)}" marker-end="url(#mapArrow)" fill="none" stroke-width="2.1"/>`;
-        labels += `<text class="pocket-label" x="${(tx+sx)/2}" y="${up ? 126 : 240}" font-size="13" fill="var(--ink)" text-anchor="middle">${esc(label)}</text>`;
-        cards += drawCardSvg(id,BY[id],x,y,162,58,id === G.sel,false);
-      });
+  function focusAccount(id) {
+    if (!BY[id]) return;
+    exitIntro();
+    if (APP.tab==='graph' && (G.mode!=='mm' || G.center!==id)) {
+      const {center,sel,mode,view,boxKey}=G;
+      G.trail=[...(G.trail||[]).slice(-29),{center,sel,mode,view,boxKey}];
     }
-    side(incoming,true); side(outgoing,false);
-    svg.innerHTML = `<defs><marker id="mapArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="context-stroke" d="M0 0 L10 5 L0 10Z"/></marker></defs>` + paths + labels + cards + drawCardSvg(cid,BY[cid],71,151,208,58,!G.sel || G.sel === cid,false);
-    const top = incoming.length ? -5 : 145, end = outgoing.length ? 365 : 214;
-    G.box = { x:0, y:top, w:350, h:end-top };
-    const key = `compact:${cid}:${top}:${end}:${!!G.losses.length}:${!!G.sel}`;
-    if (!G.view || G.boxKey !== key) {
-      const w = svg.clientWidth, h = svg.clientHeight;
-      const upper = G.losses.length ? 134 : 54, lower = G.sel ? 154 : 62;
-      const scale = Math.max(.61,Math.min((w-6)/350,(h-upper-lower)/G.box.h,1.38));
-      G.view = { x:175-w/(2*scale), y:(top+end)/2-(h+upper-lower)/(2*scale), w:w/scale,h:h/scale };
-      G.boxKey = key;
-    }
-    applySvgView(svg);
+    Object.assign(G,{sel:id,center:id,mode:'mm',view:null,expanded:false,inspOpen:true,edit:false,pickFrom:null});
+    switchMainTab('graph');
   }
 
   function exitIntro() {
@@ -14818,31 +14898,73 @@ function bindMap(root, svg, n) {
       if (id.startsWith('store:')) id = id.slice(6);
       if (!BY[id]) return;
       if (G.edit) return handleLinkPick(id);
-      const focus = (G.sel === id && !expand);
-      const intro = G.tour;
-      exitIntro(); G.sel = id; G.expanded = expand; G.inspOpen = true;
-      if (intro) {
-        G.mode = 'mm'; G.center = id; G.hist = [id]; G.view = null;
+      if (!expand && !G.losses.length && !(G.mode==='mm' && G.center===id)) {
+        const old=svg.querySelector('[data-gid="'+CSS.escape(id)+'"]')?.getBoundingClientRect();
+        focusAccount(id);
+        const node=document.querySelector('#g [data-gid="'+CSS.escape(id)+'"]');
+        if (old && node && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const now=node.getBoundingClientRect(),scale=node.getScreenCTM().a;
+          node.animate([{translate:(old.x+old.width/2-now.x-now.width/2)/scale+'px '+(old.y+old.height/2-now.y-now.height/2)/scale+'px'}, {translate:'0 0'}],{duration:310,easing:'cubic-bezier(.2,.8,.2,1)'});
+          document.querySelector('#g').animate([{opacity:.42},{opacity:1}],{duration:210});
+        }
+        return;
       }
-      if (focus) {
-        G.mode = G.mode === 'mm' && G.center === id ? 'full' : 'mm';
-        G.center = id; G.hist = [...G.hist.filter(x => x !== id),id];
-        G.view = null;
-      }
-      redraw();
+      exitIntro(); G.sel=id; G.expanded=expand; G.inspOpen=true; redraw();
     };
     G.losses = G.losses.filter(id => BY[id]);
     const impact = mapImpact();
     if (!G.edit) mapNote(root.querySelector('#mapNote'),impact,n);
     if (G.tour) { G.view = fitBox(svg,G.box); applySvgView(svg); }
     on('clearMapPick', () => { G.sel = null; G.expanded = false; redraw(); });
-    on('mapAdd',add);
+    on('traceBack',()=>{Object.assign(G,G.trail.pop(),{expanded:false});redraw()});
     on('mapEdit',() => openAccountDrawer(n.id));
-    on('mapFocus',() => pick(n.id));
-    on('mapLink',() => {
+    on('mapFocus',()=>G.mode==='mm' && G.center===n.id ? root.querySelector('[data-gm="full"]').click() : focusAccount(n.id));
+    on('mapLink',e => {
+      if (e.detail && movedLink) return;
       if (rejectSnapshotEdit()) return;
       G.edit = true; G.pickFrom = n.id; G.mode = 'full'; G.lens = 'all'; G.region = 'all'; G.view = null; redraw();
     });
+    const handle=root.querySelector('#mapLink');
+    let movedLink=false;
+    if (handle) {
+      handle.title='点按选择另一端，或拖到图中账号';
+      handle.onpointerdown=e=>{
+        if (!e.isPrimary || e.button) return;
+        movedLink=false;
+        handle.setPointerCapture(e.pointerId);
+        let line, target;
+        const finish=()=>{
+          line?.remove(); target?.classList.remove('link-hover');
+          handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null;
+        };
+        handle.onlostpointercapture=finish;
+        handle.onpointermove=ev=>{
+          if (ev.pointerId!==e.pointerId) return;
+          if (!line && Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<9) return;
+          if (!line) {
+            movedLink=true;
+            line=document.createElementNS(svg.namespaceURI,'line');
+            line.setAttribute('class','link-ghost');
+            svg.append(line);
+            const start=svg.querySelector('[data-gid="'+CSS.escape(n.id)+'"]')?.getBoundingClientRect();
+            const p=new DOMPoint(start?start.x+start.width/2:e.clientX,start?start.y+start.height/2:e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+            line.setAttribute('x1',p.x);line.setAttribute('y1',p.y);
+          }
+          const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+          line.setAttribute('x2',p.x);line.setAttribute('y2',p.y);
+          target?.classList.remove('link-hover');
+          target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#g [data-gid]');
+          target?.classList.add('link-hover');
+        };
+        handle.onpointerup=()=>{
+          const id=target?.dataset.gid;
+          finish();
+          if (!movedLink || rejectSnapshotEdit()) return;
+          if (!BY[id] || id===n.id) return showToast('拖到另一个账号或资源上');
+          G.pickFrom=n.id;handleLinkPick(id);
+        };
+      };
+    }
     on('mapMove',() => {
       Object.assign(DRILL_STATE,{ mode:'change', cSrc:n.id, cRep:'', cAct:'replace', addOpen:false });
       switchMainTab('drill');
@@ -14882,7 +15004,16 @@ function bindMap(root, svg, n) {
         const target = e.target.closest('[data-gid]');
         hold = setTimeout(() => {
           if (G.moved || !svg.isConnected || APP.tab !== 'graph') return;
-          if (target) pick(target.dataset.gid,true);
+          if (target) {
+            pick(target.dataset.gid,true);
+            const box=root.querySelector('.inspector');
+            if (box && innerWidth<900 && !G.edit) {
+              root.classList.remove('expanded'); G.expanded=false;
+              box.classList.add('by-node');
+              const r=box.parentElement.getBoundingClientRect();
+              box.style.setProperty('--node-y',Math.max(6,Math.min(r.height-box.offsetHeight-6,e.clientY-r.top+(e.clientY-r.top>r.height/2?-box.offsetHeight-42:42)))+'px');
+            }
+          }
           else if (e.target === svg) add();
         }, 540);
       }
@@ -14896,17 +15027,6 @@ function bindMap(root, svg, n) {
     };
     svg.onclick = e => {
       if (G.moved) return;
-      const more = e.target.closest('[data-more]');
-      if (more) {
-        const up = more.dataset.more === 'up';
-        const ids = [...new Set((up ? IN[G.center] : OUT[G.center]).map(link => up ? link.a : link.b))];
-        return sheet29(`<h3>${up ? '依赖的入口' : '依赖它的账号'}</h3>${ids.map((id,i) => `<button class="cluster-item" data-index="${i}">${hIcon(iconKey(BY[id]),26)}${esc(nm(id))}</button>`).join('')}`, body => {
-          body.querySelectorAll('[data-index]').forEach(btn => btn.onclick = () => { closeSheet29();
-            const id = ids[btn.dataset.index];
-            G.center = id; G.view = null; G.sel = null;
-            pick(id); });
-        });
-      }
       const node = e.target.closest('[data-gid]');
       if (node) return pick(node.dataset.gid);
       const link = e.target.closest('[data-ea]');
@@ -14919,17 +15039,12 @@ function bindMap(root, svg, n) {
       }
       if (n || G.edit) { G.sel = null; G.expanded = false; G.pickFrom = null; G.edit = false; redraw(); }
     };
-    const showEdgeNames = innerWidth >= 900;
     if (!G.tour) svg.querySelectorAll('path[data-ea]').forEach(path => {
       const {ea,eb,rel} = path.dataset;
       const hit = path.cloneNode();
       hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
       path.after(hit);
-      if (!showEdgeNames) return;
-      if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
-      const point = path.getPointAtLength(path.getTotalLength() * .5);
-      path.insertAdjacentHTML('afterend',`<text class="edge-name" text-anchor="middle" x="${point.x}" y="${point.y+4}">${esc(KNS[rel] || '付款')}</text>`);
     });
     if (impact) paintImpact(svg,impact);
 
@@ -14994,7 +15109,15 @@ function bindMap(root, svg, n) {
     }, { passive: false });
 
     svg.ontouchcancel = svg.ontouchend = e => {
-      if (!e.touches.length) { touchState = null; return; }
+      if (!e.touches.length) {
+        const tap = touchState?.kind==='pan' && !G.moved && svg.isConnected;
+        touchState=null;
+        if (tap && e.type==='touchend' && e.cancelable && e.target.closest('[data-gid],[data-ea]')) {
+          e.preventDefault();
+          e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        }
+        return;
+      }
       const t = e.touches[0];
       touchState = { kind:'pan', x:t.clientX, y:t.clientY, v:{ ...G.view } };
     };
@@ -15134,18 +15257,6 @@ function bindMap(root, svg, n) {
       mainEl.appendChild(sec);
     }
 
-    const nav = document.getElementById('navTabs');
-    if (nav && !document.getElementById('navHelpBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'nav-tab';
-      btn.id = 'navHelpBtn';
-      btn.dataset.tab = 'help';
-      btn.title = '使用指南与反馈';
-      btn.innerHTML = `<i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.7M12 17h.01"/></svg></i><span>指南</span>`;
-      btn.onclick = () => switchMainTab('help');
-      nav.appendChild(btn);
-    }
 
     function injectGuideCss() {
       if (document.getElementById('lfGuideCss')) return;
@@ -15226,11 +15337,11 @@ function bindMap(root, svg, n) {
           ${step(3, 'backup', '留一份加密备份', '换设备或重装前导出加密 JSON，口令自己另存。', 'personalBackup', '打开备份')}
         </div>
 
-        <h2>顺着箭头看依赖</h2>
+        <h2>从账号看上下游</h2>
         <div class="gd-box lg">
           <div class="guide-path"><b>${hIcon('phone',30)}手机号</b><span>登录</span><b>${hIcon('google',30)}Google</b><span>授权登录</span><b>${hIcon('openai',30)}ChatGPT</b></div>
           <p>假如这个号码停用，先检查 Google 还有哪些登录方式，再看 ChatGPT 能否继续使用。</p>
-          <p>点节点选「模拟失效」，再点其他节点可以叠加。退出模拟，原有记录不变。</p>
+          <p>点账号展开整条关系链。点线看用途，按住「连线」拖到另一端。选择「模拟失效」后可叠加其他节点，退出不会改动档案。</p>
           <button class="btn sm blue" data-go="graph">去关系图试试</button>
         </div>
 
@@ -15245,7 +15356,7 @@ function bindMap(root, svg, n) {
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="add">去批量录入</button><button type="button" class="btn sm" data-go="copyprompt">找助手帮忙</button></div>
           `)}
           ${item('准备换手机号、换卡，或已经登不进去', `
-            <p>打开「假如出事」：选「换绑清单」可按顺序逐个核实要改绑的平台；选「模拟失效」可排查还有哪些备用登录与找回入口。</p>
+              <p>在图中点手机号、卡或邮箱，选「换绑」查看清单。点顶部搜索可查平台或进入完整推演。</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="change">查看换绑清单</button><button type="button" class="btn sm" data-go="loss">模拟账号失效</button></div>
           `)}
           ${item('离线安装到手机桌面与脱敏分享', `
@@ -15303,18 +15414,24 @@ function bindMap(root, svg, n) {
     }
 
     const _origSwitchMainTabIo = switchMainTab;
+    const offsets=new Map();
     switchMainTab = function (tabId) {
+      const old=APP.tab==='me' && APP.meSub==='subs'?'subs':APP.tab;
+      offsets.set(old,window.scrollY);
+      if(tabId==='me' && APP.meSub==='subs') APP.meSub='accs';
+      if (tabId==='subs') {APP.meSub='subs';tabId='me'}
+      const dest=tabId==='me' && APP.meSub==='subs'?'subs':tabId;
       if (tabId === 'help') {
         APP.tab = 'help';
         document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
         document.getElementById('vHelp')?.classList.add('on');
         document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === 'help'));
         renderHelpView();
-        return;
+      } else _origSwitchMainTabIo(tabId);
+      if (old!==dest) {
+        window.scrollTo({top:offsets.get(dest)||0,behavior:'instant'});
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.view.on')?.animate([{opacity:.55,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});
       }
-      document.getElementById('vHelp')?.classList.remove('on');
-      document.getElementById('navHelpBtn')?.classList.remove('on');
-      _origSwitchMainTabIo(tabId);
     };
 
     openAboutDialog = () => switchMainTab('help');

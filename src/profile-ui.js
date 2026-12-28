@@ -657,47 +657,15 @@
     }
   }
 
-  function drawPocketFocus(svg,cid,incoming,outgoing) {
-    let paths = '', cards = '', labels = '';
-    function side(edges,up) {
-      const grouped = new Map();
-      for (const e of edges) {
-        const id = up ? e.a : e.b;
-        if (!grouped.has(id)) grouped.set(id,[]);
-        grouped.get(id).push(e);
-      }
-      const entries = [...grouped];
-      const rank = ([id,list]) => Number(G.losses.includes(id))*100 + Number(list.some(e => e.k === 'login' || e.k === 'viaAccount'))*10 + Number(!!BY[id].starred);
-      entries.sort((a,b) => rank(b)-rank(a));
-      if (!entries.length) return;
-      const y = up ? 36 : 266, line = up ? 20 : 350;
-      labels += `<text x="8" y="${line}" font-size="13" fill="var(--sub)">${up ? '它依赖的入口' : '依赖它的账号'}</text>`;
-      if (entries.length > 2) labels += `<g role="button" tabindex="0" data-more="${up ? 'up' : 'down'}">
-        <rect x="220" y="${line-20}" width="124" height="30" rx="15" fill="var(--blue-bg)"/>
-        <text x="282" y="${line}" text-anchor="middle" font-size="13" fill="var(--accent)">查看全部 ${entries.length} 项 ›</text></g>`;
-      entries.slice(0,2).forEach(([id,links],idx) => {
-        const x = entries.length === 1 ? 94 : idx ? 184 : 4;
-        const e = links[0], label = [...new Set(links.map(l => l.groupSize > 1 ? '组合登录' : l.k === 'viaAccount' ? '用它登录' : KNS[l.k] || l.k))].join(' · ');
-        const sx = x+81, tx = entries.length === 1 ? 175 : idx ? 224 : 126;
-        const d = up ? `M${sx},94 C${sx},130 ${tx},117 ${tx},148` : `M${tx},209 C${tx},242 ${sx},230 ${sx},263`;
-        paths += `<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="${d}" stroke="${edgeColor(e)}" marker-end="url(#mapArrow)" fill="none" stroke-width="2.1"/>`;
-        labels += `<text class="pocket-label" x="${(tx+sx)/2}" y="${up ? 126 : 240}" font-size="13" fill="var(--ink)" text-anchor="middle">${esc(label)}</text>`;
-        cards += drawCardSvg(id,BY[id],x,y,162,58,id === G.sel,false);
-      });
+  function focusAccount(id) {
+    if (!BY[id]) return;
+    exitIntro();
+    if (APP.tab==='graph' && (G.mode!=='mm' || G.center!==id)) {
+      const {center,sel,mode,view,boxKey}=G;
+      G.trail=[...(G.trail||[]).slice(-29),{center,sel,mode,view,boxKey}];
     }
-    side(incoming,true); side(outgoing,false);
-    svg.innerHTML = `<defs><marker id="mapArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="context-stroke" d="M0 0 L10 5 L0 10Z"/></marker></defs>` + paths + labels + cards + drawCardSvg(cid,BY[cid],71,151,208,58,!G.sel || G.sel === cid,false);
-    const top = incoming.length ? -5 : 145, end = outgoing.length ? 365 : 214;
-    G.box = { x:0, y:top, w:350, h:end-top };
-    const key = `compact:${cid}:${top}:${end}:${!!G.losses.length}:${!!G.sel}`;
-    if (!G.view || G.boxKey !== key) {
-      const w = svg.clientWidth, h = svg.clientHeight;
-      const upper = G.losses.length ? 134 : 54, lower = G.sel ? 154 : 62;
-      const scale = Math.max(.61,Math.min((w-6)/350,(h-upper-lower)/G.box.h,1.38));
-      G.view = { x:175-w/(2*scale), y:(top+end)/2-(h+upper-lower)/(2*scale), w:w/scale,h:h/scale };
-      G.boxKey = key;
-    }
-    applySvgView(svg);
+    Object.assign(G,{sel:id,center:id,mode:'mm',view:null,expanded:false,inspOpen:true,edit:false,pickFrom:null});
+    switchMainTab('graph');
   }
 
   function exitIntro() {
@@ -860,31 +828,73 @@ function bindMap(root, svg, n) {
       if (id.startsWith('store:')) id = id.slice(6);
       if (!BY[id]) return;
       if (G.edit) return handleLinkPick(id);
-      const focus = (G.sel === id && !expand);
-      const intro = G.tour;
-      exitIntro(); G.sel = id; G.expanded = expand; G.inspOpen = true;
-      if (intro) {
-        G.mode = 'mm'; G.center = id; G.hist = [id]; G.view = null;
+      if (!expand && !G.losses.length && !(G.mode==='mm' && G.center===id)) {
+        const old=svg.querySelector('[data-gid="'+CSS.escape(id)+'"]')?.getBoundingClientRect();
+        focusAccount(id);
+        const node=document.querySelector('#g [data-gid="'+CSS.escape(id)+'"]');
+        if (old && node && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const now=node.getBoundingClientRect(),scale=node.getScreenCTM().a;
+          node.animate([{translate:(old.x+old.width/2-now.x-now.width/2)/scale+'px '+(old.y+old.height/2-now.y-now.height/2)/scale+'px'}, {translate:'0 0'}],{duration:310,easing:'cubic-bezier(.2,.8,.2,1)'});
+          document.querySelector('#g').animate([{opacity:.42},{opacity:1}],{duration:210});
+        }
+        return;
       }
-      if (focus) {
-        G.mode = G.mode === 'mm' && G.center === id ? 'full' : 'mm';
-        G.center = id; G.hist = [...G.hist.filter(x => x !== id),id];
-        G.view = null;
-      }
-      redraw();
+      exitIntro(); G.sel=id; G.expanded=expand; G.inspOpen=true; redraw();
     };
     G.losses = G.losses.filter(id => BY[id]);
     const impact = mapImpact();
     if (!G.edit) mapNote(root.querySelector('#mapNote'),impact,n);
     if (G.tour) { G.view = fitBox(svg,G.box); applySvgView(svg); }
     on('clearMapPick', () => { G.sel = null; G.expanded = false; redraw(); });
-    on('mapAdd',add);
+    on('traceBack',()=>{Object.assign(G,G.trail.pop(),{expanded:false});redraw()});
     on('mapEdit',() => openAccountDrawer(n.id));
-    on('mapFocus',() => pick(n.id));
-    on('mapLink',() => {
+    on('mapFocus',()=>G.mode==='mm' && G.center===n.id ? root.querySelector('[data-gm="full"]').click() : focusAccount(n.id));
+    on('mapLink',e => {
+      if (e.detail && movedLink) return;
       if (rejectSnapshotEdit()) return;
       G.edit = true; G.pickFrom = n.id; G.mode = 'full'; G.lens = 'all'; G.region = 'all'; G.view = null; redraw();
     });
+    const handle=root.querySelector('#mapLink');
+    let movedLink=false;
+    if (handle) {
+      handle.title='点按选择另一端，或拖到图中账号';
+      handle.onpointerdown=e=>{
+        if (!e.isPrimary || e.button) return;
+        movedLink=false;
+        handle.setPointerCapture(e.pointerId);
+        let line, target;
+        const finish=()=>{
+          line?.remove(); target?.classList.remove('link-hover');
+          handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null;
+        };
+        handle.onlostpointercapture=finish;
+        handle.onpointermove=ev=>{
+          if (ev.pointerId!==e.pointerId) return;
+          if (!line && Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<9) return;
+          if (!line) {
+            movedLink=true;
+            line=document.createElementNS(svg.namespaceURI,'line');
+            line.setAttribute('class','link-ghost');
+            svg.append(line);
+            const start=svg.querySelector('[data-gid="'+CSS.escape(n.id)+'"]')?.getBoundingClientRect();
+            const p=new DOMPoint(start?start.x+start.width/2:e.clientX,start?start.y+start.height/2:e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+            line.setAttribute('x1',p.x);line.setAttribute('y1',p.y);
+          }
+          const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+          line.setAttribute('x2',p.x);line.setAttribute('y2',p.y);
+          target?.classList.remove('link-hover');
+          target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#g [data-gid]');
+          target?.classList.add('link-hover');
+        };
+        handle.onpointerup=()=>{
+          const id=target?.dataset.gid;
+          finish();
+          if (!movedLink || rejectSnapshotEdit()) return;
+          if (!BY[id] || id===n.id) return showToast('拖到另一个账号或资源上');
+          G.pickFrom=n.id;handleLinkPick(id);
+        };
+      };
+    }
     on('mapMove',() => {
       Object.assign(DRILL_STATE,{ mode:'change', cSrc:n.id, cRep:'', cAct:'replace', addOpen:false });
       switchMainTab('drill');
@@ -924,7 +934,16 @@ function bindMap(root, svg, n) {
         const target = e.target.closest('[data-gid]');
         hold = setTimeout(() => {
           if (G.moved || !svg.isConnected || APP.tab !== 'graph') return;
-          if (target) pick(target.dataset.gid,true);
+          if (target) {
+            pick(target.dataset.gid,true);
+            const box=root.querySelector('.inspector');
+            if (box && innerWidth<900 && !G.edit) {
+              root.classList.remove('expanded'); G.expanded=false;
+              box.classList.add('by-node');
+              const r=box.parentElement.getBoundingClientRect();
+              box.style.setProperty('--node-y',Math.max(6,Math.min(r.height-box.offsetHeight-6,e.clientY-r.top+(e.clientY-r.top>r.height/2?-box.offsetHeight-42:42)))+'px');
+            }
+          }
           else if (e.target === svg) add();
         }, 540);
       }
@@ -938,17 +957,6 @@ function bindMap(root, svg, n) {
     };
     svg.onclick = e => {
       if (G.moved) return;
-      const more = e.target.closest('[data-more]');
-      if (more) {
-        const up = more.dataset.more === 'up';
-        const ids = [...new Set((up ? IN[G.center] : OUT[G.center]).map(link => up ? link.a : link.b))];
-        return sheet29(`<h3>${up ? '依赖的入口' : '依赖它的账号'}</h3>${ids.map((id,i) => `<button class="cluster-item" data-index="${i}">${hIcon(iconKey(BY[id]),26)}${esc(nm(id))}</button>`).join('')}`, body => {
-          body.querySelectorAll('[data-index]').forEach(btn => btn.onclick = () => { closeSheet29();
-            const id = ids[btn.dataset.index];
-            G.center = id; G.view = null; G.sel = null;
-            pick(id); });
-        });
-      }
       const node = e.target.closest('[data-gid]');
       if (node) return pick(node.dataset.gid);
       const link = e.target.closest('[data-ea]');
@@ -961,17 +969,12 @@ function bindMap(root, svg, n) {
       }
       if (n || G.edit) { G.sel = null; G.expanded = false; G.pickFrom = null; G.edit = false; redraw(); }
     };
-    const showEdgeNames = innerWidth >= 900;
     if (!G.tour) svg.querySelectorAll('path[data-ea]').forEach(path => {
       const {ea,eb,rel} = path.dataset;
       const hit = path.cloneNode();
       hit.setAttribute('class','edge-hit'); hit.setAttribute('role','button'); hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',`${nm(ea)} → ${nm(eb)} ${KNS[rel] || '付款'}`);
       path.after(hit);
-      if (!showEdgeNames) return;
-      if (G.mode !== 'mm' && ea !== n?.id && eb !== n?.id) return;
-      const point = path.getPointAtLength(path.getTotalLength() * .5);
-      path.insertAdjacentHTML('afterend',`<text class="edge-name" text-anchor="middle" x="${point.x}" y="${point.y+4}">${esc(KNS[rel] || '付款')}</text>`);
     });
     if (impact) paintImpact(svg,impact);
 
@@ -1036,7 +1039,15 @@ function bindMap(root, svg, n) {
     }, { passive: false });
 
     svg.ontouchcancel = svg.ontouchend = e => {
-      if (!e.touches.length) { touchState = null; return; }
+      if (!e.touches.length) {
+        const tap = touchState?.kind==='pan' && !G.moved && svg.isConnected;
+        touchState=null;
+        if (tap && e.type==='touchend' && e.cancelable && e.target.closest('[data-gid],[data-ea]')) {
+          e.preventDefault();
+          e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        }
+        return;
+      }
       const t = e.touches[0];
       touchState = { kind:'pan', x:t.clientX, y:t.clientY, v:{ ...G.view } };
     };
@@ -1176,18 +1187,6 @@ function bindMap(root, svg, n) {
       mainEl.appendChild(sec);
     }
 
-    const nav = document.getElementById('navTabs');
-    if (nav && !document.getElementById('navHelpBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'nav-tab';
-      btn.id = 'navHelpBtn';
-      btn.dataset.tab = 'help';
-      btn.title = '使用指南与反馈';
-      btn.innerHTML = `<i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.7M12 17h.01"/></svg></i><span>指南</span>`;
-      btn.onclick = () => switchMainTab('help');
-      nav.appendChild(btn);
-    }
 
     function injectGuideCss() {
       if (document.getElementById('lfGuideCss')) return;
@@ -1268,11 +1267,11 @@ function bindMap(root, svg, n) {
           ${step(3, 'backup', '留一份加密备份', '换设备或重装前导出加密 JSON，口令自己另存。', 'personalBackup', '打开备份')}
         </div>
 
-        <h2>顺着箭头看依赖</h2>
+        <h2>从账号看上下游</h2>
         <div class="gd-box lg">
           <div class="guide-path"><b>${hIcon('phone',30)}手机号</b><span>登录</span><b>${hIcon('google',30)}Google</b><span>授权登录</span><b>${hIcon('openai',30)}ChatGPT</b></div>
           <p>假如这个号码停用，先检查 Google 还有哪些登录方式，再看 ChatGPT 能否继续使用。</p>
-          <p>点节点选「模拟失效」，再点其他节点可以叠加。退出模拟，原有记录不变。</p>
+          <p>点账号展开整条关系链。点线看用途，按住「连线」拖到另一端。选择「模拟失效」后可叠加其他节点，退出不会改动档案。</p>
           <button class="btn sm blue" data-go="graph">去关系图试试</button>
         </div>
 
@@ -1287,7 +1286,7 @@ function bindMap(root, svg, n) {
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="add">去批量录入</button><button type="button" class="btn sm" data-go="copyprompt">找助手帮忙</button></div>
           `)}
           ${item('准备换手机号、换卡，或已经登不进去', `
-            <p>打开「假如出事」：选「换绑清单」可按顺序逐个核实要改绑的平台；选「模拟失效」可排查还有哪些备用登录与找回入口。</p>
+              <p>在图中点手机号、卡或邮箱，选「换绑」查看清单。点顶部搜索可查平台或进入完整推演。</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-go="change">查看换绑清单</button><button type="button" class="btn sm" data-go="loss">模拟账号失效</button></div>
           `)}
           ${item('离线安装到手机桌面与脱敏分享', `
@@ -1345,18 +1344,24 @@ function bindMap(root, svg, n) {
     }
 
     const _origSwitchMainTabIo = switchMainTab;
+    const offsets=new Map();
     switchMainTab = function (tabId) {
+      const old=APP.tab==='me' && APP.meSub==='subs'?'subs':APP.tab;
+      offsets.set(old,window.scrollY);
+      if(tabId==='me' && APP.meSub==='subs') APP.meSub='accs';
+      if (tabId==='subs') {APP.meSub='subs';tabId='me'}
+      const dest=tabId==='me' && APP.meSub==='subs'?'subs':tabId;
       if (tabId === 'help') {
         APP.tab = 'help';
         document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
         document.getElementById('vHelp')?.classList.add('on');
         document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === 'help'));
         renderHelpView();
-        return;
+      } else _origSwitchMainTabIo(tabId);
+      if (old!==dest) {
+        window.scrollTo({top:offsets.get(dest)||0,behavior:'instant'});
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.view.on')?.animate([{opacity:.55,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});
       }
-      document.getElementById('vHelp')?.classList.remove('on');
-      document.getElementById('navHelpBtn')?.classList.remove('on');
-      _origSwitchMainTabIo(tabId);
     };
 
     openAboutDialog = () => switchMainTab('help');
