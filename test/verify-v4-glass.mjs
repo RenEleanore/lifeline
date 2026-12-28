@@ -336,6 +336,52 @@ try {
   await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   console.log('First graph, loss simulation, CSV privacy and multi-account import passed');
 
+  await open('index.html',418,889,true,'?bills=418');
+  await evaluate(()=>{localStorage.setItem('lf27.subCollapsed','1');let a=window.__LF_V27__;a.useData('mine');document.querySelector('[data-tab="subs"]').click()});
+  await screenshot('empty418.png');
+  await evaluate(()=>{document.querySelector('#subAddBtn').click();let x=document.querySelector('#billText');x.value='Netflix ¥45 每月 15日\nChatGPT $20 月 8日\n云盘 98 年 12-03\nNetflix ¥45 每月 15日';x.dispatchEvent(new Event('input'))});
+  await screenshot('import418.png');
+  assert.equal(await evaluate(()=>document.querySelectorAll('#billPreview input:checked').length),3);
+  await evaluate(()=>document.querySelector('#billSave').click());
+  await screenshot('added418.png',600);
+  await evaluate(()=>document.getElementById('mobMoreBtn').click());await screenshot('options418.png',510);
+
+  assert.equal(await evaluate(()=>document.querySelector('#navTabs').getBoundingClientRect().height>30),true);
+  assert.deepEqual(await evaluate(()=>window.__LF_V27__.CUR.accs.map(a=>a.plan.cycle)),['月','月','年']);
+  await evaluate(()=>{
+    document.getElementById('mobMoreBtn').click();
+    document.querySelector('#subAddBtn').click();
+    const dt=new DataTransfer(), input=document.querySelector('#billFile');
+    dt.items.add(new File(['名称,金额,币种,周期,扣费日\nMusic,5,USD,monthly,31'],'plan.csv'));
+    input.files=dt.files;
+    input.dispatchEvent(new Event('change'));
+  });
+  await delay(350);
+  assert.equal(await evaluate(()=>document.querySelectorAll('#billPreview input:checked').length),1);
+  await evaluate(()=>{localStorage.clear();sessionStorage.clear()});
+  await open('index.html',390,844,true,'?chains=1');
+  await evaluate(()=>{
+    const app=window.__LF_V27__;
+    app.useData('heavy');
+    app.switchMainTab('graph');
+    document.querySelector('#cmdKBtn').click();
+    const input=document.querySelector('#cmdInp');
+    input.value='Google';
+    input.dispatchEvent(new Event('input'));
+  });
+  await delay(350);
+  await evaluate(()=>document.querySelector('[data-cmdacc="g1"]').click());
+  await screenshot('google.png');
+  const chain=await evaluate(()=>{
+    const ids=()=>Array.from(document.querySelectorAll('#g .chain-node'),e=>e.dataset.gid).sort();
+    const count=()=>document.querySelectorAll('#g path[data-ea]').length;
+    const before=ids(),primary=count();
+    document.querySelector('#crossLinks').click();
+    return [before,ids(),primary,count()];
+  });
+  assert.ok(chain[0].length>10 && chain[3]>chain[2]);
+  assert.deepEqual(chain[0],chain[1]);
+  await evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   await open('index.html',750,889,true,'?mobile=750');
   await evaluate(()=>{
     const app = window.__LF_V27__;
@@ -389,7 +435,7 @@ try {
       const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width/2;
       return document.documentElement.scrollWidth<=innerWidth &&
         document.querySelector('button.dsw-sel').offsetWidth===40 &&
-        (!["me","graph"].includes(tab) ? !nav.querySelector(".on") : Math.abs(center(nav.querySelector('.nav-tab.on'))-center(nav.querySelector('.lg-thumb')))<2);
+        (!["me","graph"].includes(tab) ? !nav.querySelector(".on") : Math.abs(center(nav.querySelector('button.on'))-center(nav.querySelector('.route-light')))<2);
     },tab), 'Mobile layout and dock alignment: '+tab);
   }
   await evaluate(()=>{window.__LF_V27__.switchMainTab('graph'); document.querySelector('[data-gm="full"]').click()});
@@ -522,12 +568,12 @@ try {
 
   // 2. Verify no black focus outline on clicking nav / seg buttons
   const focusCheck = await evaluate(() => {
-    const navBtn = document.querySelector('.nav-tab[data-tab="me"]');
+    const navBtn = document.querySelector('button[data-tab="me"]');
     navBtn.focus();
     const navOutline = getComputedStyle(navBtn).outlineStyle;
     const navOutlineWidth = getComputedStyle(navBtn).outlineWidth;
     navBtn.click();
-    const hasThumb = !!document.querySelector('#navTabs .lg-thumb');
+    const hasThumb = !!document.querySelector('#navTabs .route-light');
     return { navOutline, navOutlineWidth, hasThumb };
   });
   assert.ok(focusCheck.navOutline === 'none' || focusCheck.navOutlineWidth === '0px', 'No focus outline on nav button');
@@ -622,20 +668,20 @@ try {
     type, touchPoints: position ? [position] : [],
   });
   const mouse = (type, position) => send('Input.dispatchMouseEvent', {
-    type, ...position, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1,
+    type, ...position, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: type === 'mouseMoved' ? 0 : 1,
   });
   async function assertLens(group) {
     const state = await evaluate(group => {
       const root = document.querySelector(group);
-      const thumb = root.querySelector('.lg-thumb');
-      const label = root.querySelector('.lg-over');
+      const thumb = root.querySelector(group==='#navTabs'?'.route-light':'.lg-thumb');
+      const label = root.querySelector(group==='#navTabs'?'.route-target':'.lg-over');
       const lens = getComputedStyle(thumb);
       const ink = label && getComputedStyle(label);
       return {
-        held: thumb.classList.contains('is-dragging'),
+        held: group==='#navTabs'?root.classList.contains('tracking'):thumb.classList.contains('is-dragging'),
         filter: lens.backdropFilter,
         map: document.querySelector('#lf-lens-map').getAttribute('href')?.startsWith('data:image/png'),
-        readable: ink?.color === 'rgb(245, 245, 247)' && ink.filter === 'none' && Number(ink.zIndex) > Number(lens.zIndex),
+        readable: group==='#navTabs'?!!ink&&ink.filter==='none':ink?.color === 'rgb(245, 245, 247)' && ink.filter === 'none' && Number(ink.zIndex) > Number(lens.zIndex),
       };
     }, group);
     assert.equal(state.held, true, 'Lens activates on pointerdown');
@@ -669,7 +715,7 @@ try {
   await touch('touchEnd');
   await delay(750);
   assert.ok(await evaluate(()=>{
-    const lens=document.querySelector('#navTabs .lg-thumb').getBoundingClientRect();
+    const lens=document.querySelector('#navTabs .route-light').getBoundingClientRect();
     const tab=document.querySelector('#navTabs .on').getBoundingClientRect();
     return Math.abs(lens.height-tab.height)<1 && Math.abs(lens.width-tab.width)<1;
   }), 'Pressing the active tab must release the lens');
@@ -679,7 +725,7 @@ try {
   const between = { x: Math.round((from.x + to.x) / 2), y: from.y };
   await touch('touchMove', between);
   const track = await evaluate(() => {
-    const rect = document.querySelector('#navTabs .lg-thumb').getBoundingClientRect();
+    const rect = document.querySelector('#navTabs .route-light').getBoundingClientRect();
     return rect.x + rect.width / 2;
   });
   assert.ok(Math.abs(track - between.x) < 4, `Mobile lens follows finger: ${track} vs ${between.x}`);
@@ -842,21 +888,14 @@ try {
   await mouse('mousePressed', await point('#navTabs [data-tab="graph"]'));
   await mouse('mouseMoved', await point('#navTabs [data-tab="me"]'));
   await mouse('mouseReleased', await point('#navTabs [data-tab="me"]'));
-  assert.equal(await evaluate(() => window.__LF_V27__.APP.tab), 'me', 'Side rail follows a vertical drag');
-  await click('#railFold');
-  await delay(360);
-  assert.equal(await evaluate(() => document.querySelector('#railFold').getAttribute('aria-expanded')), 'false');
-  assert.ok(await evaluate(() => {
-    const rail = document.querySelector('.rail').getBoundingClientRect();
-    return [...document.querySelectorAll('.rail-utils button')].every(button => {
-      const rect = button.getBoundingClientRect();
-      return rect.left >= rail.left && rect.right <= rail.right;
-    });
-  }), 'Dark collapsed rail keeps utility buttons inside the sidebar');
+  assert.equal(await evaluate(() => window.__LF_V27__.APP.tab),'me','Horizontal desktop navigation');
+  assert.ok(await evaluate(()=>document.querySelector('#navTabs').getBoundingClientRect().bottom<80 && document.querySelector('main').getBoundingClientRect().left===0));
+  await screenshot('desktop-overview.png');
 
   await open('index.html', 390, 844, true, '?theme=dark&palette=berry-rose#tab=kb');
   await delay(180);
   await click('#mobMoreBtn');
+  assert.equal(await evaluate(()=>getComputedStyle(document.getElementById('navTabs')).opacity),'1','Tools do not hide mobile navigation');
   await screenshot('390-menu-1-opening.png', 0);
   await delay(410);
   await click('#mobMoreBtn');
@@ -967,7 +1006,7 @@ try {
   await evaluate(() => scrollTo(0, 410));
   await delay(100);
   assert.deepEqual(await evaluate(() => [
-    document.querySelector('.rail').getBoundingClientRect().top,
+    document.querySelector('#mast').getBoundingClientRect().top,
     getComputedStyle(document.documentElement).backgroundColor,
   ]), [0, 'rgb(11, 12, 16)'], 'Dark scrolled guide keeps the native backdrop and fixed top bar');
   await screenshot('360-guide-scrolled-dark.png', 0);

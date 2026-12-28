@@ -4,7 +4,7 @@
 // - Pure GPU-composited transform (translate3d + scaleX/scaleY) for 60fps glass motion
 // - Instant 1:1 pointer tracking during drag + velocity-continuous second-order spring physics on release/click
 // - Bulbous overflowing clear water-droplet lens when held/dragged (iOS 26 style)
-const liquidGroups = '#navTabs, .seg, .seg29, .mode-seg';
+const liquidGroups = '.seg, .seg29, .mode-seg';
 const liquidThumbs = new WeakMap();
 const lensMap = document.getElementById('lf-lens-map');
 const lensCache = new Map();
@@ -126,7 +126,6 @@ function attachLiquidThumb(container) {
   container.classList.add('has-lg-thumb');
   container.prepend(thumb);
 
-  const isNav = container.id === 'navTabs';
   let press = null;
   let suppressClick = false;
   let currentItem = null;
@@ -220,7 +219,7 @@ function attachLiquidThumb(container) {
   const items = () => [...container.children].filter(
     el => el !== thumb && el.matches('button') && !el.hidden && el.offsetWidth > 0 && el.offsetHeight > 0
   );
-  const axisOf = () => (isNav && innerWidth >= 900 ? 'y' : 'x');
+  const axisOf=()=> 'x';
   const activeItem = () => container.querySelector(':scope > button.on') || items()[0];
 
   const markOver = item => {
@@ -230,8 +229,6 @@ function attachLiquidThumb(container) {
   const targetScales = (held, ax) => {
     if (!held || lgReduced()) return [1, 1];
     // On mobile floating bottom dock, inflate taller & wider so the clear water droplet visibly bulges past dock edges
-    if (isNav && ax === 'x') return [1.12, 1.14];
-    if (isNav && ax === 'y') return [1.05, 1.14];
     return [1.08, 1.16];
   };
 
@@ -498,15 +495,5 @@ const thumbObserver = new MutationObserver(muts => {
   }
 });
 thumbObserver.observe(document.body, { childList: true, subtree: true });
-const navTabsEl = document.getElementById('navTabs');
-if (navTabsEl) {
-  new ResizeObserver(() => liquidThumbs.get(navTabsEl)?.sync(true)).observe(navTabsEl);
-  new MutationObserver(mutations => {
-    if (mutations.some(m => m.target.matches('button') && m.target.classList.contains('on'))) scheduleThumbSync();
-  }).observe(navTabsEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
-}
 window.addEventListener('resize', () => syncLiquidThumbs(document, true), { passive: true });
-document.getElementById('railFold')?.addEventListener('click', () => {
-  setTimeout(() => syncLiquidThumbs(document.getElementById('navTabs') || document, true), 260);
-});
 syncLiquidThumbs(document, true);

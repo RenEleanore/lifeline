@@ -394,138 +394,39 @@ label.tog {
 
 /* ---------- Navigation Shell (Desktop Left Rail / Mobile Top + Bottom Bar) ---------- */
 .app-shell { min-height: 100dvh; max-width: 100%; overflow-x: clip; }
-.rail {
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  bottom: 10px;
-  width: 226px;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 12px;
-  border-radius: 22px;
+#mast {position:fixed;inset:0 0 auto;z-index:70;height:var(--topbar-height);padding:var(--safe-top) clamp(14px,3vw,52px) 0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--glass-card) 83%,transparent);backdrop-filter:blur(22px) saturate(155%)}
+#mast strong,#tools {display:flex;align-items:center;gap:10px;font-size:17px}
+#mast strong svg {color:var(--accent);width:26px;height:26px}
+#tools {gap:5px}
+#tools button {border:none!important;background:transparent!important;box-shadow:none!important;min-width:40px;height:40px!important;padding:0!important;color:var(--ink);justify-content:center}
+#tools .quick-add {display:flex;color:var(--accent);gap:5px}
+#mobMoreBtn{position:relative}
+#tools #addBtn{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:24px;padding:0 10px!important}
+#tools button:hover{background:var(--blue-bg)!important}
+#mast button.dsw-sel{border-radius:50%!important;background:var(--blue-bg)!important;color:var(--accent)!important;touch-action:none;width:40px!important}
+#mast .dsw-sel>*{display:none}
+#mast button.dsw-sel:before{content:attr(data-avatar);font-weight:750;font-size:16px}
+#mast .unbacked:after{content:'';width:7px;height:7px;border-radius:50%;background:#f59e0b;position:absolute;right:4px;top:5px}
+#navTabs {position:fixed;left:50%;translate:-50% 0;top:calc(var(--safe-top) + 5px);width:min(360px,42vw);height:46px;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;isolation:isolate;z-index:75;touch-action:none;user-select:none;border-radius:32px;background:color-mix(in srgb,var(--sub) 8%,transparent)}
+#navTabs button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;font-size:14px;font-weight:650;border:none;background:transparent;color:var(--sub);padding:0;border-radius:32px;touch-action:none}
+#navTabs button.on {color:var(--accent)}
+.route-light{pointer-events:none;position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:28px;background:var(--glass-card);box-shadow:inset 0 1px 1px #ffffff8c,0 2px 9px #1835541a;z-index:-1;translate:var(--route,100%) 0;transition:translate .32s cubic-bezier(.2,.86,.26,1.08),scale .2s}
+#navTabs:has([data-tab=me].on){--route:0%}
+#navTabs:has([data-tab=subs].on){--route:200%}
+#navTabs:not(:has(.on)) .route-light{opacity:0}
+#navTabs.tracking .route-light{transition:scale .2s;scale:1.04 1.1;opacity:1;backdrop-filter:url(#lf-lens)}
+#navTabs.tracking .route-target{color:var(--accent)}
+@media(max-width:899px){
+ #mast .quick-add span{display:none}
+ #navTabs {top:auto;bottom:calc(10px + var(--safe-bottom));width:min(348px,calc(100vw - 30px));height:60px;background:color-mix(in srgb,var(--glass-card) 86%,transparent);backdrop-filter:blur(22px) saturate(155%);box-shadow:inset 0 1px 1px #fff8,0 6px 26px #142c4e24}
+ #navTabs button {flex-direction:column;gap:3px;font-size:12px}
+ #navTabs .route-light{background:var(--blue-bg)}
+ body:has(dialog[open]) #navTabs {opacity:0;pointer-events:none}
 }
-/* Put backdrop-filter on ::before so .rail doesn't trap fixed #navTabs on mobile */
-.rail::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--glass-bg);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow-sm);
-}
-.rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.rail-head-acts {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-}
-.hist-btn {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 2px 5px;
-  font-size: 13.5px;
-}
-.hist-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  color: var(--ink);
-  min-width: 0;
-}
-.brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 72%, var(--accent-2)));
-  color: var(--accent-ink);
-  display: grid;
-  place-items: center;
-  flex: none;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-.nav-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.nav-tab {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 11px;
-  border-radius: 13px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--sub);
-  font: inherit;
-  font-size: 14.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-}
-.nav-tab:hover { background: var(--glass-track); color: var(--ink); }
-.nav-tab.on {
-  background: var(--glass-ctrl);
-  color: var(--ink);
-  border-color: var(--glass-edge);
-  box-shadow: var(--shadow-sm);
-}
-.nav-tab .ic-g { width: 20px; text-align: center; font-style: normal; font-size: 16px; }
-.nav-tab .ic-g svg { display: block; }
-.nav-badge {
-  margin-left: auto;
-  background: var(--red);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 700;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 99px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.rail-add {
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 13px;
-  font-size: 14.5px;
-}
-.rail-sep { height: 1px; background: var(--line); margin: 2px 2px; }
-.rail-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.dsw-sel { width: 100%; font-size: 13.5px; padding: 7px 10px; border-radius: 11px; }
-.rail-utils { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.rail-utils > button { padding: 6px; min-height: 36px; border-radius: 11px; }
-.mob-more { display: none; }
-
+@media(min-width:900px){main.main{padding:calc(var(--topbar-height) + 20px) clamp(20px,3vw,54px) 28px!important}}
+@media(prefers-reduced-motion:reduce){.route-light{transition:none}}
 main.main {
-  margin-left: 236px;
+  margin-left:0;
   padding: 12px 18px 28px;
   min-height: 100dvh;
   min-width: 0;
@@ -537,74 +438,6 @@ main.main {
 
 @media (max-width: 899px) {
   html { scroll-padding-top: calc(var(--topbar-height) + 10px); }
-  .rail {
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    width: auto;
-    height: var(--topbar-height);
-    border-radius: 0 0 18px 18px;
-    flex-direction: row;
-    align-items: center;
-    padding: calc(6px + var(--safe-top)) 12px 6px;
-    gap: 8px;
-  }
-  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .filter-bar { max-width: 100%; }
-  .acc-grid, .due-grid, .plat-grid, .tier-grid { grid-template-columns: minmax(0, 1fr); }
-  .tier-hdr p { min-width: 0; }
-  .rail-head { flex: none; }
-  .rail-head #cmdKBtn { display: none; }
-  .rail-sep { display: none; }
-  .rail-add { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; flex: none; }
-  .rail-add span { display: none; }
-  .rail-foot {
-    margin-top: 0;
-    margin-left: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-  }
-  .dsw-sel { width: auto; max-width: 108px; min-width: 0; font-size: 13px; padding: 5px 6px; text-overflow: ellipsis; }
-  .rail-utils { display: none; }
-  .mob-more { display: inline-flex; padding: 6px 10px; min-width: 44px; min-height: 44px; }
-
-  .nav-tabs {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 45;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: var(--glass-bg);
-    backdrop-filter: blur(28px) saturate(185%);
-    -webkit-backdrop-filter: blur(28px) saturate(185%);
-    border-top: 1px solid var(--glass-edge);
-    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
-  }
-  .nav-tab {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 6px;
-    font-size: 11.5px;
-    position: relative;
-  }
-  .nav-tab .nav-badge {
-    position: absolute;
-    top: 1px;
-    right: 18%;
-    margin: 0;
-    height: 17px;
-    min-width: 17px;
-    font-size: 10.5px;
-  }
   main.main {
     margin-left: 0;
     padding: 66px 10px calc(80px + env(safe-area-inset-bottom, 0px));
@@ -2140,24 +1973,7 @@ ol.steps29.list29 { margin: 0; }
 .emo29 { display: contents; }
 .dot29i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
 .dot29i.red { background: var(--red29); } .dot29i.orange { background: var(--orange29); } .dot29i.green { background: var(--green29); } .dot29i.blue { background: var(--blue29); } .dot29i.yellow { background: #e0b000; }
-.nav-tab .ic-g { display: inline-grid; place-items: center; width: 22px; font-style: normal; }
-.rail-add { display: flex; align-items: center; justify-content: center; gap: 6px; }
 
-/* 左栏折叠 */
-@media (min-width: 900px) {
-.rail, main.main { transition: width .25s ease, margin-left .25s ease; }
-body.rail-mini .rail { width: 68px !important; padding-left: 8px; padding-right: 8px; }
-body.rail-mini main.main { margin-left: 86px !important; }
-body.rail-mini .rail .brand > span:not(.brand-mark), body.rail-mini .nav-tab > span, body.rail-mini .rail-add span,
-body.rail-mini .rail-foot .dsw-sel, body.rail-mini #undoBtn, body.rail-mini #redoBtn, body.rail-mini #cmdKBtn { display: none !important; }
-body.rail-mini .rail-head { flex-direction: column; gap: 8px; }
-body.rail-mini .rail-head-acts { justify-content: center; }
-body.rail-mini .nav-tabs { overflow: clip; }
-body.rail-mini .nav-tab { justify-content: center; padding: 0; position: relative; }
-body.rail-mini .nav-tab .nav-badge { position: absolute; top: 2px; right: 4px; }
-body.rail-mini .rail-add { padding: 0; min-height: 40px; }
-body.rail-mini .rail-utils { grid-template-columns: 1fr; }
-}
 @media (max-width: 899px) { #railFold { display: none; } }
 
 /* 查平台：你的平台网格 */
@@ -2255,9 +2071,6 @@ body.rail-mini .rail-utils { grid-template-columns: 1fr; }
   .fb29 > .seg { justify-self: start; }
 }
 .acc-card .acc-foot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--green29); }
-.rail-head-acts { gap: 2px !important; }
-.rail-head-acts .btn { padding: 4px 6px !important; min-width: 28px; }
-.rail-head .brand { min-width: 0; overflow: hidden; }
 #redoBtn { display: none !important; }
 
 
@@ -2451,7 +2264,6 @@ html[data-theme="dark"] .pal-swatch {
   touch-action: pan-y pinch-zoom;
 }
 @media (min-width: 900px) {
-  .nav-tabs { touch-action: pan-x pinch-zoom; }
 }
 .has-lg-thumb > button {
   position: relative;
@@ -2471,62 +2283,6 @@ html[data-theme="dark"] .pal-swatch {
 
 /* Mobile Floating Liquid Glass Bottom Dock */
 @media (max-width: 899px) {
-  .rail {
-    background-color: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-  }
-  .rail::before {
-    background: var(--glass-bg);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
-    box-shadow: var(--lg-shadow);
-    border: 1px solid var(--glass-edge);
-  }
-  .nav-tabs {
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(8px + var(--safe-bottom));
-    max-width: 448px;
-    margin-inline: auto;
-    padding: 5px;
-    border-radius: 22px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--lg-shadow);
-    transition: opacity 180ms ease, transform 240ms var(--ease-quint);
-  }
-  .nav-tabs .nav-tab {
-    flex: 1 1 0;
-    min-width: 0;
-    white-space: nowrap;
-    border-radius: 16px;
-    min-height: 46px;
-    font-size: 12px !important;
-    padding: 4px 2px !important;
-  }
-  .nav-tabs .nav-tab .nav-badge {
-    top: -1px;
-    right: 6%;
-    min-width: 18px;
-    height: 16px;
-    padding: 0 4px;
-    font-size: 11px;
-    line-height: 16px;
-  }
-  .nav-tabs .lg-thumb {
-    border-radius: 16px;
-  }
-  body:has(dialog[open], .pop27:is(:popover-open, .pop-fallback)) .nav-tabs {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(16px);
-    transition: none;
-  }
   main.main {
     padding: calc(var(--topbar-height) + 12px) 12px calc(88px + var(--safe-bottom));
   }
@@ -3099,93 +2855,6 @@ html[data-theme="dark"] .mode-seg {
 }
 
 /* 5. Desktop Left Sidebar Rail (Sleek Frosted Floating Capsule) */
-.rail {
-  top: 12px;
-  left: 12px;
-  bottom: 12px;
-  border-radius: 28px;
-  padding: 16px 13px;
-}
-.rail::before {
-  background: var(--lg-frost-bg) !important;
-  backdrop-filter: blur(28px) saturate(195%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
-  border: 0 !important;
-  box-shadow: var(--lg-dock-shadow) !important;
-}
-.rail::after {
-  background: var(--lg-fresnel) !important;
-}
-.brand-mark {
-  border-radius: 11px !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.42), 0 4px 14px -2px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.nav-tab {
-  border-radius: 999px !important;
-  padding: 9px 14px;
-}
-.rail-add {
-  min-height: 44px;
-  font-weight: 700;
-}
-.rail-utils {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-inline: 2px;
-}
-.rail-utils > button {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-  padding: 0 !important;
-  border-radius: 50% !important;
-  flex: none;
-  display: inline-grid !important;
-  place-items: center !important;
-  background: var(--lg-pill-bg) !important;
-  color: var(--sub) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 2px 8px rgb(15 23 42 / 0.06) !important;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease, box-shadow 180ms ease !important;
-}
-.rail-utils > button:hover {
-  color: var(--ink) !important;
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.96),
-    0 6px 14px rgb(15 23 42 / 0.10) !important;
-}
-html[data-theme="dark"] .rail-utils > button {
-  background: #1f2026 !important;
-  color: var(--sub) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 4px 12px rgb(0 0 0 / 0.45) !important;
-}
-html[data-theme="dark"] .rail-utils > button:hover {
-  background: #292a32 !important;
-  color: #f5f5f7 !important;
-}
-body.rail-mini .rail-utils {
-  flex-direction: column;
-  align-items: center;
-}
-.dsw-sel {
-  border-radius: 999px !important;
-  height: 36px !important;
-  line-height: 36px !important;
-  padding: 0 28px 0 13px !important;
-}
-.rail-head-acts .btn {
-  border-radius: 999px !important;
-  width: 32px;
-  height: 32px;
-  padding: 0 !important;
-}
 
 /* Navigation and segmented control lenses */
 .has-lg-thumb > button {
@@ -3347,92 +3016,6 @@ dialog.drawer {
 
 /* 8. Mobile Floating Full-Pill Liquid Glass Bottom Dock (Overflowing Droplet Ready!) */
 @media (max-width: 899px) {
-  .rail {
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: auto !important;
-    padding: calc(6px + var(--safe-top)) 12px 6px !important;
-    border-radius: 0 0 24px 24px !important;
-  }
-  .rail::before {
-    border-radius: 0 0 24px 24px !important;
-  }
-  .rail-utils {
-    display: none !important;
-  }
-  .dsw-sel {
-    max-width: 118px !important;
-    height: 36px !important;
-    line-height: 36px !important;
-    font-size: 13px !important;
-    padding: 0 26px 0 11px !important;
-  }
-  .rail-add, .mob-more {
-    border-radius: 999px !important;
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 40px !important;
-    min-height: 40px !important;
-    padding: 0 !important;
-    display: inline-grid !important;
-    place-items: center !important;
-  }
-  .nav-tabs {
-    position: fixed !important;
-    left: 14px !important;
-    right: 14px !important;
-    bottom: calc(12px + var(--safe-bottom)) !important;
-    max-width: 416px !important;
-    margin-inline: auto !important;
-    padding: 5px !important;
-    border-radius: 999px !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    /* Keep overflow visible so the clear liquid droplet lens bulges above & below the dock! */
-    overflow: visible !important;
-  }
-  .nav-tabs::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: 999px;
-    pointer-events: none;
-    background: linear-gradient(150deg,#ffffff17,transparent), color-mix(in srgb,var(--glass-card) 61%,transparent);
-    backdrop-filter: blur(13px) saturate(170%);
-    -webkit-backdrop-filter: blur(13px) saturate(170%);
-    box-shadow: var(--lg-dock-shadow);
-  }
-  .nav-tabs::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: 999px;
-    pointer-events: none;
-    padding: 1px;
-    background: var(--lg-fresnel);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .nav-tabs .nav-tab {
-    border-radius: 999px !important;
-    min-height: 48px !important;
-    padding: 4px 2px !important;
-    font-size: 11.5px !important;
-    gap: 2px !important;
-  }
-  .nav-tabs .nav-tab.on {
-    color: var(--accent) !important;
-  }
-  .nav-tabs .lg-thumb {
-    border-radius: 999px !important;
-  }
   main.main {
     padding: calc(var(--topbar-height) + 14px) 14px calc(96px + var(--safe-bottom)) !important;
   }
@@ -4461,13 +4044,6 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 
 }
 /* Keep the press target stable while the lens moves below it. */
-#navTabs .nav-tab {transform:none!important;scale:1!important}
-#navTabs .nav-tab:focus {box-shadow:none!important}
-#navTabs .nav-tab:focus-visible:not(:active) {text-decoration:underline;text-underline-offset:3px}
-#navTabs .nav-tab.lg-over .ic-g {transform:scale(1.12)}
-#navTabs .ic-g {transition:transform .24s var(--ease-spring)}
-#navTabs .lg-thumb {transform-origin:center;transition:background-color .18s,box-shadow .24s,opacity .15s!important}
-#navTabs .lg-thumb.is-dragging {box-shadow:inset 1px 2px 2px #fffd,inset -1px -2px 3px #ffffff78,0 9px 22px #10234830!important}
 .scenario-pick {margin:12px 0;padding:10px 14px;border-radius:20px}
 .scenario-pick summary,.guide-path,.guide-path b {display:flex;align-items:center;gap:8px}
 .scenario-pick summary {min-height:36px;cursor:pointer}
@@ -4493,11 +4069,6 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 .sub-curl-overlay {overflow:visible;clip-path:inset(-32px -24px -30px -24px round 22px)}
 #subCalPage:has(.sub-curl-overlay) {z-index:4}
 @media(max-width:899px){
-  #navTabs {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
-  #navTabs .nav-tab {width:100%;min-width:0;margin:0!important}
-  .rail button.dsw-sel {display:flex!important;justify-content:center!important;align-items:center!important;width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;border-radius:50%!important;touch-action:none;color:var(--accent)!important;background:linear-gradient(155deg,var(--glass-card),var(--blue-bg))!important;box-shadow:inset 0 1px 1px #ffffff88,0 2px 7px #1626431c!important}
-  .rail button.dsw-sel>* {display:none}
-  .rail button.dsw-sel:before {content:attr(data-avatar);font-size:17px;font-weight:700}
   #gselPop_dswSel.pop27 {width:min(330px,94vw);transform-origin:top right;--pop-sx:1!important;--pop-sy:.1!important;--pop-x:0px!important;--pop-y:-10px!important}
   #gselPop_dswSel .pop-item {min-height:46px}
   .me-top .demo-pill {display:none!important}
@@ -4554,61 +4125,74 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 #vGraph.following #g path[data-ea]:not(.edge-hit,.cut,.spared){opacity:.78}
 #vMe .me-top[hidden]{display:none!important}
 @media(max-width:899px){
-  .rail-head #cmdKBtn {display:inline-flex!important;width:36px;padding:6px}
-  #navTabs {max-width:360px!important}
   #vGraph .map-acts #mapFocus, #vGraph:not(.expanded) .ghost-q, #vGraph:not(.expanded) .inspector [data-assist]{display:none!important}
   #vGraph .map-acts {display:flex;gap:5px}
   #vGraph .map-acts button {flex:1;padding:6px 9px;white-space:nowrap}
   #vGraph .map-acts .blue {flex:1.7}
   #vGraph.following #mapNote:has(#closeMapTip){display:none}
 }
-@media(max-width:390px){.rail-head #undoBtn{display:none!important}}
 @media(max-width:899px){#vGraph:not(.expanded) .inspector.by-node{top:var(--node-y);bottom:auto}}
 @media(prefers-reduced-motion:no-preference){
   .chain-node .chain-ring {transition:stroke .22s}
   .by-node {animation:showActions .18s ease-out}
   @keyframes showActions {from{opacity:0;translate:0 6px}}
 }
+.overview,.bill-heading,.bill-summary{display:flex;align-items:center;gap:10px}
+.overview{padding:18px 0;border:1px solid var(--line);border-radius:22px;background:var(--glass-card);margin:0 0 14px}
+.overview>*{display:grid;justify-items:start;gap:6px;flex:1;padding:0 5%;color:var(--ink);font:inherit;background:none;border:none}
+.overview button{cursor:pointer;border-left:1px solid var(--line)}
+.overview span,.bill-heading span,.bill-summary,.bill-start p{font-size:13px;color:var(--sub)}
+.overview strong,.bill-heading strong{display:block;font-size:clamp(23px,4vw,32px);line-height:1.16;letter-spacing:-.03em}
+.overview button strong{color:var(--accent)}
+.bill-heading>div{margin-right:auto}
+.bill-heading strong{margin-top:5px}
+.bill-summary{flex-wrap:wrap;justify-content:space-between;margin:10px 0 18px;gap:6px}
+.bill-summary b{font-weight:600;color:var(--ink)}
+.bill-start{max-width:700px;text-align:center;margin:6vh auto;padding:42px 16px;border-radius:26px}
+.bill-start h2{font-size:22px;margin:0}
+.bill-start p{margin:12px 0 24px}
+.bill-start button{margin:3px}
+#billText{display:block;width:100%;border:1px solid var(--line);background:var(--blue-bg);color:var(--ink);padding:12px;border-radius:16px;font:inherit;line-height:1.6}
+.bill-file{display:flex;flex-wrap:wrap;font-weight:600;gap:10px;align-items:center;margin:16px 0;font-size:14px}
+.bill-file input{max-width:100%}
+.bill-entry{display:flex;gap:10px;align-items:center;min-height:46px;border-top:1px solid var(--line);font-size:14px}
+.bill-entry span{overflow-wrap:anywhere}
+.bill-entry small{margin-left:auto;color:var(--sub);flex:none}
+.bill-entry input{accent-color:var(--accent);width:18px;height:18px}
+#billSave{margin:12px 0;width:100%;min-height:44px}
+#crossLinks{position:absolute;top:9px;left:10px;z-index:2;padding:7px 12px;font-size:12px}
+.following .crumb{display:none}
+#vGraph .chain-name{font-size:12px}
+@media(min-width:900px){
+ #vGraph .canvas,#vGraph .inspector{height:calc(100dvh - 166px)!important}
+ #vGraph .inspector #inspFocusBtn,#vGraph .inspector #inspDrawerBtn{display:none}
+ #vGraph .map-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+ #vGraph .map-acts .blue{grid-column:1/-1}
+}
+@media(max-width:450px){.overview>*{padding:0 3%}.overview span{font-size:12px}.overview{gap:0}.bill-heading{gap:5px}}
 </style>
 </head>
 <body>
 <div class="app-shell">
-  <aside class="rail" aria-label="主导航">
-    <div class="rail-head">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
-        </span>
-        <span>生命线</span>
-      </div>
-      <div class="rail-head-acts">
-        <button type="button" class="btn sm ghost hist-btn" id="undoBtn" data-undo title="撤销 (Ctrl/Cmd + Z)" aria-label="撤销" disabled>↩</button>
-        <button type="button" class="btn sm ghost hist-btn" id="redoBtn" data-redo title="恢复 (Ctrl/Cmd + Shift + Z)" aria-label="恢复" disabled>↪</button>
-        <button type="button" class="btn sm ghost" id="cmdKBtn" title="搜索账号与平台 (Ctrl/Cmd + K)" aria-label="全站快查"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
-      </div>
-    </div>
-
-    <nav class="nav-tabs" id="navTabs" aria-label="主导航">
-      <button type="button" class="nav-tab" data-tab="me"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span>账号</span><span class="nav-badge hidden" id="railBadge">0</span></button>
-      <button type="button" class="nav-tab" data-tab="graph"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.8M7.3 13l9.4 4.8"/></svg></i><span>关系图</span></button>
-      <button type="button" class="nav-tab" data-tab="subs"><i class="ic-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 11h18M8 16h4"/></svg></i><span>订阅</span></button>
-    </nav>
-
-    <button type="button" class="btn blue rail-add" id="addBtn" aria-label="录入"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
-
-    <div class="rail-sep"></div>
-
-    <div class="rail-foot">
+  <header id="mast">
+    <strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>生命线</strong>
+    <div id="tools">
+      <button type="button" class="btn sm ghost" id="cmdKBtn" title="搜索账号与平台 (Ctrl/Cmd + K)" aria-label="全站快查"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button type="button" class="btn blue quick-add" id="addBtn" aria-label="录入"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>录入</span></button>
       <select class="dsw-sel" id="dswSel" aria-label="切换档案"></select>
-      <div class="rail-utils">
-        <button type="button" class="btn sm icon-circle" id="paletteBtn" title="外观与 7 套色卡" aria-label="外观与色卡"><span class="pal-dot" aria-hidden="true"></span></button>
-        <button type="button" class="btn sm icon-circle" id="themeBtn" aria-label="切换深浅外观"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-        <button type="button" class="btn sm icon-circle" id="backupBtn" title="备份、恢复与撤销记录" aria-label="备份与恢复"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></button>
-        <button type="button" class="btn sm icon-circle" id="aboutBtn" title="说明与名词解释" aria-label="说明与名词解释"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.6-2.5 2-2.5 3.6M12 17.2h.01"/></svg></button>
-      </div>
-      <button type="button" class="btn sm mob-more" id="mobMoreBtn" aria-label="更多工具"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+      <button type="button" class="btn sm options" id="mobMoreBtn" aria-label="更多工具"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </div>
-  </aside>
+    <div hidden>
+      <button id="undoBtn" data-undo></button><button id="redoBtn" data-redo></button>
+      <button id="backupBtn"></button><button id="aboutBtn"></button><button id="themeBtn"></button>
+    </div>
+  </header>
+  <nav id="navTabs" aria-label="主导航">
+    <i class="route-light" aria-hidden="true"></i>
+    <button data-tab="me"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>账号</button>
+    <button data-tab="graph"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11l9.4-4.8M7.3 13l9.4 4.8"/></svg>关系图</button>
+    <button data-tab="subs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 11h18M8 16h4"/></svg>订阅</button>
+  </nav>
 
   <main class="main">
     <div id="profileStatus" class="glass-box profile-status" hidden></div>
@@ -8893,29 +8477,6 @@ new MutationObserver(muts => {
 setTimeout(() => swapEmoji29(document.body), 0);
 
 /* 左栏折叠 */
-function setRail29(mini) {
-  document.body.classList.toggle('rail-mini', mini);
-  try { localStorage.setItem('lf27.railMini', mini ? '1' : ''); } catch (e) { }
-  const b = document.getElementById('railFold');
-  if (b) {
-    const label = mini ? '展开导航' : '收起导航';
-    b.innerHTML = ic29(mini ? 'chevR' : 'chevL', 16);
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.setAttribute('aria-expanded', String(!mini));
-  }
-  setTimeout(() => { if (typeof renderGraphView === 'function' && APP.tab === 'graph') { G.view = null; renderGraphView(); } }, 260);
-}
-setTimeout(() => {
-  const acts = document.querySelector('.rail-head-acts');
-  if (acts && !document.getElementById('railFold')) {
-    acts.insertAdjacentHTML('beforeend', '<button type="button" class="btn sm ghost" id="railFold"></button>');
-    document.getElementById('railFold').onclick = () => setRail29(!document.body.classList.contains('rail-mini'));
-  }
-  let mini = false; try { mini = localStorage.getItem('lf27.railMini') === '1'; } catch (e) { }
-  setRail29(mini);
-  document.querySelectorAll('.nav-tab').forEach(t => t.title = t.querySelector('span')?.textContent || '');
-}, 0);
 
 /* ==================== v29 查平台：用知识卡（DIGEST）重做，顺着直觉排 ==================== */
 const DG = () => window.DIGEST || {};
@@ -9640,7 +9201,6 @@ const SUB_STATE = {
   sort: 'date',              // date | price
   currency: 'cny',           // cny | usd
   view: 'calendar', skipped: new Set(),
-  collapsed: (() => { try { return localStorage.getItem('lf27.subCollapsed') === '1'; } catch { return false; } })(),
   selectedDay: null          // null | 1..31
 };
 
@@ -9700,6 +9260,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const isPastMonth = (y < nowY) || (y === nowY && m < nowM);
 
   const paidAccs = activeAccs.filter(recurringPlan);
+  if(!paidAccs.length) return `<section class="bill-start lg" id="subCalPage"><h2>添加第一笔订阅</h2><p>粘贴订阅清单或从表格导入，自动生成扣费日历。</p><button class="btn blue" id="subAddBtn">导入订阅</button><button class="btn" data-assist="bill">请助手整理</button></section>`;
   const receipt = [];
   const scheduled = [];
   const unscheduled = [];
@@ -9862,8 +9423,6 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
 
   const riskySubs = scheduled.filter(x => x.payRisk);
   const riskyCny = riskySubs.reduce((s, x) => s + x.cnyVal, 0);
-  const collapsed = !!SUB_STATE.collapsed;
-  const chevSvg = `<svg class="sub-fold-chev" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>`;
 
   const rightListHtml = selDayItems
     ? `<div class="sub-day-focus">
@@ -9904,23 +9463,18 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         </details>
       ` : ''}`;
 
-  return `<section class="sub-panel glass-box ${collapsed ? 'is-collapsed' : ''}" id="subCalPage" aria-label="订阅日历与订阅账号">
-    <div class="sub-panel-bar">
-      <button type="button" class="sub-bar-toggle" id="subFoldToggle" aria-expanded="${!collapsed}">
-        ${chevSvg}
-        <span class="sub-bar-title" title="按固定汇率估算，实际扣款以平台账单为准">订阅日历</span>
-        <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
-        <span class="sub-bar-meta">${esc(heroSubText)}${nextCharge ? ' · '+nextCharge.day+' 日 '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal ? fmtHero(nextCharge.cnyVal) : '金额待填') : ' · 年约 '+fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
-        ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
-      </button>
+  return `<section class="sub-panel glass-box" id="subCalPage" aria-label="订阅">
+    <div class="bill-heading"><div><span>${esc(heroSubText)}</span><strong>${esc(fmtHero(heroCny))}</strong></div>
+    <button type="button" id="subAddBtn" class="btn blue">导入订阅</button>
       <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
         <button type="button" class="sub-pill-toggle" id="subCurToggle">${SUB_STATE.currency === 'cny' ? '切 USD $' : '切 CNY ¥'}</button>
-        <button type="button" class="sub-pill-toggle" id="subAddBtn">＋ 记订阅</button>
         ${paidAccs.length ? '<button type="button" class="sub-pill-toggle" id="subIcsBtn">导出日历</button>' : ''}
         <button type="button" class="sub-pill-toggle" data-assist="bill">问助手</button>
       </div></details>
     </div>
-    ${collapsed ? '' : `<div class="sub-panel-body">
+    <div class="bill-summary">${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}
+    ${nextCharge?'<b>下一笔　'+nextCharge.day+' 日 · '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal?fmtHero(nextCharge.cnyVal):'')+'</b>':''}</div>
+    <div class="sub-panel-body">
       <div class="seg cost-switch">${[['calendar','日历'],['list','账单'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
       ${view === 'receipt' ? receiptHtml : `<div class="sub-split ${view === 'list' ? 'list-only' : ''}">
         <div class="sub-split-cal">${view === 'list' ? calInnerHtml.split('<div class="sub-dow">')[0] : `
@@ -9936,8 +9490,101 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
           <div class="sub-up">${rightListHtml}</div>
         </div>
       </div>`}
-    </div>`}
+    </div>
   </section>`;
+}
+
+function readSubscriptions(text) {
+  if(text.length>250000) throw Error('内容过长，请分批导入。');
+  const rows=parseCsvText(text.replace(/^\uFEFF/,'').replaceAll('\t',',').replaceAll('，',','));
+  if (!rows.length || rows.length>501) throw Error('请检查引号和分隔符，每次最多 500 条。');
+  const header=rows[0].map(s=>s.trim().toLowerCase());
+  const columns=[/^(名称|服务|平台|订阅名称|name|service|subscription)$/, /^(价格|金额|费用|price|cost|amount)$/, /^(币种|货币|currency)$/, /^(周期|频率|cycle|period|frequency|billing cycle)$/, /^(扣费日|日期|续费日|下次扣费|date|renewal|next payment|renewal date)$/].map(re=>header.findIndex(k=>re.test(k)));
+  const named=columns[0]>=0 && columns[1]>=0;
+  if(named) rows.shift();
+  if(!rows.length||rows.length>500) throw Error('需要 1 到 500 行订阅。');
+  return rows.map((row,i)=>{
+    let name, value, unit='', cycle='', date='';
+    if(named) [name,value,unit,cycle,date]=columns.map(j=>row[j]?.trim()||'');
+    else {
+      const line=row.join(' ').trim().replace(/(每月|每年|月付|年付)\s*(?=[¥￥$€£\d])/g,' $1 ');
+      if(line.length>250)throw Error('第 '+(i+1)+' 行过长，请检查格式。');
+      const m=line.match(/^(.+?)\s*(?:(每月|每年|月付|年付)\s*)?((?:US\$|HK\$|CNY|USD|RMB|HKD|EUR|GBP|[¥￥$€£])\s*\d+(?:\.\d+)?|\s+\d+(?:\.\d+)?)(?:\s*(元|美元|港币|USD|RMB|CNY|EUR|GBP|HKD))?\s*\/?\s*(每月|每年|月付|年付|月|年|monthly|annual|yearly)?\s*(?:每月|每年)?\s*(\d{1,4}(?:[-\/.月]\d{1,2}){0,2})?\s*[日号]?\s*$/i);
+      if(!m) throw Error('第 '+(i+1)+' 行无法识别。请按「名称 金额 周期 扣费日」填写。');
+      [,name,,value,unit,cycle,date]=m;
+      cycle=cycle||m[2];
+    }
+    name=name.trim();
+    const money=value.trim().match(/^(US\$|HK\$|CNY|USD|RMB|HKD|EUR|GBP|[¥￥$€£])?\s*(\d{1,8}(?:\.\d{1,2})?)$/i);
+    const currency=({CNY:'¥',RMB:'¥','￥':'¥','¥':'¥','元':'¥',USD:'US$','美元':'US$','$':'US$','US$':'US$',HKD:'HK$','港币':'HK$','HK$':'HK$',EUR:'€','€':'€',GBP:'£','£':'£'})[(unit||money?.[1]||'¥').toUpperCase()];
+    const yearly=/^(年|年付|每年|annual|yearly)$/i.test(cycle||'');
+    const bad=()=>Error('第 '+(i+1)+' 行的名称、金额、币种、周期或扣费日有误。');
+    if(!name||name.length>64||/[\r\n]/.test(name)||!money||!currency||+money[2]<=0||(!yearly&&cycle&&!/^(月付|每月|月|monthly)$/i.test(cycle))) throw bad();
+    const parts=(date||'').replace(/[日号]$/,'').split(/[-\/.月]/).map(Number);
+    const day=parts.at(-1), month=parts.at(-2)??1;
+    if(date && (!/^(?:\d{4}[-\/.])?(?:\d{1,2}[-\/.月])?\d{1,2}[日号]?$/.test(date)||!day||month<1||month>12||day>new Date(parts.length===3?parts[0]:2000,month,0).getDate()||yearly&&parts.length<2)) throw bad();
+    return {name,plan:{type:'付费',price:money[2],currency,cycle:yearly?'年':'月',renewDay:date?[month,day].map(n=>String(n).padStart(2,'0')).join('-'):''}};
+  });
+}
+
+function importSubscriptions() {
+  if(rejectSnapshotEdit()) return;
+  if (['heavy','light'].includes(DATA)) useData('mine');
+  const original=CUR;
+  sheet29('<h3>导入订阅</h3><p class="why">每行一笔，或选 CSV / 表格文本。默认人民币、月付。没写日期的订阅会保留，补上日期后进入日历。</p><textarea id="billText" rows="4" aria-label="订阅清单" placeholder="Netflix ¥45 每月 15日&#10;ChatGPT $20 月 8日&#10;云盘 98 年 12-03"></textarea><label class="bill-file"><input aria-label="选择 CSV 或文本文件" type="file" id="billFile" accept=".csv,.txt,.tsv"></label><p class="why">仅在本机处理。请勿上传含密码或卡号的文件。</p><div id="billPreview" aria-live="polite"></div><button class="btn blue" id="billSave" disabled>确认导入</button>',body=>{
+    const input=body.querySelector('#billText'),preview=body.querySelector('#billPreview'),save=body.querySelector('#billSave');
+    let items=[];
+    const norm=s=>s.trim().toLowerCase();
+    function show(){
+      save.disabled=true;
+      preview.replaceChildren();
+      if(!input.value.trim())return;
+      try{
+        items=readSubscriptions(input.value);
+        const seen=new Set();
+        for(const {name,plan} of items){
+          const key=norm(name);
+          const matches=CUR.accs.filter(a=>[a.platform,a.alias,a.tag,shortName(a)].some(v=>v&&norm(v)===key));
+          const existing=matches.find(a=>recurringPlan(a));
+          const duplicate=seen.has(key)||!!existing;
+          seen.add(key);
+          const row=document.createElement('label');
+          row.className='bill-entry';
+          const target=matches.length===1 && norm(matches[0].platform||"")===key && matches[0].plan?.type==='免费' && (matches[0].lifecycle||'active')==='active' ? matches[0] : null;
+          row.innerHTML='<input type="checkbox" '+(duplicate?'':'checked')+'><span><b>'+esc(name)+'</b> · '+esc(plan.currency+plan.price+'/'+plan.cycle)+' · '+(plan.renewDay?(plan.cycle==='年'?plan.renewDay:plan.renewDay.slice(-2)+' 日'):'待补日期')+'</span><small>'+(duplicate?'可能重复，已跳过':target?'关联 '+esc(shortName(target)):'新建记录')+'</small>';
+          items[preview.childElementCount].target=duplicate?null:target?.id;
+          preview.append(row);
+        }
+        update();
+      }catch(err){ preview.textContent=err.message }
+    }
+    function update(){
+      const count=preview.querySelectorAll('input:checked').length;
+      save.disabled=!count;
+      save.textContent='确认导入 '+count+' 笔';
+    }
+    input.oninput=show;
+    preview.onchange=update;
+    body.querySelector('#billFile').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      save.disabled=true;preview.replaceChildren();
+      if(file.size>250000)return preview.textContent='文件过大，请拆成小于 250 KB 的文件。';
+      try{input.value=await file.text();show()}catch{preview.textContent='无法读取文件，请改用粘贴。'}
+    };
+    save.onclick=()=>{
+      if(CUR!==original)return showToast('档案有变化，请重新打开导入');
+      const selected=items.filter((x,i)=>preview.children[i]?.querySelector('input')?.checked);
+      if(!selected.length)return;
+      const linked=new Set();
+      if(commit('导入订阅',ds=>{
+        for(const {name,plan,target} of selected){
+          const a=target&&!linked.has(target)&&ds.accs.find(x=>x.id===target);
+          if(a){a.plan=plan;a.renewIntent='auto';linked.add(target)}
+          else ds.accs.push({id:'sub_'+crypto.randomUUID(),platform:name,fam:inferFamByName(name),isIdp:false,starred:false,pendingCheck:true,tag:'',alias:'',region:'gl',src:'self',svc:[],loginName:'',pwPlace:'没填',note:'',loginPaths:[],devIds:[],recIds:[],pays:[],netId:null,plan,lifecycle:'active',renewIntent:'auto'});
+        }
+      })){closeSheet29();SUB_STATE.view='calendar';SUB_STATE.selectedDay=null;renderMeView()}
+    };
+  });
 }
 
 function bindSubscriptionsCalendar(root, activeAccs) {
@@ -9962,15 +9609,9 @@ function bindSubscriptionsCalendar(root, activeAccs) {
   const sortBtn = root.querySelector('#subSortBtn');
   const curBtn = root.querySelector('#subCurToggle');
   const addSubBtn = root.querySelector('#subAddBtn');
-  const foldToggle = root.querySelector('#subFoldToggle');
+  if(addSubBtn) addSubBtn.onclick=importSubscriptions;
   const clearDayBtn = root.querySelector('#subClearDayBtn');
 
-  const toggleFold = () => {
-    SUB_STATE.collapsed = !SUB_STATE.collapsed;
-    try { localStorage.setItem('lf27.subCollapsed', SUB_STATE.collapsed ? '1' : '0'); } catch {}
-    renderMeView();
-  };
-  if (foldToggle) foldToggle.onclick = toggleFold;
   if (clearDayBtn) clearDayBtn.onclick = () => {
     SUB_STATE.selectedDay = null;
     renderMeView();
@@ -10054,36 +9695,6 @@ function bindSubscriptionsCalendar(root, activeAccs) {
     SUB_STATE.currency = SUB_STATE.currency === 'cny' ? 'usd' : 'cny';
     renderMeView();
   };
-  if (addSubBtn) addSubBtn.onclick = () => {
-    const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
-    if (!accs.length) return openAddDialog('single');
-    togglePop27('subAddPop', addSubBtn, `
-      <div class="pop-sec">为已有账号添加 / 修改订阅</div>
-      <div class="picker-list" style="max-height:240px">
-        ${accs.map(a => `<button type="button" class="picker-item" data-subcfg="${esc(a.id)}">
-          ${hIcon(iconKey(a), 22)}
-          <span class="picker-item-txt"><b>${esc(shortName(a))}</b><span>${esc(a.plan?.price ? `${a.plan.currency || ''}${a.plan.price}/${a.plan.cycle || '月'} · ${a.plan.renewDay || '未填日期'}` : '点击设置金额与扣款日')}</span></span>
-        </button>`).join('')}
-      </div>
-      <div class="picker-foot"><button type="button" class="btn sm blue" id="subNewAccBtn" style="width:100%">＋ 新建付费账号</button></div>
-    `, (pop, close) => {
-      pop.querySelectorAll('[data-subcfg]').forEach(el => {
-        el.onclick = () => { close(); openAccountDrawer(el.dataset.subcfg, 'rel'); document.getElementById('drPlanType')?.scrollIntoView({block:'center'}); };
-      });
-      const nb = pop.querySelector('#subNewAccBtn');
-      if (nb) nb.onclick = () => { close(); openAddDialog('single'); };
-    });
-  };
-
-  // Empty-state onboarding bindings when profile has 0 accounts
-  const e2 = root.querySelector('#empty2StepBtn'), es = root.querySelector('#emptySingleBtn');
-  const assist = root.querySelector('#emptyAssistant');
-  if (assist) assist.onclick = openAssistant;
-  if (e2) e2.onclick = () => openAddDialog('2step');
-  if (es) es.onclick = () => openAddDialog('single');
-  const dh = root.querySelector('#emptyDemoH'), dl = root.querySelector('#emptyDemoL');
-  if (dh) dh.onclick = () => useData('heavy');
-  if (dl) dl.onclick = () => useData('light');
 
   const icsSubBtn = root.querySelector('#subIcsBtn');
   if (icsSubBtn) icsSubBtn.onclick = () => {
@@ -10694,8 +10305,8 @@ function renderMeView() {
 
   root.innerHTML = `<div class="me-top" ${APP.meSub==="subs" ? "hidden" : ""}>
       <div class="seg" role="group" aria-label="档案视图">
-        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 ${activeAccs.length}</button>
-        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
+        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号</button>
+        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
       ${demoTag}
@@ -11508,7 +11119,7 @@ function drawFocusSvg(svg) {
   const cid = BY[G.center] ? G.center : (ENT.find(e => e.isAcc)?.id || ENT[0]?.id);
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
-  const depth = new Map([[cid,0]]);
+  const depth = new Map([[cid,0]]), parent = new Map();
   // Walk each direction independently. A shared resource must not fan out to unrelated siblings.
   for (const sign of [-1,1]) {
     const queue = [cid], seen = new Set(queue);
@@ -11519,13 +11130,13 @@ function drawFocusSvg(svg) {
         seen.add(next);
         queue.push(next);
         const level = sign * (Math.abs(depth.get(id))+1);
-        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) depth.set(next,level);
+        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) { depth.set(next,level); parent.set(next,id); }
       }
     }
   }
   // Show downstream billing sources once, without traversing other purchases on those cards.
   for (const [id,d] of [...depth]) if (d>0) {
-    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) depth.set(e.a,d+1);
+    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) { depth.set(e.a,d+1); parent.set(e.a,id); }
   }
   const rows = new Map();
   for (const [id,d] of depth) {
@@ -11538,6 +11149,7 @@ function drawFocusSvg(svg) {
   let y = 52;
   for (const d of [...rows.keys()].sort((a,b)=>a-b)) {
     const group = rows.get(d);
+    if(d>1) group.sort((a,b)=>pos.get(parent.get(a))[0]-pos.get(parent.get(b))[0]);
     const lines = Math.ceil(group.length/cols);
     const per = Math.ceil(group.length/lines);
     for (let i=0;i<group.length;i+=per) {
@@ -11554,20 +11166,40 @@ function drawFocusSvg(svg) {
     const key=JSON.stringify([e.a,e.b]);
     if (!pairs.has(key)) pairs.set(key,e);
   }
-  for (const e of pairs.values()) {
+  for(const e of pairs.values()){
     const [x1,y1]=pos.get(e.a),[x2,y2]=pos.get(e.b);
-    const mid=(y1+y2)/2;
     const direct=e.a===cid || e.b===cid;
-    let d='M'+x1+' '+y1+' C'+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2;
-    if (y1===y2) d='M'+x1+' '+y1+' Q'+((x1+x2)/2)+' '+(y1-74)+' '+x2+' '+y2;
-    else if (Math.abs(y2-y1)>140) {
-      const dy=Math.sign(y2-y1);
-      const nearX=e.a===cid?x2:x1;
-      const lane=nearX<W*.4?12:nearX>W*.6?W-12:W/3;
-      const start=y1+(dy>0?54:-35),end=y2-(dy>0?35:-54);
-      d='M'+x1+' '+y1+' C'+x1+' '+start+' '+lane+' '+(start-dy*10)+' '+lane+' '+(start+dy*18)+' L'+lane+' '+(end-dy*18)+' C'+lane+' '+(end+dy*10)+' '+x2+' '+end+' '+x2+' '+y2;
+    const down=y2>y1;
+    const fork=y1+(down?47:-26),join=y2+(down?-26:47);
+    const adjacent=Math.abs(y2-y1)<=110;
+    let d;
+    if(direct){
+      // All the direct accounts on one row share a single horizontal branch.
+      const up=e.b===cid;
+      const [cx,cy]=pos.get(cid),x=up?x1:x2,y=up?y1:y2;
+      const spine=up?cy-36:cy+57;
+      const bus=adjacent?spine:y+(up?53:-32);
+      const lane=adjacent?cx:7;
+      d='M'+cx+' '+cy+' V'+spine+' H'+lane+' V'+bus+' H'+x+' V'+y;
+    }else{
+      const primary=parent.get(e.a)===e.b || parent.get(e.b)===e.a;
+      if(!primary && !G.showCross && !G.losses.length) continue;
+      if(y1===y2) d='M'+x1+' '+y1+' V'+(y1-31)+' H'+x2+' V'+y2;
+      else if(adjacent) d='M'+x1+' '+y1+' V'+join+' H'+x2+' V'+y2;
+      else {
+        // Route through the space between intervening icons when available.
+        const between=[...pos.values()].filter(([,y])=>y>Math.min(y1,y2)&&y<Math.max(y1,y2));
+        const mid=(x1+x2)/2;
+        let lane=mid<W/2?16:W-7;
+        for(const [x,y] of between){
+          const next=between.find(([nx,ny])=>ny===y&&nx>x);
+          const gap=next?(x+next[0])/2:W-7;
+          if(Math.abs(gap-mid)<Math.abs(lane-mid)&&between.every(([nx])=>Math.abs(gap-nx)>=38)) lane=gap;
+        }
+        d='M'+x1+' '+y1+' V'+fork+' H'+lane+' V'+join+' H'+x2+' V'+y2;
+      }
     }
-    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#729fd8':'#98abc3')+'" stroke-width="'+(direct?2:1.6)+'" fill="none" '+(e.k==='recover'?'stroke-dasharray="5 4"':'')+'/>';
+    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#749ccc':'#9baebf')+'" stroke-linejoin="round" stroke-width="'+(direct?2:1.6)+'" fill="none"/>';
   }
   for (const [id,[x,y]] of pos) {
     const n=BY[id], main=id===cid, s=main?48:36, number=iconNumbers.get(id);
@@ -11582,7 +11214,7 @@ function drawFocusSvg(svg) {
   G.box={x:0,y:0,w:W,h:y-50};
   const key='mm:'+cid+':'+w+':'+h+':'+pos.size+':'+!!G.sel+':'+!!G.losses.length;
   if (!G.view || key!==G.boxKey) {
-    const top=G.losses.length?104:6,bottom=innerWidth<900&&G.sel?124:12;
+    const top=G.losses.length?104:48,bottom=innerWidth<900&&G.sel?124:12;
     const room=Math.max(150,h-top-bottom);
     const scale=Math.min(1.26,(w-6)/W,Math.max(.79,room/G.box.h));
     const half=room/scale/2;
@@ -11800,6 +11432,7 @@ function renderGraphView() {
     </div>
     <div class="map-split ${G.inspOpen ? '' : 'no-insp'}">
       <div class="canvas" id="gCanvas">
+        ${G.mode==='mm'&&!G.tour&&!G.edit&&!G.losses.length ? '<button class="btn sm" aria-pressed="'+!!G.showCross+'" id="crossLinks">'+(G.showCross?'仅主线':'全部连线')+'</button>' : ''}
         <div class="crumb" id="crumb">${G.mode === 'mm' ? `<button type="button" class="lk" id="crumbFull">全景</button>${G.hist.slice(-3).map(hid => ` › <button type="button" class="lk" data-crumb="${esc(hid)}">${esc(nm(hid))}</button>`).join('')}` : ''}</div>
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g" aria-label="账号关系图"></svg>
@@ -11812,6 +11445,7 @@ function renderGraphView() {
   bindSplitResizer(root.querySelector('.map-split'), '--insp-w', 'graphInspW', 260, 760);
 
   const svg = document.getElementById('g');
+  const cross=root.querySelector('#crossLinks');if(cross)cross.onclick=()=>{G.showCross=!G.showCross;renderGraphView()};
   if (G.tour) drawIntro(svg);
   else if (G.mode === 'mm') drawFocusSvg(svg);
   else drawFullSvg(svg);
@@ -12950,7 +12584,11 @@ function switchMainTab(tabId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   const map = { kb: 'vKb', me: 'vMe', graph: 'vGraph', drill: 'vDrill' };
   document.getElementById(map[tabId])?.classList.add('on');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (tabId==='me' && APP.meSub==='subs'?'subs':tabId)));
+  document.querySelectorAll('#navTabs button').forEach(t=>{
+    const active=t.dataset.tab===(tabId==='me' && APP.meSub==='subs'?'subs':tabId);
+    t.classList.toggle('on',active);
+    t.setAttribute('aria-current',active?'page':'false');
+  });
   renderAll();
 }
 
@@ -12968,9 +12606,6 @@ function renderDsw() {
 
 function renderAll() {
   buildGraphIfNeeded(CUR);
-  const redCnt = allIssuesUnified(CUR).filter(x => x.lv === 'red').length;
-  const badge = document.getElementById('railBadge');
-  if (badge) { badge.textContent = redCnt; badge.classList.toggle('hidden', redCnt === 0); }
   renderDsw();
   renderProfileStatus();
   if (APP.tab === 'kb') renderKbView();
@@ -12990,11 +12625,35 @@ setAppearanceMode(getInitialAppearanceMode(), false, !appearancePreview.theme);
 buildGraph(CUR);
 resetGraphSelection();
 
-document.querySelectorAll('.nav-tab').forEach(t => {
-  t.onclick = () => {
-    switchMainTab(t.dataset.tab);
+const routes=document.getElementById('navTabs');
+const pages=[...routes.querySelectorAll('button')];
+routes.onclick=e=>{
+  const button=e.target.closest('[data-tab]');
+  if (button) switchMainTab(button.dataset.tab);
+};
+routes.onpointerdown=e=>{
+  if(!e.isPrimary || e.button) return;
+  const r=routes.getBoundingClientRect(), unit=(r.width-8)/3;
+  updateLiquidLens(unit,r.height-8);
+  const move=ev=>{
+    const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5));
+    routes.style.setProperty('--route',x*100+'%');
+    pages.forEach((b,i)=>b.classList.toggle('route-target',Math.round(x)===i));
+    return pages[Math.round(x)];
   };
-});
+  routes.setPointerCapture(e.pointerId);
+  routes.classList.add('tracking');
+  move(e);
+  routes.onpointermove=move;
+  routes.onlostpointercapture=routes.onpointerup=ev=>{
+    const target=move(ev);
+    routes.classList.remove('tracking');
+    routes.style.removeProperty('--route');
+    target.classList.remove('route-target');
+    routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
+    if(ev.type==='pointerup' && ev.clientY>=r.top-20 && ev.clientY<=r.bottom+20) switchMainTab(target.dataset.tab);
+  };
+};
 document.getElementById('undoBtn').onclick = undoLast;
 document.getElementById('redoBtn').onclick = redoLast;
 const _dswSel = document.getElementById('dswSel');
@@ -13018,15 +12677,17 @@ document.getElementById('mobMoreBtn').onclick = e => {
   const isD = document.documentElement.dataset.theme === 'dark';
   const pal = PALETTES.find(p => p.id === (document.documentElement.dataset.palette || DEFAULT_PALETTE)) || PALETTES[0];
   togglePop27('mobMorePop', btn, `
-    <button type="button" class="pop-item" data-mm="cmd"><span>搜索账号与平台</span></button>
+    <button class="pop-item" data-mm="undo" ${document.getElementById('undoBtn').disabled?'disabled':''}>撤销上一步</button>
+    <button class="pop-item" data-mm="redo" ${document.getElementById('redoBtn').disabled?'disabled':''}>重做</button>
     <button type="button" class="pop-item" data-mm="pal"><span><span class="pal-dot" style="margin-right:6px;vertical-align:-2px"></span>外观与色卡（${esc(pal.name)}）</span></button>
     <button type="button" class="pop-item" data-mm="theme"><span>${isD ? '☀ 切到浅色' : '☾ 切到纯黑深色'}</span></button>
-    <button type="button" class="pop-item" data-mm="bk"><span>备份与恢复</span></button>
+    <button type="button" class="pop-item" data-mm="bk"><span>备份与恢复${lget("unbacked",0)?" · 有未备份修改":""}</span></button>
     <button type="button" class="pop-item" data-mm="ab"><span>使用指南</span></button>
   `, (pop, close) => pop.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => {
     close();
     const m = b.dataset.mm;
-    if (m === 'cmd') openCmdDialog();
+    if (m==='undo') undoLast();
+    else if(m==='redo') redoLast();
     else if (m === 'pal') setTimeout(() => openAppearancePopover(btn), 0);
     else if (m === 'theme') setAppearanceMode(isD ? 'light' : 'dark', false);
     else if (m === 'bk') openBackupDialog();
@@ -13083,56 +12744,17 @@ renderMeView = function () {
   });
   if (APP.meSub !== 'accs') return;
   const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
-  if (!accs.length) return;
-  root.insertAdjacentHTML('beforeend','<details class="me-overview"><summary>档案统计</summary></details>');
-  const stats = root.querySelector('.me-overview');
-  stats.ontoggle = () => {
-    if (!stats.open || stats.querySelector('.stats29')) return;
-    stats.insertAdjacentHTML('beforeend',meStats29(accs));
-    stats.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
-  };
+  const issues=allIssuesUnified(CUR);
+  const flagged=new Set(issues.map(i=>i.id));
+  const review=accs.filter(a=>flagged.has(a.id)).length;
+  const soon=accs.filter(a=>{const days=renewalDistance(a);return days!==null&&days<=7}).length;
+  root.insertAdjacentHTML('afterbegin',`<section class="overview" aria-label="档案概览">
+    <div><span>在用账号</span><strong>${accs.length}</strong></div>
+    <button id="reviewNow"><span>需核对账号</span><strong>${review}</strong></button>
+    <button id="dueSoon"><span>7 天内续费</span><strong>${soon}</strong></button></section>`);
+  root.querySelector('#reviewNow').onclick=()=>{APP.meSub='risks';renderMeView()};
+  root.querySelector('#dueSoon').onclick=()=>switchMainTab('subs');
 };
-
-function meStats29(accs) {
-  const issues = allIssuesUnified(CUR), byId = {};
-  issues.forEach(i => { byId[i.id] = byId[i.id] === 'red' || i.lv === 'red' ? 'red' : 'orange'; });
-  const red = accs.filter(a => byId[a.id] === 'red').length, org = accs.filter(a => byId[a.id] === 'orange').length, ok = accs.length - red - org;
-  const bar = (parts, tot) => `<div class="sbar29">${parts.filter(p => p[0]).map(([v, c, t]) => `<i class="${c}" style="flex:${v}" title="${t} ${v}"></i>`).join('')}</div>`;
-
-  // 1 健康
-  const c1 = `<div class="sc29 lg"><h3>账号状况</h3><div class="big29"><b>${accs.length}</b><span>个在用</span></div>
-    ${bar([[red, 'red', '危险'], [org, 'orange', '要留意'], [ok, 'green', '正常']])}
-    <div class="leg29"><span class="red">危险 ${red}</span><span class="orange">要留意 ${org}</span><span class="green">正常 ${ok}</span></div></div>`;
-
-  // 2 管得多严
-  const cnt = [0, 0, 0, 0, 0, 0]; let none = 0;
-  accs.forEach(a => { const s = strictOf(a.fam); s ? cnt[s.n]++ : none++; });
-  const max2 = Math.max(1, ...cnt);
-  const c2 = `<div class="sc29 lg"><h3>历史调研印象（非个人风险）</h3><div class="vb29">${STRICT_LV.slice(1).reverse().map(l => `
-      <div><i class="${l.c}" style="height:${Math.max(4, cnt[l.n] / max2 * 64)}px"></i><b>${cnt[l.n]}</b><span>${l.t}</span></div>`).join('')}</div>
-    ${none ? `<p class="mute29 s">另有 ${none} 个没分档</p>` : ''}</div>`;
-
-  // 3 最牵动全局：多少个号靠它登录
-  const dep = {};
-  Object.entries(OUT || {}).forEach(([src, es]) => {
-    const n = new Set(es.filter(e => e.k === 'viaAccount' && BY[e.b]?.isAcc && (BY[e.b].lifecycle || 'active') === 'active').map(e => e.b)).size;
-    if (n && BY[src]) dep[src] = n;
-  });
-  const top = Object.entries(dep).sort((a, b) => b[1] - a[1]).slice(0, 4), max3 = top[0]?.[1] || 1;
-  const c3 = `<div class="sc29 lg"><h3>它一出事，牵连最多</h3>${top.map(([id, n]) => `
-      <button type="button" class="hb29" data-mst="${esc(id)}">${hIcon(iconKey(BY[id]), 20)}<span class="hb29-n">${esc(shortName(BY[id]))}</span><span class="hb29-t"><i style="width:${n / max3 * 100}%"></i></span><b>${n}</b></button>`).join('') || '<p class="mute29">没有号靠别的号登录</p>'}</div>`;
-
-  // 4 每月花费（与订阅日历同源，含付费与共享车）
-  const spend = accs.filter(a => recurringPlan(a) && Number.isFinite(+a.plan.price) && +a.plan.price > 0 && RATES_CNY[a.plan.currency || 'US$']).map(a => {
-    const m = Number(a.plan.price) * (a.plan.cycle === '年' ? 1 / 12 : 1);
-    return { a, m, usd: m * RATES_CNY[a.plan.currency || 'US$'] / RATES_CNY['US$'] };
-  }).sort((x, y) => y.usd - x.usd);
-  const tot = spend.reduce((s, x) => s + x.usd, 0), max4 = spend[0]?.usd || 1;
-  const c4 = `<div class="sc29 lg"><h3>每月花费</h3><div class="big29"><b>≈ $${Math.round(tot)}</b><span>按固定汇率估算</span></div>${spend.slice(0, 4).map(x => `
-      <button type="button" class="hb29" data-mst="${esc(x.a.id)}">${hIcon(iconKey(x.a), 20)}<span class="hb29-n">${esc(shortName(x.a))}</span><span class="hb29-t"><i class="blue" style="width:${x.usd / max4 * 100}%"></i></span><b>${esc((x.a.plan.currency || '') + Math.round(x.m))}</b></button>`).join('')}</div>`;
-
-  return `<div class="stats29">${c1}${c2}${c3}${c4}</div>`;
-}
 
 /* ---------- 假如出事：先选“出了什么事”，再选“是哪个”；结果统一四档 ---------- */
 const DKIND = [
@@ -13458,7 +13080,7 @@ window.__LF_V27__ = {
 // - Pure GPU-composited transform (translate3d + scaleX/scaleY) for 60fps glass motion
 // - Instant 1:1 pointer tracking during drag + velocity-continuous second-order spring physics on release/click
 // - Bulbous overflowing clear water-droplet lens when held/dragged (iOS 26 style)
-const liquidGroups = '#navTabs, .seg, .seg29, .mode-seg';
+const liquidGroups = '.seg, .seg29, .mode-seg';
 const liquidThumbs = new WeakMap();
 const lensMap = document.getElementById('lf-lens-map');
 const lensCache = new Map();
@@ -13580,7 +13202,6 @@ function attachLiquidThumb(container) {
   container.classList.add('has-lg-thumb');
   container.prepend(thumb);
 
-  const isNav = container.id === 'navTabs';
   let press = null;
   let suppressClick = false;
   let currentItem = null;
@@ -13674,7 +13295,7 @@ function attachLiquidThumb(container) {
   const items = () => [...container.children].filter(
     el => el !== thumb && el.matches('button') && !el.hidden && el.offsetWidth > 0 && el.offsetHeight > 0
   );
-  const axisOf = () => (isNav && innerWidth >= 900 ? 'y' : 'x');
+  const axisOf=()=> 'x';
   const activeItem = () => container.querySelector(':scope > button.on') || items()[0];
 
   const markOver = item => {
@@ -13684,8 +13305,6 @@ function attachLiquidThumb(container) {
   const targetScales = (held, ax) => {
     if (!held || lgReduced()) return [1, 1];
     // On mobile floating bottom dock, inflate taller & wider so the clear water droplet visibly bulges past dock edges
-    if (isNav && ax === 'x') return [1.12, 1.14];
-    if (isNav && ax === 'y') return [1.05, 1.14];
     return [1.08, 1.16];
   };
 
@@ -13952,17 +13571,7 @@ const thumbObserver = new MutationObserver(muts => {
   }
 });
 thumbObserver.observe(document.body, { childList: true, subtree: true });
-const navTabsEl = document.getElementById('navTabs');
-if (navTabsEl) {
-  new ResizeObserver(() => liquidThumbs.get(navTabsEl)?.sync(true)).observe(navTabsEl);
-  new MutationObserver(mutations => {
-    if (mutations.some(m => m.target.matches('button') && m.target.classList.contains('on'))) scheduleThumbSync();
-  }).observe(navTabsEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
-}
 window.addEventListener('resize', () => syncLiquidThumbs(document, true), { passive: true });
-document.getElementById('railFold')?.addEventListener('click', () => {
-  setTimeout(() => syncLiquidThumbs(document.getElementById('navTabs') || document, true), 260);
-});
 syncLiquidThumbs(document, true);
 
 function openAtlas(platform) {
@@ -14150,6 +13759,7 @@ function openAtlas(platform) {
     const count = ['mine', 'copy'].includes(DATA) ? lget('unbacked', 0) : 0;
     const pending = ['mine', 'copy'].includes(DATA) && lget('assistant', null);
     bar.hidden = DATA !== 'snapshot' && !count && !pending;
+    document.getElementById('mobMoreBtn').classList.toggle('unbacked',!!count);
     if (DATA === 'mine' && window.__LIFELINE_LOCAL_SYNC__ && localStorage.getItem('lf27.syncConflict')) {
       bar.hidden = false;
       bar.innerHTML = '<span role="alert">文件同步已暂停。请先导出浏览器中的修改。</span><button class="btn sm" id="keepBrowser">备份</button><button class="btn sm" id="useDisk">重新读取磁盘</button>';
@@ -14194,8 +13804,7 @@ function openAtlas(platform) {
         renderProfileStatus();
       };
     } else if (count) {
-      bar.innerHTML = `<span role="status">有 ${count} 次本地变更尚未备份</span><button type="button" class="btn sm" id="backupReminder">导出备份</button>`;
-      bar.querySelector('#backupReminder').onclick = () => openBackupDialog();
+      bar.hidden=true; bar.replaceChildren();
     }
   }
 
@@ -14706,18 +14315,6 @@ function openAtlas(platform) {
     });
   }
 
-  function injectPrivacyBadge() {
-    const foot = document.querySelector('.rail-foot');
-    if (!foot || document.getElementById('lfPrivBadge')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'lfPrivBadge';
-    btn.className = 'lf-priv-pill';
-    btn.title = '保存或恢复档案';
-    btn.innerHTML = '<span>🔒 本地保存 · 备份</span>';
-    btn.onclick = () => openBackupDialog();
-    foot.insertBefore(btn, foot.firstChild);
-  }
 
   function registerPwaSw() {
     if (!['http:', 'https:'].includes(location.protocol)) return;
@@ -15425,7 +15022,7 @@ function bindMap(root, svg, n) {
         APP.tab = 'help';
         document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
         document.getElementById('vHelp')?.classList.add('on');
-        document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === 'help'));
+        document.querySelectorAll('#navTabs button').forEach(t=>{t.classList.remove('on');t.removeAttribute('aria-current')});
         renderHelpView();
       } else _origSwitchMainTabIo(tabId);
       if (old!==dest) {
@@ -15440,7 +15037,6 @@ function bindMap(root, svg, n) {
   }
 
   setupGlobalDropImport();
-  injectPrivacyBadge();
   injectHelpNavAndView();
   registerPwaSw();
 

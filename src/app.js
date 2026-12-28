@@ -3213,29 +3213,6 @@ new MutationObserver(muts => {
 setTimeout(() => swapEmoji29(document.body), 0);
 
 /* 左栏折叠 */
-function setRail29(mini) {
-  document.body.classList.toggle('rail-mini', mini);
-  try { localStorage.setItem('lf27.railMini', mini ? '1' : ''); } catch (e) { }
-  const b = document.getElementById('railFold');
-  if (b) {
-    const label = mini ? '展开导航' : '收起导航';
-    b.innerHTML = ic29(mini ? 'chevR' : 'chevL', 16);
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.setAttribute('aria-expanded', String(!mini));
-  }
-  setTimeout(() => { if (typeof renderGraphView === 'function' && APP.tab === 'graph') { G.view = null; renderGraphView(); } }, 260);
-}
-setTimeout(() => {
-  const acts = document.querySelector('.rail-head-acts');
-  if (acts && !document.getElementById('railFold')) {
-    acts.insertAdjacentHTML('beforeend', '<button type="button" class="btn sm ghost" id="railFold"></button>');
-    document.getElementById('railFold').onclick = () => setRail29(!document.body.classList.contains('rail-mini'));
-  }
-  let mini = false; try { mini = localStorage.getItem('lf27.railMini') === '1'; } catch (e) { }
-  setRail29(mini);
-  document.querySelectorAll('.nav-tab').forEach(t => t.title = t.querySelector('span')?.textContent || '');
-}, 0);
 
 /* ==================== v29 查平台：用知识卡（DIGEST）重做，顺着直觉排 ==================== */
 const DG = () => window.DIGEST || {};
@@ -3960,7 +3937,6 @@ const SUB_STATE = {
   sort: 'date',              // date | price
   currency: 'cny',           // cny | usd
   view: 'calendar', skipped: new Set(),
-  collapsed: (() => { try { return localStorage.getItem('lf27.subCollapsed') === '1'; } catch { return false; } })(),
   selectedDay: null          // null | 1..31
 };
 
@@ -4020,6 +3996,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const isPastMonth = (y < nowY) || (y === nowY && m < nowM);
 
   const paidAccs = activeAccs.filter(recurringPlan);
+  if(!paidAccs.length) return `<section class="bill-start lg" id="subCalPage"><h2>添加第一笔订阅</h2><p>粘贴订阅清单或从表格导入，自动生成扣费日历。</p><button class="btn blue" id="subAddBtn">导入订阅</button><button class="btn" data-assist="bill">请助手整理</button></section>`;
   const receipt = [];
   const scheduled = [];
   const unscheduled = [];
@@ -4182,8 +4159,6 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
 
   const riskySubs = scheduled.filter(x => x.payRisk);
   const riskyCny = riskySubs.reduce((s, x) => s + x.cnyVal, 0);
-  const collapsed = !!SUB_STATE.collapsed;
-  const chevSvg = `<svg class="sub-fold-chev" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>`;
 
   const rightListHtml = selDayItems
     ? `<div class="sub-day-focus">
@@ -4224,23 +4199,18 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         </details>
       ` : ''}`;
 
-  return `<section class="sub-panel glass-box ${collapsed ? 'is-collapsed' : ''}" id="subCalPage" aria-label="订阅日历与订阅账号">
-    <div class="sub-panel-bar">
-      <button type="button" class="sub-bar-toggle" id="subFoldToggle" aria-expanded="${!collapsed}">
-        ${chevSvg}
-        <span class="sub-bar-title" title="按固定汇率估算，实际扣款以平台账单为准">订阅日历</span>
-        <span class="sub-bar-kpi">${esc(fmtHero(heroCny))}</span>
-        <span class="sub-bar-meta">${esc(heroSubText)}${nextCharge ? ' · '+nextCharge.day+' 日 '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal ? fmtHero(nextCharge.cnyVal) : '金额待填') : ' · 年约 '+fmtHero(annual)}${unknown ? ' · ' + unknown + ' 笔金额未计入' : ''}</span>
-        ${riskySubs.length ? `<span class="sub-bar-risk">⚠ ${riskySubs.length} 笔高风险扣款</span>` : ''}
-      </button>
+  return `<section class="sub-panel glass-box" id="subCalPage" aria-label="订阅">
+    <div class="bill-heading"><div><span>${esc(heroSubText)}</span><strong>${esc(fmtHero(heroCny))}</strong></div>
+    <button type="button" id="subAddBtn" class="btn blue">导入订阅</button>
       <details class="sub-tools"><summary aria-label="订阅工具">···</summary><div class="sub-bar-acts">
         <button type="button" class="sub-pill-toggle" id="subCurToggle">${SUB_STATE.currency === 'cny' ? '切 USD $' : '切 CNY ¥'}</button>
-        <button type="button" class="sub-pill-toggle" id="subAddBtn">＋ 记订阅</button>
         ${paidAccs.length ? '<button type="button" class="sub-pill-toggle" id="subIcsBtn">导出日历</button>' : ''}
         <button type="button" class="sub-pill-toggle" data-assist="bill">问助手</button>
       </div></details>
     </div>
-    ${collapsed ? '' : `<div class="sub-panel-body">
+    <div class="bill-summary">${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}
+    ${nextCharge?'<b>下一笔　'+nextCharge.day+' 日 · '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal?fmtHero(nextCharge.cnyVal):'')+'</b>':''}</div>
+    <div class="sub-panel-body">
       <div class="seg cost-switch">${[['calendar','日历'],['list','账单'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
       ${view === 'receipt' ? receiptHtml : `<div class="sub-split ${view === 'list' ? 'list-only' : ''}">
         <div class="sub-split-cal">${view === 'list' ? calInnerHtml.split('<div class="sub-dow">')[0] : `
@@ -4256,8 +4226,101 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
           <div class="sub-up">${rightListHtml}</div>
         </div>
       </div>`}
-    </div>`}
+    </div>
   </section>`;
+}
+
+function readSubscriptions(text) {
+  if(text.length>250000) throw Error('内容过长，请分批导入。');
+  const rows=parseCsvText(text.replace(/^\uFEFF/,'').replaceAll('\t',',').replaceAll('，',','));
+  if (!rows.length || rows.length>501) throw Error('请检查引号和分隔符，每次最多 500 条。');
+  const header=rows[0].map(s=>s.trim().toLowerCase());
+  const columns=[/^(名称|服务|平台|订阅名称|name|service|subscription)$/, /^(价格|金额|费用|price|cost|amount)$/, /^(币种|货币|currency)$/, /^(周期|频率|cycle|period|frequency|billing cycle)$/, /^(扣费日|日期|续费日|下次扣费|date|renewal|next payment|renewal date)$/].map(re=>header.findIndex(k=>re.test(k)));
+  const named=columns[0]>=0 && columns[1]>=0;
+  if(named) rows.shift();
+  if(!rows.length||rows.length>500) throw Error('需要 1 到 500 行订阅。');
+  return rows.map((row,i)=>{
+    let name, value, unit='', cycle='', date='';
+    if(named) [name,value,unit,cycle,date]=columns.map(j=>row[j]?.trim()||'');
+    else {
+      const line=row.join(' ').trim().replace(/(每月|每年|月付|年付)\s*(?=[¥￥$€£\d])/g,' $1 ');
+      if(line.length>250)throw Error('第 '+(i+1)+' 行过长，请检查格式。');
+      const m=line.match(/^(.+?)\s*(?:(每月|每年|月付|年付)\s*)?((?:US\$|HK\$|CNY|USD|RMB|HKD|EUR|GBP|[¥￥$€£])\s*\d+(?:\.\d+)?|\s+\d+(?:\.\d+)?)(?:\s*(元|美元|港币|USD|RMB|CNY|EUR|GBP|HKD))?\s*\/?\s*(每月|每年|月付|年付|月|年|monthly|annual|yearly)?\s*(?:每月|每年)?\s*(\d{1,4}(?:[-\/.月]\d{1,2}){0,2})?\s*[日号]?\s*$/i);
+      if(!m) throw Error('第 '+(i+1)+' 行无法识别。请按「名称 金额 周期 扣费日」填写。');
+      [,name,,value,unit,cycle,date]=m;
+      cycle=cycle||m[2];
+    }
+    name=name.trim();
+    const money=value.trim().match(/^(US\$|HK\$|CNY|USD|RMB|HKD|EUR|GBP|[¥￥$€£])?\s*(\d{1,8}(?:\.\d{1,2})?)$/i);
+    const currency=({CNY:'¥',RMB:'¥','￥':'¥','¥':'¥','元':'¥',USD:'US$','美元':'US$','$':'US$','US$':'US$',HKD:'HK$','港币':'HK$','HK$':'HK$',EUR:'€','€':'€',GBP:'£','£':'£'})[(unit||money?.[1]||'¥').toUpperCase()];
+    const yearly=/^(年|年付|每年|annual|yearly)$/i.test(cycle||'');
+    const bad=()=>Error('第 '+(i+1)+' 行的名称、金额、币种、周期或扣费日有误。');
+    if(!name||name.length>64||/[\r\n]/.test(name)||!money||!currency||+money[2]<=0||(!yearly&&cycle&&!/^(月付|每月|月|monthly)$/i.test(cycle))) throw bad();
+    const parts=(date||'').replace(/[日号]$/,'').split(/[-\/.月]/).map(Number);
+    const day=parts.at(-1), month=parts.at(-2)??1;
+    if(date && (!/^(?:\d{4}[-\/.])?(?:\d{1,2}[-\/.月])?\d{1,2}[日号]?$/.test(date)||!day||month<1||month>12||day>new Date(parts.length===3?parts[0]:2000,month,0).getDate()||yearly&&parts.length<2)) throw bad();
+    return {name,plan:{type:'付费',price:money[2],currency,cycle:yearly?'年':'月',renewDay:date?[month,day].map(n=>String(n).padStart(2,'0')).join('-'):''}};
+  });
+}
+
+function importSubscriptions() {
+  if(rejectSnapshotEdit()) return;
+  if (['heavy','light'].includes(DATA)) useData('mine');
+  const original=CUR;
+  sheet29('<h3>导入订阅</h3><p class="why">每行一笔，或选 CSV / 表格文本。默认人民币、月付。没写日期的订阅会保留，补上日期后进入日历。</p><textarea id="billText" rows="4" aria-label="订阅清单" placeholder="Netflix ¥45 每月 15日&#10;ChatGPT $20 月 8日&#10;云盘 98 年 12-03"></textarea><label class="bill-file"><input aria-label="选择 CSV 或文本文件" type="file" id="billFile" accept=".csv,.txt,.tsv"></label><p class="why">仅在本机处理。请勿上传含密码或卡号的文件。</p><div id="billPreview" aria-live="polite"></div><button class="btn blue" id="billSave" disabled>确认导入</button>',body=>{
+    const input=body.querySelector('#billText'),preview=body.querySelector('#billPreview'),save=body.querySelector('#billSave');
+    let items=[];
+    const norm=s=>s.trim().toLowerCase();
+    function show(){
+      save.disabled=true;
+      preview.replaceChildren();
+      if(!input.value.trim())return;
+      try{
+        items=readSubscriptions(input.value);
+        const seen=new Set();
+        for(const {name,plan} of items){
+          const key=norm(name);
+          const matches=CUR.accs.filter(a=>[a.platform,a.alias,a.tag,shortName(a)].some(v=>v&&norm(v)===key));
+          const existing=matches.find(a=>recurringPlan(a));
+          const duplicate=seen.has(key)||!!existing;
+          seen.add(key);
+          const row=document.createElement('label');
+          row.className='bill-entry';
+          const target=matches.length===1 && norm(matches[0].platform||"")===key && matches[0].plan?.type==='免费' && (matches[0].lifecycle||'active')==='active' ? matches[0] : null;
+          row.innerHTML='<input type="checkbox" '+(duplicate?'':'checked')+'><span><b>'+esc(name)+'</b> · '+esc(plan.currency+plan.price+'/'+plan.cycle)+' · '+(plan.renewDay?(plan.cycle==='年'?plan.renewDay:plan.renewDay.slice(-2)+' 日'):'待补日期')+'</span><small>'+(duplicate?'可能重复，已跳过':target?'关联 '+esc(shortName(target)):'新建记录')+'</small>';
+          items[preview.childElementCount].target=duplicate?null:target?.id;
+          preview.append(row);
+        }
+        update();
+      }catch(err){ preview.textContent=err.message }
+    }
+    function update(){
+      const count=preview.querySelectorAll('input:checked').length;
+      save.disabled=!count;
+      save.textContent='确认导入 '+count+' 笔';
+    }
+    input.oninput=show;
+    preview.onchange=update;
+    body.querySelector('#billFile').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      save.disabled=true;preview.replaceChildren();
+      if(file.size>250000)return preview.textContent='文件过大，请拆成小于 250 KB 的文件。';
+      try{input.value=await file.text();show()}catch{preview.textContent='无法读取文件，请改用粘贴。'}
+    };
+    save.onclick=()=>{
+      if(CUR!==original)return showToast('档案有变化，请重新打开导入');
+      const selected=items.filter((x,i)=>preview.children[i]?.querySelector('input')?.checked);
+      if(!selected.length)return;
+      const linked=new Set();
+      if(commit('导入订阅',ds=>{
+        for(const {name,plan,target} of selected){
+          const a=target&&!linked.has(target)&&ds.accs.find(x=>x.id===target);
+          if(a){a.plan=plan;a.renewIntent='auto';linked.add(target)}
+          else ds.accs.push({id:'sub_'+crypto.randomUUID(),platform:name,fam:inferFamByName(name),isIdp:false,starred:false,pendingCheck:true,tag:'',alias:'',region:'gl',src:'self',svc:[],loginName:'',pwPlace:'没填',note:'',loginPaths:[],devIds:[],recIds:[],pays:[],netId:null,plan,lifecycle:'active',renewIntent:'auto'});
+        }
+      })){closeSheet29();SUB_STATE.view='calendar';SUB_STATE.selectedDay=null;renderMeView()}
+    };
+  });
 }
 
 function bindSubscriptionsCalendar(root, activeAccs) {
@@ -4282,15 +4345,9 @@ function bindSubscriptionsCalendar(root, activeAccs) {
   const sortBtn = root.querySelector('#subSortBtn');
   const curBtn = root.querySelector('#subCurToggle');
   const addSubBtn = root.querySelector('#subAddBtn');
-  const foldToggle = root.querySelector('#subFoldToggle');
+  if(addSubBtn) addSubBtn.onclick=importSubscriptions;
   const clearDayBtn = root.querySelector('#subClearDayBtn');
 
-  const toggleFold = () => {
-    SUB_STATE.collapsed = !SUB_STATE.collapsed;
-    try { localStorage.setItem('lf27.subCollapsed', SUB_STATE.collapsed ? '1' : '0'); } catch {}
-    renderMeView();
-  };
-  if (foldToggle) foldToggle.onclick = toggleFold;
   if (clearDayBtn) clearDayBtn.onclick = () => {
     SUB_STATE.selectedDay = null;
     renderMeView();
@@ -4374,36 +4431,6 @@ function bindSubscriptionsCalendar(root, activeAccs) {
     SUB_STATE.currency = SUB_STATE.currency === 'cny' ? 'usd' : 'cny';
     renderMeView();
   };
-  if (addSubBtn) addSubBtn.onclick = () => {
-    const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
-    if (!accs.length) return openAddDialog('single');
-    togglePop27('subAddPop', addSubBtn, `
-      <div class="pop-sec">为已有账号添加 / 修改订阅</div>
-      <div class="picker-list" style="max-height:240px">
-        ${accs.map(a => `<button type="button" class="picker-item" data-subcfg="${esc(a.id)}">
-          ${hIcon(iconKey(a), 22)}
-          <span class="picker-item-txt"><b>${esc(shortName(a))}</b><span>${esc(a.plan?.price ? `${a.plan.currency || ''}${a.plan.price}/${a.plan.cycle || '月'} · ${a.plan.renewDay || '未填日期'}` : '点击设置金额与扣款日')}</span></span>
-        </button>`).join('')}
-      </div>
-      <div class="picker-foot"><button type="button" class="btn sm blue" id="subNewAccBtn" style="width:100%">＋ 新建付费账号</button></div>
-    `, (pop, close) => {
-      pop.querySelectorAll('[data-subcfg]').forEach(el => {
-        el.onclick = () => { close(); openAccountDrawer(el.dataset.subcfg, 'rel'); document.getElementById('drPlanType')?.scrollIntoView({block:'center'}); };
-      });
-      const nb = pop.querySelector('#subNewAccBtn');
-      if (nb) nb.onclick = () => { close(); openAddDialog('single'); };
-    });
-  };
-
-  // Empty-state onboarding bindings when profile has 0 accounts
-  const e2 = root.querySelector('#empty2StepBtn'), es = root.querySelector('#emptySingleBtn');
-  const assist = root.querySelector('#emptyAssistant');
-  if (assist) assist.onclick = openAssistant;
-  if (e2) e2.onclick = () => openAddDialog('2step');
-  if (es) es.onclick = () => openAddDialog('single');
-  const dh = root.querySelector('#emptyDemoH'), dl = root.querySelector('#emptyDemoL');
-  if (dh) dh.onclick = () => useData('heavy');
-  if (dl) dl.onclick = () => useData('light');
 
   const icsSubBtn = root.querySelector('#subIcsBtn');
   if (icsSubBtn) icsSubBtn.onclick = () => {
@@ -5014,8 +5041,8 @@ function renderMeView() {
 
   root.innerHTML = `<div class="me-top" ${APP.meSub==="subs" ? "hidden" : ""}>
       <div class="seg" role="group" aria-label="档案视图">
-        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号 ${activeAccs.length}</button>
-        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理${redIssues.length ? `<span class="pill-cnt" title="共 ${issues.length} 件，其中 ${redIssues.length} 件要马上处理">${redIssues.length}</span>` : (issues.length ? ` (${issues.length})` : '')}</button>
+        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号</button>
+        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理</button>
         <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
       </div>
       ${demoTag}
@@ -5828,7 +5855,7 @@ function drawFocusSvg(svg) {
   const cid = BY[G.center] ? G.center : (ENT.find(e => e.isAcc)?.id || ENT[0]?.id);
   if (!cid || !BY[cid]) { svg.innerHTML = ''; return; }
   G.center = cid;
-  const depth = new Map([[cid,0]]);
+  const depth = new Map([[cid,0]]), parent = new Map();
   // Walk each direction independently. A shared resource must not fan out to unrelated siblings.
   for (const sign of [-1,1]) {
     const queue = [cid], seen = new Set(queue);
@@ -5839,13 +5866,13 @@ function drawFocusSvg(svg) {
         seen.add(next);
         queue.push(next);
         const level = sign * (Math.abs(depth.get(id))+1);
-        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) depth.set(next,level);
+        if (!depth.has(next) || Math.abs(depth.get(next)) > Math.abs(level)) { depth.set(next,level); parent.set(next,id); }
       }
     }
   }
   // Show downstream billing sources once, without traversing other purchases on those cards.
   for (const [id,d] of [...depth]) if (d>0) {
-    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) depth.set(e.a,d+1);
+    for (const e of IN[id]||[]) if (e.k==='pay' && !depth.has(e.a)) { depth.set(e.a,d+1); parent.set(e.a,id); }
   }
   const rows = new Map();
   for (const [id,d] of depth) {
@@ -5858,6 +5885,7 @@ function drawFocusSvg(svg) {
   let y = 52;
   for (const d of [...rows.keys()].sort((a,b)=>a-b)) {
     const group = rows.get(d);
+    if(d>1) group.sort((a,b)=>pos.get(parent.get(a))[0]-pos.get(parent.get(b))[0]);
     const lines = Math.ceil(group.length/cols);
     const per = Math.ceil(group.length/lines);
     for (let i=0;i<group.length;i+=per) {
@@ -5874,20 +5902,40 @@ function drawFocusSvg(svg) {
     const key=JSON.stringify([e.a,e.b]);
     if (!pairs.has(key)) pairs.set(key,e);
   }
-  for (const e of pairs.values()) {
+  for(const e of pairs.values()){
     const [x1,y1]=pos.get(e.a),[x2,y2]=pos.get(e.b);
-    const mid=(y1+y2)/2;
     const direct=e.a===cid || e.b===cid;
-    let d='M'+x1+' '+y1+' C'+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2;
-    if (y1===y2) d='M'+x1+' '+y1+' Q'+((x1+x2)/2)+' '+(y1-74)+' '+x2+' '+y2;
-    else if (Math.abs(y2-y1)>140) {
-      const dy=Math.sign(y2-y1);
-      const nearX=e.a===cid?x2:x1;
-      const lane=nearX<W*.4?12:nearX>W*.6?W-12:W/3;
-      const start=y1+(dy>0?54:-35),end=y2-(dy>0?35:-54);
-      d='M'+x1+' '+y1+' C'+x1+' '+start+' '+lane+' '+(start-dy*10)+' '+lane+' '+(start+dy*18)+' L'+lane+' '+(end-dy*18)+' C'+lane+' '+(end+dy*10)+' '+x2+' '+end+' '+x2+' '+y2;
+    const down=y2>y1;
+    const fork=y1+(down?47:-26),join=y2+(down?-26:47);
+    const adjacent=Math.abs(y2-y1)<=110;
+    let d;
+    if(direct){
+      // All the direct accounts on one row share a single horizontal branch.
+      const up=e.b===cid;
+      const [cx,cy]=pos.get(cid),x=up?x1:x2,y=up?y1:y2;
+      const spine=up?cy-36:cy+57;
+      const bus=adjacent?spine:y+(up?53:-32);
+      const lane=adjacent?cx:7;
+      d='M'+cx+' '+cy+' V'+spine+' H'+lane+' V'+bus+' H'+x+' V'+y;
+    }else{
+      const primary=parent.get(e.a)===e.b || parent.get(e.b)===e.a;
+      if(!primary && !G.showCross && !G.losses.length) continue;
+      if(y1===y2) d='M'+x1+' '+y1+' V'+(y1-31)+' H'+x2+' V'+y2;
+      else if(adjacent) d='M'+x1+' '+y1+' V'+join+' H'+x2+' V'+y2;
+      else {
+        // Route through the space between intervening icons when available.
+        const between=[...pos.values()].filter(([,y])=>y>Math.min(y1,y2)&&y<Math.max(y1,y2));
+        const mid=(x1+x2)/2;
+        let lane=mid<W/2?16:W-7;
+        for(const [x,y] of between){
+          const next=between.find(([nx,ny])=>ny===y&&nx>x);
+          const gap=next?(x+next[0])/2:W-7;
+          if(Math.abs(gap-mid)<Math.abs(lane-mid)&&between.every(([nx])=>Math.abs(gap-nx)>=38)) lane=gap;
+        }
+        d='M'+x1+' '+y1+' V'+fork+' H'+lane+' V'+join+' H'+x2+' V'+y2;
+      }
     }
-    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#729fd8':'#98abc3')+'" stroke-width="'+(direct?2:1.6)+'" fill="none" '+(e.k==='recover'?'stroke-dasharray="5 4"':'')+'/>';
+    out+='<path data-ea="'+esc(e.a)+'" data-eb="'+esc(e.b)+'" data-rel="'+esc(e.k)+'" d="'+d+'" stroke="'+(direct?'#749ccc':'#9baebf')+'" stroke-linejoin="round" stroke-width="'+(direct?2:1.6)+'" fill="none"/>';
   }
   for (const [id,[x,y]] of pos) {
     const n=BY[id], main=id===cid, s=main?48:36, number=iconNumbers.get(id);
@@ -5902,7 +5950,7 @@ function drawFocusSvg(svg) {
   G.box={x:0,y:0,w:W,h:y-50};
   const key='mm:'+cid+':'+w+':'+h+':'+pos.size+':'+!!G.sel+':'+!!G.losses.length;
   if (!G.view || key!==G.boxKey) {
-    const top=G.losses.length?104:6,bottom=innerWidth<900&&G.sel?124:12;
+    const top=G.losses.length?104:48,bottom=innerWidth<900&&G.sel?124:12;
     const room=Math.max(150,h-top-bottom);
     const scale=Math.min(1.26,(w-6)/W,Math.max(.79,room/G.box.h));
     const half=room/scale/2;
@@ -6120,6 +6168,7 @@ function renderGraphView() {
     </div>
     <div class="map-split ${G.inspOpen ? '' : 'no-insp'}">
       <div class="canvas" id="gCanvas">
+        ${G.mode==='mm'&&!G.tour&&!G.edit&&!G.losses.length ? '<button class="btn sm" aria-pressed="'+!!G.showCross+'" id="crossLinks">'+(G.showCross?'仅主线':'全部连线')+'</button>' : ''}
         <div class="crumb" id="crumb">${G.mode === 'mm' ? `<button type="button" class="lk" id="crumbFull">全景</button>${G.hist.slice(-3).map(hid => ` › <button type="button" class="lk" data-crumb="${esc(hid)}">${esc(nm(hid))}</button>`).join('')}` : ''}</div>
         ${G.edit ? `<div class="edit-tip">${G.pickFrom ? `已选起点「${esc(nm(G.pickFrom))}」，点另一端，选择关系` : '点击第一张卡作起点，再点击账号卡连线'}</div>` : ''}
         <svg id="g" aria-label="账号关系图"></svg>
@@ -6132,6 +6181,7 @@ function renderGraphView() {
   bindSplitResizer(root.querySelector('.map-split'), '--insp-w', 'graphInspW', 260, 760);
 
   const svg = document.getElementById('g');
+  const cross=root.querySelector('#crossLinks');if(cross)cross.onclick=()=>{G.showCross=!G.showCross;renderGraphView()};
   if (G.tour) drawIntro(svg);
   else if (G.mode === 'mm') drawFocusSvg(svg);
   else drawFullSvg(svg);
@@ -7270,7 +7320,11 @@ function switchMainTab(tabId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   const map = { kb: 'vKb', me: 'vMe', graph: 'vGraph', drill: 'vDrill' };
   document.getElementById(map[tabId])?.classList.add('on');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (tabId==='me' && APP.meSub==='subs'?'subs':tabId)));
+  document.querySelectorAll('#navTabs button').forEach(t=>{
+    const active=t.dataset.tab===(tabId==='me' && APP.meSub==='subs'?'subs':tabId);
+    t.classList.toggle('on',active);
+    t.setAttribute('aria-current',active?'page':'false');
+  });
   renderAll();
 }
 
@@ -7288,9 +7342,6 @@ function renderDsw() {
 
 function renderAll() {
   buildGraphIfNeeded(CUR);
-  const redCnt = allIssuesUnified(CUR).filter(x => x.lv === 'red').length;
-  const badge = document.getElementById('railBadge');
-  if (badge) { badge.textContent = redCnt; badge.classList.toggle('hidden', redCnt === 0); }
   renderDsw();
   renderProfileStatus();
   if (APP.tab === 'kb') renderKbView();
@@ -7310,11 +7361,35 @@ setAppearanceMode(getInitialAppearanceMode(), false, !appearancePreview.theme);
 buildGraph(CUR);
 resetGraphSelection();
 
-document.querySelectorAll('.nav-tab').forEach(t => {
-  t.onclick = () => {
-    switchMainTab(t.dataset.tab);
+const routes=document.getElementById('navTabs');
+const pages=[...routes.querySelectorAll('button')];
+routes.onclick=e=>{
+  const button=e.target.closest('[data-tab]');
+  if (button) switchMainTab(button.dataset.tab);
+};
+routes.onpointerdown=e=>{
+  if(!e.isPrimary || e.button) return;
+  const r=routes.getBoundingClientRect(), unit=(r.width-8)/3;
+  updateLiquidLens(unit,r.height-8);
+  const move=ev=>{
+    const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5));
+    routes.style.setProperty('--route',x*100+'%');
+    pages.forEach((b,i)=>b.classList.toggle('route-target',Math.round(x)===i));
+    return pages[Math.round(x)];
   };
-});
+  routes.setPointerCapture(e.pointerId);
+  routes.classList.add('tracking');
+  move(e);
+  routes.onpointermove=move;
+  routes.onlostpointercapture=routes.onpointerup=ev=>{
+    const target=move(ev);
+    routes.classList.remove('tracking');
+    routes.style.removeProperty('--route');
+    target.classList.remove('route-target');
+    routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
+    if(ev.type==='pointerup' && ev.clientY>=r.top-20 && ev.clientY<=r.bottom+20) switchMainTab(target.dataset.tab);
+  };
+};
 document.getElementById('undoBtn').onclick = undoLast;
 document.getElementById('redoBtn').onclick = redoLast;
 const _dswSel = document.getElementById('dswSel');
@@ -7338,15 +7413,17 @@ document.getElementById('mobMoreBtn').onclick = e => {
   const isD = document.documentElement.dataset.theme === 'dark';
   const pal = PALETTES.find(p => p.id === (document.documentElement.dataset.palette || DEFAULT_PALETTE)) || PALETTES[0];
   togglePop27('mobMorePop', btn, `
-    <button type="button" class="pop-item" data-mm="cmd"><span>搜索账号与平台</span></button>
+    <button class="pop-item" data-mm="undo" ${document.getElementById('undoBtn').disabled?'disabled':''}>撤销上一步</button>
+    <button class="pop-item" data-mm="redo" ${document.getElementById('redoBtn').disabled?'disabled':''}>重做</button>
     <button type="button" class="pop-item" data-mm="pal"><span><span class="pal-dot" style="margin-right:6px;vertical-align:-2px"></span>外观与色卡（${esc(pal.name)}）</span></button>
     <button type="button" class="pop-item" data-mm="theme"><span>${isD ? '☀ 切到浅色' : '☾ 切到纯黑深色'}</span></button>
-    <button type="button" class="pop-item" data-mm="bk"><span>备份与恢复</span></button>
+    <button type="button" class="pop-item" data-mm="bk"><span>备份与恢复${lget("unbacked",0)?" · 有未备份修改":""}</span></button>
     <button type="button" class="pop-item" data-mm="ab"><span>使用指南</span></button>
   `, (pop, close) => pop.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => {
     close();
     const m = b.dataset.mm;
-    if (m === 'cmd') openCmdDialog();
+    if (m==='undo') undoLast();
+    else if(m==='redo') redoLast();
     else if (m === 'pal') setTimeout(() => openAppearancePopover(btn), 0);
     else if (m === 'theme') setAppearanceMode(isD ? 'light' : 'dark', false);
     else if (m === 'bk') openBackupDialog();
@@ -7403,56 +7480,17 @@ renderMeView = function () {
   });
   if (APP.meSub !== 'accs') return;
   const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
-  if (!accs.length) return;
-  root.insertAdjacentHTML('beforeend','<details class="me-overview"><summary>档案统计</summary></details>');
-  const stats = root.querySelector('.me-overview');
-  stats.ontoggle = () => {
-    if (!stats.open || stats.querySelector('.stats29')) return;
-    stats.insertAdjacentHTML('beforeend',meStats29(accs));
-    stats.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => openAccountDrawer(b.dataset.mst, 'rel'));
-  };
+  const issues=allIssuesUnified(CUR);
+  const flagged=new Set(issues.map(i=>i.id));
+  const review=accs.filter(a=>flagged.has(a.id)).length;
+  const soon=accs.filter(a=>{const days=renewalDistance(a);return days!==null&&days<=7}).length;
+  root.insertAdjacentHTML('afterbegin',`<section class="overview" aria-label="档案概览">
+    <div><span>在用账号</span><strong>${accs.length}</strong></div>
+    <button id="reviewNow"><span>需核对账号</span><strong>${review}</strong></button>
+    <button id="dueSoon"><span>7 天内续费</span><strong>${soon}</strong></button></section>`);
+  root.querySelector('#reviewNow').onclick=()=>{APP.meSub='risks';renderMeView()};
+  root.querySelector('#dueSoon').onclick=()=>switchMainTab('subs');
 };
-
-function meStats29(accs) {
-  const issues = allIssuesUnified(CUR), byId = {};
-  issues.forEach(i => { byId[i.id] = byId[i.id] === 'red' || i.lv === 'red' ? 'red' : 'orange'; });
-  const red = accs.filter(a => byId[a.id] === 'red').length, org = accs.filter(a => byId[a.id] === 'orange').length, ok = accs.length - red - org;
-  const bar = (parts, tot) => `<div class="sbar29">${parts.filter(p => p[0]).map(([v, c, t]) => `<i class="${c}" style="flex:${v}" title="${t} ${v}"></i>`).join('')}</div>`;
-
-  // 1 健康
-  const c1 = `<div class="sc29 lg"><h3>账号状况</h3><div class="big29"><b>${accs.length}</b><span>个在用</span></div>
-    ${bar([[red, 'red', '危险'], [org, 'orange', '要留意'], [ok, 'green', '正常']])}
-    <div class="leg29"><span class="red">危险 ${red}</span><span class="orange">要留意 ${org}</span><span class="green">正常 ${ok}</span></div></div>`;
-
-  // 2 管得多严
-  const cnt = [0, 0, 0, 0, 0, 0]; let none = 0;
-  accs.forEach(a => { const s = strictOf(a.fam); s ? cnt[s.n]++ : none++; });
-  const max2 = Math.max(1, ...cnt);
-  const c2 = `<div class="sc29 lg"><h3>历史调研印象（非个人风险）</h3><div class="vb29">${STRICT_LV.slice(1).reverse().map(l => `
-      <div><i class="${l.c}" style="height:${Math.max(4, cnt[l.n] / max2 * 64)}px"></i><b>${cnt[l.n]}</b><span>${l.t}</span></div>`).join('')}</div>
-    ${none ? `<p class="mute29 s">另有 ${none} 个没分档</p>` : ''}</div>`;
-
-  // 3 最牵动全局：多少个号靠它登录
-  const dep = {};
-  Object.entries(OUT || {}).forEach(([src, es]) => {
-    const n = new Set(es.filter(e => e.k === 'viaAccount' && BY[e.b]?.isAcc && (BY[e.b].lifecycle || 'active') === 'active').map(e => e.b)).size;
-    if (n && BY[src]) dep[src] = n;
-  });
-  const top = Object.entries(dep).sort((a, b) => b[1] - a[1]).slice(0, 4), max3 = top[0]?.[1] || 1;
-  const c3 = `<div class="sc29 lg"><h3>它一出事，牵连最多</h3>${top.map(([id, n]) => `
-      <button type="button" class="hb29" data-mst="${esc(id)}">${hIcon(iconKey(BY[id]), 20)}<span class="hb29-n">${esc(shortName(BY[id]))}</span><span class="hb29-t"><i style="width:${n / max3 * 100}%"></i></span><b>${n}</b></button>`).join('') || '<p class="mute29">没有号靠别的号登录</p>'}</div>`;
-
-  // 4 每月花费（与订阅日历同源，含付费与共享车）
-  const spend = accs.filter(a => recurringPlan(a) && Number.isFinite(+a.plan.price) && +a.plan.price > 0 && RATES_CNY[a.plan.currency || 'US$']).map(a => {
-    const m = Number(a.plan.price) * (a.plan.cycle === '年' ? 1 / 12 : 1);
-    return { a, m, usd: m * RATES_CNY[a.plan.currency || 'US$'] / RATES_CNY['US$'] };
-  }).sort((x, y) => y.usd - x.usd);
-  const tot = spend.reduce((s, x) => s + x.usd, 0), max4 = spend[0]?.usd || 1;
-  const c4 = `<div class="sc29 lg"><h3>每月花费</h3><div class="big29"><b>≈ $${Math.round(tot)}</b><span>按固定汇率估算</span></div>${spend.slice(0, 4).map(x => `
-      <button type="button" class="hb29" data-mst="${esc(x.a.id)}">${hIcon(iconKey(x.a), 20)}<span class="hb29-n">${esc(shortName(x.a))}</span><span class="hb29-t"><i class="blue" style="width:${x.usd / max4 * 100}%"></i></span><b>${esc((x.a.plan.currency || '') + Math.round(x.m))}</b></button>`).join('')}</div>`;
-
-  return `<div class="stats29">${c1}${c2}${c3}${c4}</div>`;
-}
 
 /* ---------- 假如出事：先选“出了什么事”，再选“是哪个”；结果统一四档 ---------- */
 const DKIND = [

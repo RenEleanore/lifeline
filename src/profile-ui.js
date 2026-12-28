@@ -80,6 +80,7 @@
     const count = ['mine', 'copy'].includes(DATA) ? lget('unbacked', 0) : 0;
     const pending = ['mine', 'copy'].includes(DATA) && lget('assistant', null);
     bar.hidden = DATA !== 'snapshot' && !count && !pending;
+    document.getElementById('mobMoreBtn').classList.toggle('unbacked',!!count);
     if (DATA === 'mine' && window.__LIFELINE_LOCAL_SYNC__ && localStorage.getItem('lf27.syncConflict')) {
       bar.hidden = false;
       bar.innerHTML = '<span role="alert">文件同步已暂停。请先导出浏览器中的修改。</span><button class="btn sm" id="keepBrowser">备份</button><button class="btn sm" id="useDisk">重新读取磁盘</button>';
@@ -124,8 +125,7 @@
         renderProfileStatus();
       };
     } else if (count) {
-      bar.innerHTML = `<span role="status">有 ${count} 次本地变更尚未备份</span><button type="button" class="btn sm" id="backupReminder">导出备份</button>`;
-      bar.querySelector('#backupReminder').onclick = () => openBackupDialog();
+      bar.hidden=true; bar.replaceChildren();
     }
   }
 
@@ -636,18 +636,6 @@
     });
   }
 
-  function injectPrivacyBadge() {
-    const foot = document.querySelector('.rail-foot');
-    if (!foot || document.getElementById('lfPrivBadge')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'lfPrivBadge';
-    btn.className = 'lf-priv-pill';
-    btn.title = '保存或恢复档案';
-    btn.innerHTML = '<span>🔒 本地保存 · 备份</span>';
-    btn.onclick = () => openBackupDialog();
-    foot.insertBefore(btn, foot.firstChild);
-  }
 
   function registerPwaSw() {
     if (!['http:', 'https:'].includes(location.protocol)) return;
@@ -1355,7 +1343,7 @@ function bindMap(root, svg, n) {
         APP.tab = 'help';
         document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
         document.getElementById('vHelp')?.classList.add('on');
-        document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === 'help'));
+        document.querySelectorAll('#navTabs button').forEach(t=>{t.classList.remove('on');t.removeAttribute('aria-current')});
         renderHelpView();
       } else _origSwitchMainTabIo(tabId);
       if (old!==dest) {
@@ -1370,7 +1358,6 @@ function bindMap(root, svg, n) {
   }
 
   setupGlobalDropImport();
-  injectPrivacyBadge();
   injectHelpNavAndView();
   registerPwaSw();
 
