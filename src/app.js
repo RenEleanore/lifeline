@@ -4049,20 +4049,19 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     const isToday = isCurMonth && d === nowD;
     const list = byDay.get(d);
     if (list && list.length) {
-      const first = list[0];
-      const second = list[1] || null;
+      const multi = list.length > 1;
+      const shown = list.length>4 ? 3 : list.length;
       const anyRisk = list.some(x => x.payRisk);
       const isSel = selectedDay === d;
-      const idsAttr = list.map(x => x.a.id).join(',');
-      const iconMarkup = second
-        ? `<span class="sub-day-stack"><span class="sub-day-ic-back">${hIcon(iconKey(second.a), 24)}</span><span class="sub-day-ic-front">${hIcon(iconKey(first.a), 28)}</span></span>`
-        : `<span class="sub-day-icon">${hIcon(iconKey(first.a), 34)}</span>`;
+      const names = esc(list.map(x=>shortName(x.a)).join('、'));
+      const iconMarkup = multi
+        ? `<span class="sub-cluster">${list.slice(0,shown).map(it=>hIcon(iconKey(it.a),14)).join('')}${list.length>shown?`<span class="sub-extra">+${list.length-shown>99?'99+':list.length-shown}</span>`:''}</span>`
+        : `<span class="sub-day-icon">${hIcon(iconKey(list[0].a),34)}</span>`;
       cells.push(`<div class="sub-cell">
-        <button type="button" class="sub-day-btn ${isToday ? 'today-hit' : ''} ${isSel ? 'is-selected' : ''} ${list.length > 1 ? 'is-multi' : ''}" data-subday="${d}" data-subids="${esc(idsAttr)}" aria-pressed="${isSel}" title="${esc(list.map(x => shortName(x.a)).join('、'))}">
+        <button type="button" class="sub-day-btn ${isToday ? 'today-hit' : ''} ${isSel ? 'is-selected' : ''} ${multi ? 'is-multi' : ''}" data-subday="${d}" aria-label="${m+1}月${d}日，${list.length}笔订阅，${names}${anyRisk?'，需核对付款方式':''}" aria-pressed="${isSel}" title="${names}">
           ${iconMarkup}
-          ${anyRisk && list.length === 1 ? '<span class="sub-day-risk-dot" title="高风险扣款渠道"></span>' : ''}
+          ${anyRisk ? '<span class="sub-day-risk-dot" title="需核对付款方式"></span>' : ''}
           <span class="sub-day-tag">${d}</span>
-          ${list.length > 1 ? `<span class="sub-day-more ${anyRisk ? 'risk' : ''}">${list.length}笔</span>` : ''}
         </button>
       </div>`);
     } else {
@@ -4090,6 +4089,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   );
   const upcomingItems = sortList(scheduled.filter(x => !x.paid));
   const nextCharge = isCurMonth && scheduled.filter(x=>!x.paid).sort((a,b)=>a.day-b.day)[0];
+  const nextBills=nextCharge && byDay.get(nextCharge.day);
   const paidItems = sortList(scheduled.filter(x => x.paid));
   const selDayItems = byDay.has(selectedDay) ? sortList(byDay.get(selectedDay)) : null;
 
@@ -4155,14 +4155,14 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
       ${hIcon(iconKey(a), 26)}<span>${esc(shortName(a))}</span><b>${known ? fmtHero(annual) + '/年' : '金额待核对'}</b></label>`).join('') || '暂无周期订阅'}
     <p class="why">仅试算，不改档案或实际续费。按当前月费 × 12、年费 × 1，固定汇率估算。${unknown ? unknown + ' 项金额或币种不明，未计入。' : ''}</p></div></div>` : '';
 
-  const riskySubs = scheduled.filter(x => x.payRisk);
+  const riskySubs = (selDayItems || scheduled).filter(x => x.payRisk);
   const riskyCny = riskySubs.reduce((s, x) => s + x.cnyVal, 0);
 
   const rightListHtml = selDayItems
     ? `<div class="sub-day-focus">
         <div class="sub-up-head">
-          <h3>${m + 1}月${SUB_STATE.selectedDay}日 扣费明细（${selDayItems.length} 笔 · ${esc(fmtHero(selDayItems.reduce((s, x) => s + x.cnyVal, 0)))}）</h3>
-          <button type="button" class="sub-pill-toggle" id="subClearDayBtn">看本月全部</button>
+          <h3>${m+1}月${selectedDay}日 · ${selDayItems.length} 笔 <strong>${esc(fmtHero(selDayItems.reduce((s,x)=>s+x.cnyVal,0)))}${selDayItems.some(x=>!x.cnyVal)?'（部分金额待补）':''}</strong></h3>
+          <button type="button" class="sub-pill-toggle" id="subClearDayBtn">返回月历</button>
         </div>
         <div class="sub-list">${selDayItems.map(rowHtml).join('')}</div>
       </div>`
@@ -4198,7 +4198,7 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
       </div></details>
     </div>
     <div class="bill-summary">${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}
-    ${nextCharge?'<b>下一笔　'+nextCharge.day+' 日 · '+esc(shortName(nextCharge.a))+' '+(nextCharge.cnyVal?fmtHero(nextCharge.cnyVal):'')+'</b>':''}</div>
+    ${nextBills?'<b>'+nextCharge.day+' 日 · '+(nextBills.length===1?esc(shortName(nextCharge.a)):nextBills.length+' 笔扣费')+' '+(nextBills.every(it=>it.cnyVal)?fmtHero(nextBills.reduce((sum,it)=>sum+it.cnyVal,0)):'')+'</b>':''}</div>
     <div class="sub-panel-body">
       <div class="seg cost-switch" ${paidAccs.length?"":"hidden"}>${[['calendar','日历'],['list','全部订阅'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
       ${view === 'receipt' ? receiptHtml : view==='list'?'<div class="sub-list">'+allBills.map(rowHtml).join('')+'</div>':`<div class="sub-split">
@@ -4338,8 +4338,10 @@ function bindSubscriptionsCalendar(root, activeAccs) {
   const clearDayBtn = root.querySelector('#subClearDayBtn');
 
   if (clearDayBtn) clearDayBtn.onclick = () => {
-    SUB_STATE.selectedDay = null;
-    renderMeView();
+    const day=SUB_STATE.selectedDay;
+    SUB_STATE.selectedDay=null;
+    refresh('[data-subday="'+day+'"]');
+    if(innerWidth<900)root.querySelector('.sub-cal-stage')?.scrollIntoView({block:'center',behavior:lgReduced()?'instant':'smooth'});
   };
 
   const stage = root.querySelector('.sub-cal-stage');
@@ -4446,7 +4448,7 @@ function bindSubscriptionsCalendar(root, activeAccs) {
       const d = Number(btn.dataset.subday);
       SUB_STATE.selectedDay = (SUB_STATE.selectedDay === d) ? null : d;
       refresh('[data-subday="' + d + '"]');
-      if (SUB_STATE.selectedDay && innerWidth < 900) root.querySelector('.sub-day-focus')?.scrollIntoView({block:'center', behavior: lgReduced() ? 'instant' : 'smooth'});
+      if (SUB_STATE.selectedDay && innerWidth < 900) root.querySelector('.sub-day-focus')?.scrollIntoView({block:'start', behavior: lgReduced() ? 'instant' : 'smooth'});
     };
   });
 }
@@ -7411,12 +7413,13 @@ routes.onclick=e=>{
 routes.onpointerdown=e=>{
   if(!e.isPrimary || e.button) return;
   const r=routes.getBoundingClientRect(), unit=(r.width-8)/3;
-  updateLiquidLens(unit,r.height-8);
+  updateLiquidLens(unit-16,r.height-24);
   const start=(e.clientX-r.left-4)/unit-.5;
   const offset=start-Math.max(0,Math.min(2,Math.round(start)));
   const move=ev=>{
     const x=Math.max(0,Math.min(2,(ev.clientX-r.left-4)/unit-.5-offset));
     routes.style.setProperty('--route',x*100+'%');
+    routes.style.setProperty('--gleam',(25+x*25)+'%');
     pages.forEach((b,i)=>b.classList.toggle('route-target',Math.round(x)===i));
     return pages[Math.round(x)];
   };
@@ -7428,6 +7431,7 @@ routes.onpointerdown=e=>{
     const target=move(ev);
     routes.classList.remove('tracking');
     routes.style.removeProperty('--route');
+    routes.style.removeProperty('--gleam');
     target.classList.remove('route-target');
     routes.onpointercancel=routes.onlostpointercapture=routes.onpointerup=routes.onpointermove=null;
     if(ev.type==='pointerup' && ev.clientY>=r.top-20 && ev.clientY<=r.bottom+20) switchMainTab(target.dataset.tab);

@@ -372,6 +372,27 @@ try {
   });
   await delay(350);
   assert.equal(await evaluate(()=>document.querySelectorAll('#billPreview input:checked').length),1);
+  await evaluate(()=>{
+    const x=document.querySelector('#billText');
+    x.value=['Spotify 10','YouTube 20','GitHub 30','Claude 40','Notion 5','Steam 6','Apple 7','Figma 8','Zoom 9','Discord 10'].map((v,i)=>v+' 每月 '+(i<4?16:17)+'日').join('\n');
+    x.dispatchEvent(new Event('input'));
+    document.querySelector('#billSave').click();
+  });
+  await screenshot('same-day.png',5300);
+  for(const [day,count,total] of [[16,4,'100'],[17,6,'45']]){
+    const result=await evaluate(day=>{
+      const btn=document.querySelector('[data-subday="'+day+'"]');
+      const icons=btn.querySelectorAll('.sub-cluster > svg').length;
+      const more=btn.querySelector('.sub-extra')?.textContent||'';
+      btn.click();
+      return [icons,more,document.querySelectorAll('.sub-day-focus .sub-row').length,document.querySelector('.sub-day-focus h3').textContent];
+    },day);
+    assert.deepEqual(result.slice(0,3),count===4?[4,'',4]:[3,'+3',6]);
+    assert.ok(result[3].includes('¥'+total),result[3]);
+    await screenshot('charges-'+day+'.png',650);
+    await evaluate(()=>document.querySelector('#subClearDayBtn').click());
+    await delay(450);
+  }
   await evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   await open('index.html',390,844,true,'?chains=1');
   await evaluate(()=>{
