@@ -1348,7 +1348,13 @@ function bindMap(root, svg, n) {
       } else _origSwitchMainTabIo(tabId);
       if (old!==dest) {
         window.scrollTo({top:offsets.get(dest)||0,behavior:'instant'});
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.view.on')?.animate([{opacity:.55,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});
+        if(!lgReduced()){
+          const view=document.querySelector('.view.on');
+          const order=['me','graph','subs'];
+          const dx=order.includes(dest)&&order.includes(old)?Math.sign(order.indexOf(dest)-order.indexOf(old))*14:0;
+          view?.getAnimations().forEach(a=>a.cancel());
+          view?.animate([{opacity:.65,translate:dx+'px 0'},{opacity:1,translate:'0 0'}],{duration:205,easing:'cubic-bezier(.2,.78,.25,1)'});
+        }
       }
     };
 

@@ -3961,6 +3961,10 @@ function renewalDistance(a) {
   return null;
 }
 
+function renewsSoon(a) {
+  const days=renewalDistance(a);
+  return days!==null && days<=7;
+}
 const RATES_CNY = { '¥': 1, 'CN¥': 1, 'RMB': 1, 'US$': 7.2, '$': 7.2, 'HK$': 0.92, '€': 7.8, '£': 9.1 };
 function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const USD_PER_CNY = 1 / RATES_CNY['US$'];
@@ -4105,24 +4109,26 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
     const riskTag = it.payRisk
       ? `<span class="tag-lv red" style="font-size:10.5px;padding:1px 6px" title="${esc(it.payRisk)}">扣款风险</span>`
       : '';
-    return `<div class="sub-row-wrap ${view!=='list' && it.paid ? 'is-paid' : ''}">
+    return `<div class="sub-row-wrap ${view==='calendar' && it.paid ? 'is-paid' : ''}">
       <button type="button" class="sub-row" data-openacc="${esc(it.a.id)}" data-drtab="rel" title="${esc(it.cancelTip)}">
         <span class="sub-row-ic" style="width:38px;height:38px">
           ${hIcon(iconKey(it.a), 38)}
         </span>
         <span class="sub-row-body">
-          <span class="sub-row-title"><span>${esc(shortName(it.a))}</span>${intentTag}${riskTag}</span>
-          <span class="sub-row-sub">${esc(view==='list'||!it.day ? (it.pl.renewDay ? (it.pl.cycle==='年'?'每年 '+it.pl.renewDay:'每月 '+it.pl.renewDay.slice(-2)+' 日'):'待补日期') : fmtWhen(it.day))} · ${esc(it.payLabel)}</span>
+          <span class="sub-row-title"><span>${esc(shortName(it.a))}</span></span>
+          <span class="sub-row-sub">${esc(soon ? (it.days===0?'今天':it.days+' 天后') : view==='list'||!it.day ? (it.pl.renewDay ? (it.pl.cycle==='年'?'每年 '+it.pl.renewDay:'每月 '+it.pl.renewDay.slice(-2)+' 日'):'待补日期') : fmtWhen(it.day))} · ${esc(it.payLabel)}</span>
         </span>
         <span class="sub-row-price">
           <b>${esc(priceStr)}</b>
           <span>${esc(it.pl.name || (cycleStr ? `按${it.pl.cycle}续费` : '自动续费'))}</span>
         </span>
       </button>
-      <div class="sub-row-foot">
+      <button type="button" class="manage-bill" aria-label="管理 ${esc(shortName(it.a))} 的订阅" aria-expanded="false">管理</button>
+      ${isCancel || it.payRisk ? '<div class="bill-flags">'+intentTag+riskTag+'</div>' : ''}
+      <div class="sub-row-foot" hidden>
         ${isCancel||it.payRisk?'<span class="sub-row-tip">'+esc(isCancel?it.cancelTip:it.payRisk)+'</span>':''}
         <button type="button" class="sub-quick-btn" data-subtoggle="${esc(it.a.id)}">${isCancel?'撤销标记':'提醒我退订'}</button>
-        <button type="button" class="sub-quick-btn stop-sub" data-rk-stopsub="${esc(it.a.id)}">结束订阅</button>
+        <button type="button" class="sub-quick-btn stop-sub" data-rk-stopsub="${esc(it.a.id)}">结束本地订阅</button>
       </div>
     </div>`;
   };
@@ -4145,6 +4151,9 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
   const unknown = receipt.filter(item => !item.known).length;
   const net = Math.max(0, annual - saved);
   const view = paidAccs.length ? SUB_STATE.view : 'calendar';
+  const soon=view==='soon';
+  const list=soon ? allBills.map(it=>({...it,days:renewalDistance(it.a)}))
+    .filter(it=>it.days!==null && it.days<=7).sort((a,b)=>a.days-b.days) : allBills;
   const receiptHtml = view === 'receipt' ? `<div class="cost-receipt">
     <div aria-live="polite"><span>试算后 · 每年约</span><strong>${fmtHero(net)}</strong>
     <p>每月 ${fmtHero(net / 12)}　每天 ${fmtHero(net / 365)}</p>
@@ -4188,8 +4197,8 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         <div class="sub-list">${unscheduled.map(rowHtml).join('')}</div>
       ` : ''}`;
 
-  return `<section class="sub-panel glass-box" id="subCalPage" aria-label="订阅">
-    <div class="bill-heading"><div><span>${esc(heroSubText)}</span><strong>${esc(fmtHero(heroCny))}</strong></div>
+  return `<section class="sub-panel" id="subCalPage" aria-label="订阅">
+    <div class="bill-heading"><div><span>${soon?'7 天内预计扣费':esc(heroSubText)}</span><strong>${esc(fmtHero(soon?list.reduce((s,it)=>s+it.cnyVal,0):heroCny))}</strong></div>
     <button type="button" id="subAddBtn" class="btn blue">导入订阅</button>
       <details class="sub-tools"><summary aria-label="订阅工具"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></summary><div class="sub-bar-acts">
         <button type="button" class="sub-pill-toggle" id="subCurToggle">${SUB_STATE.currency === 'cny' ? '切 USD $' : '切 CNY ¥'}</button>
@@ -4197,11 +4206,11 @@ function renderSubscriptionsCalendarHtml(activeAccs, preview) {
         <button type="button" class="sub-pill-toggle" data-assist="bill">问助手</button>
       </div></details>
     </div>
-    <div class="bill-summary">${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}
-    ${nextBills?'<b>'+nextCharge.day+' 日 · '+(nextBills.length===1?esc(shortName(nextCharge.a)):nextBills.length+' 笔扣费')+' '+(nextBills.every(it=>it.cnyVal)?fmtHero(nextBills.reduce((sum,it)=>sum+it.cnyVal,0)):'')+'</b>':''}</div>
+    <div class="bill-summary"><span>${soon ? list.length+' 笔即将续费' + (list.some(it=>!it.cnyVal)?' · 部分金额待核对':'') : `${paidAccs.length} 笔订阅 · 年约 ${fmtHero(annual)}${unknown?' · '+unknown+' 笔金额未计入':''}${unscheduled.length?' · '+unscheduled.length+' 笔待补日期':''}`}</span>
+    ${nextBills && view==='calendar' ? `<button type="button" id="nextBill" aria-label="下一笔，${nextCharge.day} 日，${nextBills.length} 笔扣费" data-day="${nextCharge.day}">${hIcon(iconKey(nextCharge.a),20)}<span>${nextCharge.day===nowD?'今天':nextCharge.day+' 日'} · ${nextBills.length===1?esc(shortName(nextCharge.a)):nextBills.length+' 笔扣费'}</span><b>${nextBills.every(it=>it.cnyVal)?fmtHero(nextBills.reduce((sum,it)=>sum+it.cnyVal,0)):'待核对'}</b> ›</button>` : ''}</div>
     <div class="sub-panel-body">
-      <div class="seg cost-switch" ${paidAccs.length?"":"hidden"}>${[['calendar','日历'],['list','全部订阅'],['receipt','试算退订']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
-      ${view === 'receipt' ? receiptHtml : view==='list'?'<div class="sub-list">'+allBills.map(rowHtml).join('')+'</div>':`<div class="sub-split">
+      <div class="section-tabs cost-switch" ${paidAccs.length?"":"hidden"}>${[['calendar','日历'],['soon','7 天内'],['list','全部订阅'],['receipt','退订试算']].map(([key,name]) => `<button class="${key === view ? 'on' : ''}" data-cost="${key}" aria-pressed="${key === view}">${name}</button>`).join('')}</div>
+      ${view === 'receipt' ? receiptHtml : soon&&!list.length?'<p>7 天内没有待续费的订阅。</p>':soon||view==='list'?'<div class="sub-list">'+list.map(rowHtml).join('')+'</div>':`<div class="sub-split">
         <div class="sub-split-cal">
           <div class="sub-cal-stage">
             <div class="sub-cal-under-2" aria-hidden="true"></div>
@@ -4318,9 +4327,11 @@ function bindSubscriptionsCalendar(root, activeAccs) {
     if (selector) root.querySelector(selector)?.focus({ preventScroll: true });
   };
   root.querySelectorAll('[data-cost]').forEach(btn => btn.onclick = () => {
+    if(btn.dataset.cost===SUB_STATE.view && !SUB_STATE.selectedDay)return;
     SUB_STATE.view = btn.dataset.cost;
     SUB_STATE.selectedDay = null;
     refresh('[data-cost].on');
+    root.querySelector('.cost-switch + *')?.classList.add('reveal');
   });
   root.querySelectorAll('[data-skip]').forEach(el => el.onchange = () => {
     SUB_STATE.skipped[el.checked ? 'add' : 'delete'](el.dataset.skip);
@@ -4336,6 +4347,18 @@ function bindSubscriptionsCalendar(root, activeAccs) {
   const addSubBtn = root.querySelector('#subAddBtn');
   if(addSubBtn) addSubBtn.onclick=importSubscriptions;
   const clearDayBtn = root.querySelector('#subClearDayBtn');
+  root.querySelectorAll('.manage-bill').forEach(btn=>btn.onclick=()=>{
+    const foot=btn.parentElement.querySelector('.sub-row-foot');
+    foot.hidden=!foot.hidden;
+    btn.setAttribute('aria-expanded',String(!foot.hidden));
+    btn.textContent=foot.hidden?'管理':'收起';
+    if(!foot.hidden){
+      foot.classList.add('reveal');
+      foot.scrollIntoView({block:'nearest',behavior:lgReduced()?'instant':'smooth'});
+    }
+  });
+  const nextBill=root.querySelector('#nextBill');
+  if(nextBill)nextBill.onclick=()=>root.querySelector('[data-subday="' + nextBill.dataset.day + '"]')?.click();
 
   if (clearDayBtn) clearDayBtn.onclick = () => {
     const day=SUB_STATE.selectedDay;
@@ -4705,8 +4728,8 @@ function renderMeView() {
           <h2 style="font-size:20px;margin-bottom:16px">添加第一个账号</h2>
           <div class="bento-3" style="text-align:left;max-width:860px;margin:0 auto">
             <button type="button" class="mode-tile" id="emptyAssistant"><b>找助手帮忙</b><span class="why">把账号关系说给助手听，粘贴回复就能预览</span></button>
-            <button type="button" class="mode-tile" id="empty2StepBtn"><b>✨ 2 步点选建档</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
-            <button type="button" class="mode-tile" id="emptySingleBtn"><b>⚡ 先记 1 个主号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
+            <button type="button" class="mode-tile" id="empty2StepBtn"><b>批量选账号</b><span class="why">先选常用手机和邮箱，再勾选在用 App</span></button>
+            <button type="button" class="mode-tile" id="emptySingleBtn"><b>先记一个主账号</b><span class="why">比如 Google、Apple ID 或微信</span></button>
           </div>
           <p class="why" style="margin-top:16px">也可以先看示例：<button type="button" class="lk" id="emptyDemoH">阿杰（号多）</button> · <button type="button" class="lk" id="emptyDemoL">小林（号少）</button></p>
         </div>
@@ -4774,7 +4797,7 @@ function renderMeView() {
 
         if (ME_STATE.view === 'list') {
           return `<button type="button" class="acc-row" data-openacc="${esc(a.id)}">
-            ${hIcon(iconKey(a), 24)}
+            ${hIcon(iconKey(a), 32)}
             <span class="account-name"><b>${esc(shortName(a))}</b><span class="why">${esc(a.loginName || '')}</span></span>
             <span class="account-status">${priority}${priority === dPill ? '' : dPill}</span>
           </button>`;
@@ -4820,8 +4843,8 @@ function renderMeView() {
       if (!ME_STATE.openG || ME_STATE.groupScope !== scope) {
         ME_STATE.groupScope = scope;
         const names = orderedGroups.map(([name])=>name);
-        if (matchedBases.length) names.push('bases');
-        ME_STATE.openG = new Set(ME_STATE.filter !== 'all' || qL || ME_STATE.zone !== 'all' ? names : names.slice(0,1));
+        if (matchedBases.length && (ME_STATE.filter!=='all' || qL || ME_STATE.zone!=='all' || !names.length)) names.push('bases');
+        ME_STATE.openG = new Set(names);
       }
       const isOpen = g => ME_STATE.openG.has(g);
       const groupLabel = name => {
@@ -5028,16 +5051,37 @@ function renderMeView() {
   }
 
   root.innerHTML = `<div class="me-top" ${APP.meSub==="subs" ? "hidden" : ""}>
-      <div class="seg" role="group" aria-label="档案视图">
-        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" data-mesub="accs">账号</button>
-        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" data-mesub="risks">待处理</button>
-        <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" data-mesub="table">资产表</button>
+      <div class="section-tabs" role="group" aria-label="档案视图">
+        <button type="button" class="${APP.meSub === 'accs' ? 'on' : ''}" aria-pressed="${APP.meSub==='accs'}" data-mesub="accs">账号</button>
+        <button type="button" class="${APP.meSub === 'risks' ? 'on' : ''}" aria-pressed="${APP.meSub==='risks'}" data-mesub="risks">待处理</button>
+        <button type="button" class="${APP.meSub === 'table' ? 'on' : ''}" aria-pressed="${APP.meSub==='table'}" data-mesub="table">资产表</button>
       </div>
       ${demoTag}
     </div>
     ${bodyHtml}`;
-
-  root.querySelectorAll('[data-mesub]').forEach(b => b.onclick = () => { APP.meSub = b.dataset.mesub; renderMeView(); });
+  if(APP.meSub!=='subs' && activeAccs.length){
+    const flagged=new Set(issues.map(i=>i.id));
+    const review=activeAccs.filter(a=>flagged.has(a.id)).length;
+    const soon=activeAccs.filter(renewsSoon).length;
+    root.insertAdjacentHTML('afterbegin',`<section class="overview" aria-label="档案概览">
+      <h2>在用账号 <strong>${activeAccs.length}</strong></h2>
+      <button id="reviewNow">需核对 <b>${review}</b></button>
+      <button id="dueSoon">7 天内续费 <b>${soon}</b></button></section>`);
+    root.querySelector('#reviewNow').onclick=()=>{RISK_STATE.q='';RISK_STATE.filter='all';APP.meSub='risks';renderMeView()};
+    root.querySelector('#dueSoon').onclick=()=>{
+      SUB_STATE.selectedDay=null;
+      SUB_STATE.view='soon';
+      switchMainTab('subs');
+      window.scrollTo({top:0,behavior:'instant'});
+    };
+  }
+  root.querySelectorAll('[data-mesub]').forEach(b => b.onclick = () => {
+    if(APP.meSub===b.dataset.mesub)return;
+    APP.meSub = b.dataset.mesub;
+    renderMeView();
+    root.querySelector('[data-mesub].on')?.focus({preventScroll:true});
+    root.querySelector('.me-top + *')?.classList.add('reveal');
+  });
   const m2m = document.getElementById('meToMineBtn');
   if (m2m) m2m.onclick = () => useData('mine');
   root.querySelectorAll('.data-tbl').forEach(table => {
@@ -5089,7 +5133,14 @@ function renderMeView() {
     const gs = document.getElementById('meGrpSel'); if (gs) { gs.onchange = () => { ME_STATE.group = gs.value; ME_STATE.openG = null; renderMeView(); }; enhanceGlassSelect(gs, '分组方式'); }
     const mf = document.getElementById('meFilt'); if (mf) { mf.onchange = () => { ME_STATE.filter = mf.value; renderMeView(); }; enhanceGlassSelect(mf, '状态筛选'); }
     const mz = document.getElementById('meZone'); if (mz) { mz.onchange = () => { ME_STATE.zone = mz.value; renderMeView(); }; enhanceGlassSelect(mz, '分区筛选'); }
-    root.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { const g = b.dataset.grp; ME_STATE.openG.has(g) ? ME_STATE.openG.delete(g) : ME_STATE.openG.add(g); renderMeView(); });
+    root.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => {
+      const g=b.dataset.grp, open=!ME_STATE.openG.has(g);
+      ME_STATE.openG[open?'add':'delete'](g);
+      renderMeView();
+      const header=root.querySelector('[data-grp="'+CSS.escape(g)+'"]');
+      header?.focus({preventScroll:true});
+      if(open)header?.nextElementSibling?.classList.add('reveal');
+    });
     const mq = document.getElementById('meAccQ');
     if (mq) {
       mq.addEventListener('compositionstart', () => { ME_STATE.ime = true; });
@@ -5863,16 +5914,17 @@ function drawFocusSvg(svg) {
   if(!G.chain && !G.losses.length){
     // 2026-12-14：上游、当前账号、下游。多条关系共用一张卡。
     const w=svg.clientWidth||390,h=svg.clientHeight||580;
-    const small=w<630, cw=small?124:Math.min(216,Math.floor(w*.25));
-    const gap=small?36:84, step=cw+gap, W=2*step+cw;
+    const small=w<630, cw=small?126:Math.min(216,Math.floor(w*.25));
+    const gap=small?38:84, step=cw+gap, W=2*step+cw;
     const up=(IN[cid]||[]).filter(e=>BY[e.a]&&e.a!==cid);
     const down=(OUT[cid]||[]).filter(e=>BY[e.b]&&e.b!==cid);
     const ids=[...new Set(up.map(e=>e.a))], peers=new Set(ids);
     const children=[...new Set(down.map(e=>e.b).filter(id=>id!==cid&&!peers.has(id)))];
     const count=Math.max(ids.length,children.length,1);
-    const top=50,bottom=innerWidth<900&&G.sel?124:12;
-    const row=Math.max(45,Math.min(60,((h-top-bottom)/.82-34)/count));
-    const ch=Math.min(48,row-5), H=count*row+34, mid=H/2+14;
+    const top=60,bottom=innerWidth<900&&G.sel?132:16;
+    const fit=Math.min(1.16,(w-16)/W);
+    const row=Math.max(42,Math.min(small?96:76,((h-top-bottom)/fit-36)/count));
+    const ch=Math.min(small?64:54,row-6), H=count*row+36, mid=H/2+15;
     const pos=new Map([[cid,[step,mid]]]);
     let cards='',lines='';
     for(const [list,x,label] of [[ids,0,'它依赖的'],[children,step*2,'依赖它的']]){
@@ -5881,15 +5933,27 @@ function drawFocusSvg(svg) {
     }
     for(const e of [...up,...down]){
       const [x,y]=pos.get(e.a),[u,v]=pos.get(e.b);
-      const a=x+cw/2,b=u+cw/2,c=(a+b)/2;
-      lines+=`<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="M${a} ${y} H${a+Math.sign(b-a)*cw/2} C${c} ${y} ${c} ${v} ${b-Math.sign(b-a)*cw/2} ${v} H${b}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k==='recover'?'stroke-dasharray="5 4"':''}/>`;
+      const a=x+cw/2,b=u+cw/2,dir=Math.sign(b-a);
+      const start=a+dir*(small&&e.a===cid?43:cw/2), end=b-dir*(small&&e.b===cid?43:cw/2);
+      const c=(start+end)/2;
+      lines+=`<path data-ea="${esc(e.a)}" data-eb="${esc(e.b)}" data-rel="${esc(e.k)}" d="M${a} ${y} H${start} C${c} ${y} ${c} ${v} ${end} ${v} H${b}" fill="none" stroke="${edgeColor(e)}" stroke-width="2" ${e.k==='recover'?'stroke-dasharray="5 4"':''}/>`;
     }
-    for(const [id,[x,y]] of pos)cards+=drawCardSvg(id,BY[id],x,y-ch/2,cw,ch,id===cid||id===G.sel,false);
+    for(const [id,[x,y]] of pos){
+      if(id!==cid || !small) cards+=drawCardSvg(id,BY[id],x,y-ch/2,cw,ch,id===cid||id===G.sel,false);
+      else {
+        const name=shortName(BY[id]);
+        cards+=`<g class="gnode focus-origin" data-gid="${esc(id)}" tabindex="0" role="button" aria-label="${esc(name)}" transform="translate(${x+cw/2} ${y})">
+          <circle r="53" fill="var(--blue-bg)"/><circle r="43" fill="var(--glass-card)" stroke="var(--accent)" stroke-width="3"/>
+          ${svgIcon(iconKey(BY[id]),-29,-29,58)}
+          <text y="75" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">${esc(clip(name,142,19))}</text>
+        </g>`;
+      }
+    }
     svg.innerHTML=lines+cards;
     G.box={x:0,y:0,w:W,h:H};
     const key=['classic',cid,w,h,H,!!G.sel].join(':');
     if(!G.view||G.boxKey!==key){
-      const scale=Math.min(1.16,(w-16)/W,Math.max(.64,(h-top-bottom)/H));
+      const scale=Math.min(fit,Math.max(.59,(h-top-bottom)/H));
       G.view={x:(W-w/scale)/2,y:(H-(h+top-bottom)/scale)/2,w:w/scale,h:h/scale};
       G.boxKey=key;
     }
@@ -7533,18 +7597,6 @@ renderMeView = function () {
     const a = BY[top.parentElement.dataset.openacc];
     if (a?.isAcc && !top.querySelector('.sx29')) top.querySelector('b')?.insertAdjacentHTML('afterend', strictTag(a.fam, 1));
   });
-  if (APP.meSub !== 'accs') return;
-  const accs = (CUR.accs || []).filter(a => (a.lifecycle || 'active') === 'active');
-  const issues=allIssuesUnified(CUR);
-  const flagged=new Set(issues.map(i=>i.id));
-  const review=accs.filter(a=>flagged.has(a.id)).length;
-  const soon=accs.filter(a=>{const days=renewalDistance(a);return days!==null&&days<=7}).length;
-  root.insertAdjacentHTML('afterbegin',`<section class="overview" aria-label="档案概览">
-    <div><span>在用账号</span><strong>${accs.length}</strong></div>
-    <button id="reviewNow"><span>需核对账号</span><strong>${review}</strong></button>
-    <button id="dueSoon"><span>7 天内续费</span><strong>${soon}</strong></button></section>`);
-  root.querySelector('#reviewNow').onclick=()=>{RISK_STATE.q='';RISK_STATE.filter='all';APP.meSub='risks';renderMeView()};
-  root.querySelector('#dueSoon').onclick=()=>switchMainTab('subs');
 };
 
 /* ---------- 假如出事：先选“出了什么事”，再选“是哪个”；结果统一四档 ---------- */

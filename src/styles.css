@@ -1193,8 +1193,6 @@ table.data-tbl {
 .drill-empty {text-align:center;padding:28px 16px}
 .drill-empty p {color:var(--sub);margin:10px 0 20px}
 @media(max-width:899px) {
-  #vMe .me-top>.seg {display:flex;width:100%}
-  #vMe .me-top>.seg button {justify-content:center;flex:1 0 auto;padding-inline:5px!important;min-height:36px}
   #vMe .fb29 {grid-template-columns:minmax(0,1fr) auto}
   #vMe .fb29 #accountFilters {display:inline-flex;min-height:40px}
   #vMe .fb29 #accountFilters[aria-expanded=false]~* {display:none!important}
@@ -2111,7 +2109,9 @@ ol.steps29.list29 { margin: 0; }
 .grp29 span:first-child { font-weight: 700; }
 .group-title, .group-symbol { display:inline-flex; align-items:center; gap:10px }
 .group-symbol { width:24px; justify-content:center; color:var(--blue) }
-#vMe .grp29 { min-height:48px; padding:8px 12px; margin:4px 0; border-radius:16px; background:var(--fill,rgba(127,142,166,.07)) }
+#vMe .grp29{min-height:46px;padding:8px 4px;margin:6px 0 0;color:var(--sub);font-size:14px}
+#vMe .grp29.open .group-symbol{display:none}
+#vMe .grp29.open .group-title{color:var(--ink)}
 @media (min-width:640px) and (max-width:900px) {
   #vMe .acc-grid > .acc-card:last-child:nth-child(odd) { grid-column:1/-1 }
 }
@@ -3614,7 +3614,7 @@ html[data-theme="dark"] .sub-day-tag {
 .sub-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 7px;
 }
 .sub-row {
   display: flex;
@@ -3717,17 +3717,23 @@ html[data-theme="dark"] .sub-day-tag {
   font-weight: 600;
 }
 .sub-row-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-radius: 16px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--lg-well) 48%, transparent);
-  transition: background-color 150ms ease;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:4px 8px;
+  border-radius:16px;
+  padding:13px 8px 13px 14px;
+  background:var(--glass-card);
 }
-.sub-row-wrap:hover {
-  background: var(--lg-well);
-}
+.sub-row-title>span,.sub-row-price span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sub-row-price{max-width:32%;overflow-wrap:anywhere}
+.manage-bill{font:inherit;font-weight:550;font-size:13px;min-width:44px;min-height:44px;padding:0;background:none;border:0;color:var(--accent);cursor:pointer}
+.bill-flags,.sub-row-foot{grid-column:1/-1}
+.bill-flags{padding-left:50px;display:flex;gap:6px}
+.sub-row-foot[hidden]{display:none}
+.sub-row-foot{scroll-margin-bottom:calc(96px + var(--safe-bottom))}
+#subCalPage .cost-switch{gap:clamp(10px,5vw,30px)}
+@media(max-width:360px){#subCalPage .cost-switch button{font-size:14px}}
 .sub-row-wrap .sub-row {
   padding: 0;
   border-radius: 0;
@@ -4096,11 +4102,24 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
 #g[data-detail="overview"] .chain-name{opacity:0}
 #vGraph .g-bar .right {min-width:0}
 #vGraph .g-bar #traceBack {white-space:nowrap}
-#vMe .acc-list {grid-template-columns:minmax(0,1fr)}
-#vMe .acc-row {min-height:58px;padding:10px 13px;gap:11px}
+#vMe .acc-list{grid-template-columns:minmax(0,1fr);gap:0;background:var(--glass-card);border-radius:20px;overflow:hidden;margin-bottom:14px}
+#vMe .acc-row{min-height:68px;padding:10px 16px!important;gap:13px;background:none;border-radius:0!important;box-shadow:none!important;transform:none;position:relative}
+#vMe .acc-row+.acc-row:before{content:"";position:absolute;left:61px;right:16px;top:0;height:1px;background:var(--line)}
+#vMe .acc-row:is(:hover,:focus-visible){background:var(--blue-bg)}
+#vMe .acc-row>svg{flex:none}
+.account-name b{font-size:16px;font-weight:650}
+.account-name .why{font-size:13px}
+#vMe :is(.fb29,.g-bar) input{border-radius:14px}
+#vMe #accountFilters,#vGraph #gFilterBtn{background:none!important;box-shadow:none!important;color:var(--accent);border:0!important}
+@media(min-width:980px){#vMe{max-width:1100px;margin-inline:auto}#vMe .acc-list{grid-template-columns:repeat(2,minmax(0,1fr))}#vMe .acc-row:nth-child(2):before{display:none}}
 .account-name,.account-status {display:grid;gap:3px;min-width:0}
 .account-name>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .account-status {margin-left:auto;text-align:right;font-size:12px;max-width:44%;justify-items:end;color:var(--sub)}
+@media(max-width:365px){
+  #vMe .acc-row{padding-inline:10px!important;gap:9px}
+  .account-status{max-width:37%}
+  .account-name b{font-size:14px}
+}
 #vGraph .chain-node text{pointer-events:none}
 #g .chain-node .chain-ring {transition:stroke .2s}
 #g .chain-node .chain-name{font-size:13px}
@@ -4120,26 +4139,56 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
   @keyframes showActions {from{opacity:0;translate:0 6px}}
 }
 .overview,.bill-heading,.bill-summary{display:flex;align-items:center;gap:10px}
-.overview{padding:18px 0;border:1px solid var(--line);border-radius:22px;background:var(--glass-card);margin:0 0 14px}
-.overview>*{display:grid;justify-items:start;gap:6px;flex:1;padding:0 5%;color:var(--ink);font:inherit;background:none;border:none}
-.overview button{cursor:pointer;border-left:1px solid var(--line)}
-.overview span,.bill-heading span,.bill-summary{font-size:13px;color:var(--sub)}
-.overview strong,.bill-heading strong{display:block;font-size:clamp(23px,4vw,32px);line-height:1.16;letter-spacing:-.03em}
-.overview button strong{color:var(--accent)}
-.bill-heading>div{margin-right:auto}
-.bill-heading span{font-size:clamp(14px,3vw,17px);font-weight:550}
-.bill-heading strong{font-size:clamp(29px,7vw,40px);margin-top:3px;font-variant-numeric:tabular-nums}
-.bill-heading #subAddBtn{flex:none;font-size:14px;padding:0 13px;min-height:38px}
+.overview{gap:16px;padding:16px 3px 18px;flex-wrap:wrap}
+.overview h2{margin:0 auto 0 0;font-size:clamp(18px,5vw,26px);font-weight:700}
+.overview strong{font-size:1.25em;letter-spacing:-.04em}
+.overview button,#nextBill,.section-tabs button{cursor:pointer;font:inherit;color:var(--sub);background:none;border:none;padding:0}
+.overview button{display:grid;gap:3px;font-size:13px;text-align:left}
+.overview b{color:var(--accent);font-size:17px}
+.section-tabs{display:flex;gap:26px;align-items:center;border-bottom:1px solid var(--line);width:100%}
+.section-tabs button{font-size:15px;font-weight:550;min-height:44px;position:relative}
+.section-tabs button.on{color:var(--ink);font-weight:700}
+.section-tabs .on:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:var(--accent)}
+#subCalPage{padding:14px 2px;gap:6px}
+.bill-heading>div{margin-right:auto;min-width:0}
+.bill-heading span,.bill-summary{font-size:14px;color:var(--sub)}
+.bill-heading strong{display:block;font-size:clamp(34px,9vw,50px);line-height:1.2;letter-spacing:-.045em;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bill-heading #subAddBtn{flex:none;font-size:14px;min-height:40px;padding:0 14px}
 #subCalPage .sub-tools summary{line-height:1;box-sizing:border-box;margin:0;padding:0!important}
-.bill-summary{flex-wrap:wrap;justify-content:space-between;margin:4px 0 8px;gap:4px}
-.bill-summary b{font-weight:500}
+.bill-summary{min-height:40px;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:13px}
+.bill-summary>span{min-width:0;overflow-wrap:anywhere}
+.bill-summary:has(#nextBill)>span{flex-shrink:0;max-width:52%}
+#nextBill svg{flex:none}
+@media(max-width:375px){#nextBill b{display:none}}
+#nextBill{display:flex;align-items:center;gap:7px;min-height:40px;min-width:0;max-width:100%;color:var(--ink);font-size:14px}
+#nextBill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nextBill b{color:var(--accent)}
+#subCalPage .cost-switch{margin-bottom:24px}
+#subCalPage .cost-switch button{flex:none}
+#subCalPage .sub-cell{height:clamp(41px,5.2dvh,50px)}
+#subCalPage .sub-grid:has(.is-multi) .sub-cell{height:49px}
+#subCalPage .sub-day-focus{scroll-margin-top:calc(var(--topbar-height) + 14px)}
+@media(max-width:899px){
+  #vGraph .g-bar{padding:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important}
+  #vGraph .canvas{border:none;box-shadow:none}
+  #vGraph .focus-tools button{box-shadow:none!important;color:var(--accent)}
+}
+#vGraph .focus-origin{cursor:pointer}
+#vGraph.following #g[data-detail] .focus-origin>text{font-size:19px}
+#g[data-detail=overview] .focus-origin>:is(circle,text){opacity:1;transform:none;pointer-events:auto}
+#g .focus-origin:focus-visible circle{stroke:var(--accent)}
+#g .focus-origin circle{transition:none}
+@media(prefers-reduced-motion:no-preference){
+  .reveal{animation:reveal .2s cubic-bezier(.2,.8,.2,1)}
+  @keyframes reveal{from{opacity:.35;transform:translateY(4px)}}
+}
 #subCalPage .cost-switch[hidden]{display:none}
 #subCalPage .sub-up:has(.sub-empty){margin-top:0}
 #subCalPage .sub-empty{padding:8px 4px;font-size:13px}
 #subCalPage .sub-risk-note{background:var(--orange-bg);color:var(--orange-ink)}
 #subCalPage .sub-row-foot{padding:0;justify-content:flex-end;gap:6px}
 #subCalPage .sub-quick-btn{min-height:36px;font-size:13px}
-#subCalPage .stop-sub{color:var(--accent)}
+#subCalPage .stop-sub{color:var(--red-ink)}
 #subCalPage .sub-row-wrap.is-paid{opacity:1}
 .review-bar,.inventory-bar{display:flex;align-items:center;margin-bottom:14px;gap:8px}
 #vMe :is(.review-bar,.inventory-bar)>*{width:auto;min-width:0;height:40px;font-size:14px}
@@ -4183,4 +4232,4 @@ svg#g .gnode.is-pulse rect { stroke: var(--accent) !important; stroke-width: 3 !
  #vGraph .map-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
  #vGraph .map-acts .blue{grid-column:1/-1}
 }
-@media(max-width:450px){.overview>*{padding:0 3%}.overview span{font-size:12px}.overview{gap:0}.bill-heading{gap:5px}}
+@media(max-width:385px){.overview{gap:10px}.overview button{font-size:12px}.bill-heading{gap:5px}.section-tabs{gap:22px}}

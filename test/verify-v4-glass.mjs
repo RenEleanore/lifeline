@@ -356,7 +356,7 @@ try {
   assert.equal(await evaluate(()=>document.querySelector('#navTabs').getBoundingClientRect().height>30),true);
   assert.deepEqual(await evaluate(()=>window.__LF_V27__.CUR.accs.map(a=>a.plan.cycle)),['月','月','年']);
   const totalBefore=await evaluate(()=>document.querySelector('.bill-heading strong').textContent);
-  await evaluate(()=>{document.querySelector('[data-cost="list"]').click();document.querySelector('[data-rk-stopsub]').click();document.querySelector('#stopLocal').click()});
+  await evaluate(()=>{document.querySelector('[data-cost="list"]').click();document.querySelector('.manage-bill').click();const stop=document.querySelector('[data-rk-stopsub]');if(!stop.offsetWidth)throw Error('Hidden subscription action');stop.click();document.querySelector('#stopLocal').click()});
   await delay(380);
   assert.deepEqual(await evaluate(()=>[window.__LF_V27__.CUR.accs.length,document.querySelectorAll('[data-rk-stopsub]').length]),[3,2]);
   assert.notEqual(await evaluate(()=>document.querySelector('.bill-heading strong').textContent),totalBefore);
@@ -398,6 +398,22 @@ try {
   await evaluate(()=>{
     const app=window.__LF_V27__;
     app.useData('heavy');
+    app.switchMainTab('me');
+    const tabTop=()=>document.querySelector('[data-mesub="accs"]').getBoundingClientRect().top;
+    const top=tabTop();
+    document.querySelector('[data-mesub="risks"]').click();
+    if(Math.abs(tabTop()-top)>1)throw Error('Account tabs shifted');
+    const count=Number(document.querySelector('#dueSoon b').textContent);
+    document.querySelector('#dueSoon').click();
+    if(document.querySelectorAll('#subCalPage .sub-row').length!==count)throw Error('Renewal count mismatch');
+    document.querySelector('[data-cost="calendar"]').click();
+    if(!document.querySelector('[data-cost="soon"]'))throw Error('Missing return path to upcoming bills');
+    const next=document.querySelector('#nextBill');
+    if(next){
+      next.click();
+      if(!document.querySelector('.sub-day-focus')||document.querySelector('.sub-day-btn.is-selected').dataset.subday!==next.dataset.day)throw Error('Wrong next charge');
+      document.querySelector('#subClearDayBtn').click();
+    }
     app.switchMainTab('graph');
     document.querySelector('#cmdKBtn').click();
     const input=document.querySelector('#cmdInp');
